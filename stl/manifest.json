@@ -1,0 +1,984 @@
+{
+ "project": "microquack",
+ "summary": {
+  "print_files": 42,
+  "printed_pieces": 43,
+  "steel_profiles": 3,
+  "steel_pieces": 6,
+  "print_plate": "stl/print_plate/microquack_plates.3mf"
+ },
+ "parts": [
+  {
+   "id": "ankle_keeper_base",
+   "name": "Ankle outer keeper base",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 2,
+   "size_mm": [
+    23.0,
+    23.0,
+    1.6
+   ],
+   "files": {
+    "stl": "stl/ankle_keeper_base.stl",
+    "3mf": "stl/ankle_keeper_base.3mf"
+   },
+   "nodes": [
+    "ankle_bearing_outer_keeper_left",
+    "ankle_bearing_outer_keeper_right"
+   ],
+   "orientation": "designed print frame",
+   "status": {
+    "label": "Print 2 · one steel shim on each",
+    "style": "review"
+   },
+   "note": "1.6 mm base of the ankle outer keeper; with one 0.10 mm steel shim it gives the original 1.70 mm stack. The one-piece keeper has a 0.55 mm lip, below the 0.8 mm (two-line) minimum for a 0.4 mm nozzle."
+  },
+  {
+   "id": "ankle_left",
+   "name": "Ankle Left",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    34.8,
+    53.31,
+    49.28
+   ],
+   "files": {
+    "stl": "stl/ankle_left.stl",
+    "3mf": "stl/ankle_left.3mf"
+   },
+   "nodes": [
+    "ankle_left"
+   ],
+   "orientation": "auto: bed contact 150 mm2, steep overhang 739 mm2"
+  },
+  {
+   "id": "ankle_right",
+   "name": "Ankle Right",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    34.8,
+    53.31,
+    49.28
+   ],
+   "files": {
+    "stl": "stl/ankle_right.stl",
+    "3mf": "stl/ankle_right.3mf"
+   },
+   "nodes": [
+    "ankle_right"
+   ],
+   "orientation": "auto: bed contact 150 mm2, steep overhang 739 mm2"
+  },
+  {
+   "id": "battery_casing",
+   "name": "Battery casing (2S1P)",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    87.81,
+    65.0,
+    36.25
+   ],
+   "files": {
+    "stl": "stl/battery_casing.stl",
+    "3mf": "stl/battery_casing.3mf"
+   },
+   "nodes": [
+    "battery_casing"
+   ],
+   "orientation": "auto: bed contact 2732 mm2, steep overhang 3660 mm2",
+   "status": {
+    "label": "New in V5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Slot-in 2S1P 18650 pack; charger bay with the USB-C port in the back face; four posts on the front face for the Adafruit BNO055 from Open Duck (21.59 x 15.24 mm holes, M2.5 x 5 self-tapping). The original plate's lower PCB rail is removed to make room for the board."
+  },
+  {
+   "id": "battery_foot",
+   "name": "Battery foot (button)",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    28.64,
+    42.4,
+    32.8
+   ],
+   "files": {
+    "stl": "stl/battery_foot.stl",
+    "3mf": "stl/battery_foot.3mf"
+   },
+   "nodes": [
+    "battery_foot"
+   ],
+   "orientation": "auto: bed contact 607 mm2, steep overhang 466 mm2",
+   "status": {
+    "label": "New in V5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Screw-on foot with the 16 mm button; two M3 screws."
+  },
+  {
+   "id": "bottom_head_shell",
+   "name": "Bottom Head Shell",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    157.6,
+    123.88,
+    27.07
+   ],
+   "files": {
+    "stl": "stl/bottom_head_shell.stl",
+    "3mf": "stl/bottom_head_shell.3mf"
+   },
+   "nodes": [
+    "bottom_head_shell"
+   ],
+   "orientation": "auto: bed contact 3187 mm2, steep overhang 8166 mm2"
+  },
+  {
+   "id": "face_part",
+   "name": "Face Part",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    60.25,
+    118.33,
+    16.88
+   ],
+   "files": {
+    "stl": "stl/face_part.stl",
+    "3mf": "stl/face_part.3mf"
+   },
+   "nodes": [
+    "face_part"
+   ],
+   "orientation": "auto: bed contact 5610 mm2, steep overhang 0 mm2"
+  },
+  {
+   "id": "foot_left",
+   "name": "Foot Left",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    75.85,
+    58.56,
+    22.13
+   ],
+   "files": {
+    "stl": "stl/foot_left.stl",
+    "3mf": "stl/foot_left.3mf"
+   },
+   "nodes": [
+    "foot_left"
+   ],
+   "orientation": "auto: bed contact 782 mm2, steep overhang 2336 mm2"
+  },
+  {
+   "id": "foot_right",
+   "name": "Foot Right",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    75.85,
+    58.56,
+    22.13
+   ],
+   "files": {
+    "stl": "stl/foot_right.stl",
+    "3mf": "stl/foot_right.3mf"
+   },
+   "nodes": [
+    "foot_right"
+   ],
+   "orientation": "auto: bed contact 782 mm2, steep overhang 2336 mm2"
+  },
+  {
+   "id": "head_carrier",
+   "name": "Head electronics carrier",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    84.0,
+    92.0,
+    5.4
+   ],
+   "files": {
+    "stl": "stl/head_carrier.stl",
+    "3mf": "stl/head_carrier.3mf"
+   },
+   "nodes": [
+    "head_carrier"
+   ],
+   "orientation": "designed print frame",
+   "status": {
+    "label": "New in V5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Carries the Pi Zero 2 W and the Bus Servo Adapter (A); 2.6 mm higher than the V4 carrier."
+  },
+  {
+   "id": "head_case_clamp_cap",
+   "name": "head case clamp cap",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    12.0,
+    57.03,
+    15.27
+   ],
+   "files": {
+    "stl": "stl/head_case_clamp_cap.stl",
+    "3mf": "stl/head_case_clamp_cap.3mf"
+   },
+   "nodes": [
+    "head_case_clamp_cap"
+   ],
+   "orientation": "auto: bed contact 535 mm2, steep overhang 103 mm2"
+  },
+  {
+   "id": "head_yaw_roll_carrier",
+   "name": "Head Yaw Roll Carrier",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    43.07,
+    49.28,
+    30.77
+   ],
+   "files": {
+    "stl": "stl/head_yaw_roll_carrier.stl",
+    "3mf": "stl/head_yaw_roll_carrier.3mf"
+   },
+   "nodes": [
+    "head_yaw_roll_carrier"
+   ],
+   "orientation": "auto: bed contact 860 mm2, steep overhang 668 mm2"
+  },
+  {
+   "id": "hip_link_left",
+   "name": "Hip Link Left",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    25.65,
+    46.11,
+    40.71
+   ],
+   "files": {
+    "stl": "stl/hip_link_left.stl",
+    "3mf": "stl/hip_link_left.3mf"
+   },
+   "nodes": [
+    "hip_link_left"
+   ],
+   "orientation": "auto: bed contact 400 mm2, steep overhang 667 mm2"
+  },
+  {
+   "id": "hip_link_right",
+   "name": "Hip Link Right",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    25.65,
+    46.11,
+    40.71
+   ],
+   "files": {
+    "stl": "stl/hip_link_right.stl",
+    "3mf": "stl/hip_link_right.3mf"
+   },
+   "nodes": [
+    "hip_link_right"
+   ],
+   "orientation": "auto: bed contact 400 mm2, steep overhang 667 mm2"
+  },
+  {
+   "id": "hip_yaw_bearing_keeper_outer_left",
+   "name": "Hip Yaw Bearing Keeper Outer Left",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    39.6,
+    36.66,
+    2.2
+   ],
+   "files": {
+    "stl": "stl/hip_yaw_bearing_keeper_outer_left.stl",
+    "3mf": "stl/hip_yaw_bearing_keeper_outer_left.3mf"
+   },
+   "nodes": [
+    "hip_yaw_bearing_keeper_outer_left"
+   ],
+   "orientation": "auto: bed contact 388 mm2, steep overhang 0 mm2"
+  },
+  {
+   "id": "hip_yaw_bearing_keeper_outer_right",
+   "name": "Hip Yaw Bearing Keeper Outer Right",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    39.6,
+    36.66,
+    2.2
+   ],
+   "files": {
+    "stl": "stl/hip_yaw_bearing_keeper_outer_right.stl",
+    "3mf": "stl/hip_yaw_bearing_keeper_outer_right.3mf"
+   },
+   "nodes": [
+    "hip_yaw_bearing_keeper_outer_right"
+   ],
+   "orientation": "auto: bed contact 388 mm2, steep overhang 0 mm2"
+  },
+  {
+   "id": "jaw",
+   "name": "Jaw",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    40.53,
+    123.41,
+    97.16
+   ],
+   "files": {
+    "stl": "stl/jaw.stl",
+    "3mf": "stl/jaw.3mf"
+   },
+   "nodes": [
+    "jaw"
+   ],
+   "orientation": "auto: bed contact 765 mm2, steep overhang 725 mm2"
+  },
+  {
+   "id": "jaw_servo_retainer",
+   "name": "Jaw Servo Retainer",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    35.7,
+    29.39,
+    2.9
+   ],
+   "files": {
+    "stl": "stl/jaw_servo_retainer.stl",
+    "3mf": "stl/jaw_servo_retainer.3mf"
+   },
+   "nodes": [
+    "jaw_servo_retainer"
+   ],
+   "orientation": "auto: bed contact 695 mm2, steep overhang 0 mm2"
+  },
+  {
+   "id": "jaw_soft",
+   "name": "Jaw Soft",
+   "kind": "print",
+   "material": "TPU 95A",
+   "qty": 1,
+   "size_mm": [
+    43.53,
+    118.36,
+    11.07
+   ],
+   "files": {
+    "stl": "stl/jaw_soft.stl",
+    "3mf": "stl/jaw_soft.3mf"
+   },
+   "nodes": [
+    "jaw_soft"
+   ],
+   "orientation": "auto: bed contact 3819 mm2, steep overhang 435 mm2"
+  },
+  {
+   "id": "knee_plate_left",
+   "name": "Knee plate left",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    74.71,
+    56.11,
+    2.4
+   ],
+   "files": {
+    "stl": "stl/knee_plate_left.stl",
+    "3mf": "stl/knee_plate_left.3mf"
+   },
+   "nodes": [
+    "knee_plate_left"
+   ],
+   "orientation": "designed print frame",
+   "status": {
+    "label": "New in V5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Inner knee plate on the STS3215 label plateau; 4 x KA2x4 countersunk self-tapping screws, no longer than 4 mm."
+  },
+  {
+   "id": "knee_plate_right",
+   "name": "Knee plate right",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    74.71,
+    56.11,
+    2.4
+   ],
+   "files": {
+    "stl": "stl/knee_plate_right.stl",
+    "3mf": "stl/knee_plate_right.3mf"
+   },
+   "nodes": [
+    "knee_plate_right"
+   ],
+   "orientation": "designed print frame",
+   "status": {
+    "label": "New in V5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Inner knee plate on the STS3215 label plateau; 4 x KA2x4 countersunk self-tapping screws, no longer than 4 mm."
+  },
+  {
+   "id": "left_shell",
+   "name": "Left Shell",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    110.73,
+    50.5,
+    56.88
+   ],
+   "files": {
+    "stl": "stl/left_shell.stl",
+    "3mf": "stl/left_shell.3mf"
+   },
+   "nodes": [
+    "left_shell"
+   ],
+   "orientation": "auto: bed contact 392 mm2, steep overhang 2624 mm2"
+  },
+  {
+   "id": "m12_lens_holder",
+   "name": "M12 Lens Holder",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    24.0,
+    16.0,
+    14.8
+   ],
+   "files": {
+    "stl": "stl/m12_lens_holder.stl",
+    "3mf": "stl/m12_lens_holder.3mf"
+   },
+   "nodes": [
+    "m12_lens_holder"
+   ],
+   "orientation": "auto: bed contact 77 mm2, steep overhang 99 mm2"
+  },
+  {
+   "id": "motor_support",
+   "name": "Motor Support",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    85.99,
+    101.6,
+    36.1
+   ],
+   "files": {
+    "stl": "stl/motor_support.stl",
+    "3mf": "stl/motor_support.3mf"
+   },
+   "nodes": [
+    "motor_support"
+   ],
+   "orientation": "auto: bed contact 798 mm2, steep overhang 3126 mm2"
+  },
+  {
+   "id": "neck_bridge_front",
+   "name": "Neck Bridge Front",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    28.6,
+    18.0,
+    3.2
+   ],
+   "files": {
+    "stl": "stl/neck_bridge_front.stl",
+    "3mf": "stl/neck_bridge_front.3mf"
+   },
+   "nodes": [
+    "neck_bridge_front"
+   ],
+   "orientation": "auto: bed contact 362 mm2, steep overhang 46 mm2"
+  },
+  {
+   "id": "neck_bridge_rear",
+   "name": "Neck Bridge Rear",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    18.0,
+    28.6,
+    3.5
+   ],
+   "files": {
+    "stl": "stl/neck_bridge_rear.stl",
+    "3mf": "stl/neck_bridge_rear.3mf"
+   },
+   "nodes": [
+    "neck_bridge_rear"
+   ],
+   "orientation": "auto: bed contact 354 mm2, steep overhang 46 mm2"
+  },
+  {
+   "id": "neck_pitch_fork",
+   "name": "Neck Pitch Fork",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    38.74,
+    27.0,
+    46.9
+   ],
+   "files": {
+    "stl": "stl/neck_pitch_fork.stl",
+    "3mf": "stl/neck_pitch_fork.3mf"
+   },
+   "nodes": [
+    "neck_pitch_fork"
+   ],
+   "orientation": "auto: bed contact 753 mm2, steep overhang 826 mm2"
+  },
+  {
+   "id": "noenoeil",
+   "name": "Noenoeil",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    40.5,
+    40.5,
+    12.83
+   ],
+   "files": {
+    "stl": "stl/noenoeil.stl",
+    "3mf": "stl/noenoeil.3mf"
+   },
+   "nodes": [
+    "noenoeil"
+   ],
+   "orientation": "auto: bed contact 718 mm2, steep overhang 0 mm2"
+  },
+  {
+   "id": "right_shell",
+   "name": "Right Shell",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    109.49,
+    48.85,
+    56.49
+   ],
+   "files": {
+    "stl": "stl/right_shell.stl",
+    "3mf": "stl/right_shell.3mf"
+   },
+   "nodes": [
+    "right_shell"
+   ],
+   "orientation": "auto: bed contact 433 mm2, steep overhang 2448 mm2"
+  },
+  {
+   "id": "shin_left",
+   "name": "Shin left (R3.1)",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    27.0,
+    85.7,
+    10.95
+   ],
+   "files": {
+    "stl": "stl/shin_left.stl",
+    "3mf": "stl/shin_left.3mf"
+   },
+   "nodes": [
+    "shin_left"
+   ],
+   "orientation": "checked print orientation, broad side down (shin_left_r3p1_flat.stl)",
+   "status": {
+    "label": "R3.1 · only with the R3.1 steel caps",
+    "style": "review"
+   },
+   "note": "R3.1 pilot pattern: the four 1.2 mm pilots sit on a 3.1 mm radius and leave a 1 mm web; the original R3.4 pattern left 0.70 mm and failed the 0.8 mm wall check. Use only with the R3.1 steel ankle caps. Printed broad side down; support the raised plate and bosses."
+  },
+  {
+   "id": "shin_right",
+   "name": "Shin right (R3.1)",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    27.0,
+    85.7,
+    10.95
+   ],
+   "files": {
+    "stl": "stl/shin_right.stl",
+    "3mf": "stl/shin_right.3mf"
+   },
+   "nodes": [
+    "shin_right"
+   ],
+   "orientation": "checked print orientation, broad side down (shin_right_r3p1_flat.stl)",
+   "status": {
+    "label": "R3.1 · only with the R3.1 steel caps",
+    "style": "review"
+   },
+   "note": "R3.1 pilot pattern: the four 1.2 mm pilots sit on a 3.1 mm radius and leave a 1 mm web; the original R3.4 pattern left 0.70 mm and failed the 0.8 mm wall check. Use only with the R3.1 steel ankle caps. Printed broad side down; support the raised plate and bosses."
+  },
+  {
+   "id": "soft_mouth_top",
+   "name": "Soft Mouth Top",
+   "kind": "print",
+   "material": "TPU 95A",
+   "qty": 1,
+   "size_mm": [
+    43.97,
+    118.56,
+    4.05
+   ],
+   "files": {
+    "stl": "stl/soft_mouth_top.stl",
+    "3mf": "stl/soft_mouth_top.3mf"
+   },
+   "nodes": [
+    "soft_mouth_top"
+   ],
+   "orientation": "auto: bed contact 4897 mm2, steep overhang 0 mm2"
+  },
+  {
+   "id": "sole_left",
+   "name": "Sole Left",
+   "kind": "print",
+   "material": "TPU 95A",
+   "qty": 1,
+   "size_mm": [
+    75.99,
+    60.14,
+    18.15
+   ],
+   "files": {
+    "stl": "stl/sole_left.stl",
+    "3mf": "stl/sole_left.3mf"
+   },
+   "nodes": [
+    "sole_left"
+   ],
+   "orientation": "auto: bed contact 1701 mm2, steep overhang 1428 mm2"
+  },
+  {
+   "id": "sole_right",
+   "name": "Sole Right",
+   "kind": "print",
+   "material": "TPU 95A",
+   "qty": 1,
+   "size_mm": [
+    75.99,
+    60.14,
+    18.15
+   ],
+   "files": {
+    "stl": "stl/sole_right.stl",
+    "3mf": "stl/sole_right.3mf"
+   },
+   "nodes": [
+    "sole_right"
+   ],
+   "orientation": "auto: bed contact 1701 mm2, steep overhang 1428 mm2"
+  },
+  {
+   "id": "top_head_shell",
+   "name": "Top head shell (V5 roof)",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    165.63,
+    123.88,
+    62.55
+   ],
+   "files": {
+    "stl": "stl/top_head_shell.stl",
+    "3mf": "stl/top_head_shell.3mf"
+   },
+   "nodes": [
+    "top_head_shell"
+   ],
+   "orientation": "designed print frame",
+   "status": {
+    "label": "Changed in V5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Roof posts 2.6 mm shorter than V4: use M2 bolts about 2-3 mm shorter."
+  },
+  {
+   "id": "trunk_base",
+   "name": "Trunk Base",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    55.95,
+    75.45,
+    12.07
+   ],
+   "files": {
+    "stl": "stl/trunk_base.stl",
+    "3mf": "stl/trunk_base.3mf"
+   },
+   "nodes": [
+    "trunk_base"
+   ],
+   "orientation": "auto: bed contact 2298 mm2, steep overhang 643 mm2"
+  },
+  {
+   "id": "trunk_bearing_frame_left",
+   "name": "Trunk Bearing Frame Left",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    44.5,
+    41.5,
+    41.45
+   ],
+   "files": {
+    "stl": "stl/trunk_bearing_frame_left.stl",
+    "3mf": "stl/trunk_bearing_frame_left.3mf"
+   },
+   "nodes": [
+    "trunk_bearing_frame_left"
+   ],
+   "orientation": "auto: bed contact 457 mm2, steep overhang 168 mm2"
+  },
+  {
+   "id": "trunk_bearing_frame_right",
+   "name": "Trunk Bearing Frame Right",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    44.5,
+    41.5,
+    41.45
+   ],
+   "files": {
+    "stl": "stl/trunk_bearing_frame_right.stl",
+    "3mf": "stl/trunk_bearing_frame_right.3mf"
+   },
+   "nodes": [
+    "trunk_bearing_frame_right"
+   ],
+   "orientation": "auto: bed contact 457 mm2, steep overhang 168 mm2"
+  },
+  {
+   "id": "upper_leg_left",
+   "name": "Upper Leg Left",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    64.32,
+    82.31,
+    37.8
+   ],
+   "files": {
+    "stl": "stl/upper_leg_left.stl",
+    "3mf": "stl/upper_leg_left.3mf"
+   },
+   "nodes": [
+    "upper_leg_left"
+   ],
+   "orientation": "auto: bed contact 2577 mm2, steep overhang 637 mm2"
+  },
+  {
+   "id": "upper_leg_right",
+   "name": "Upper Leg Right",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    64.32,
+    82.31,
+    37.8
+   ],
+   "files": {
+    "stl": "stl/upper_leg_right.stl",
+    "3mf": "stl/upper_leg_right.3mf"
+   },
+   "nodes": [
+    "upper_leg_right"
+   ],
+   "orientation": "auto: bed contact 2577 mm2, steep overhang 637 mm2"
+  },
+  {
+   "id": "yaw_roll_link_left",
+   "name": "Yaw Roll Link Left",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    60.08,
+    31.05,
+    31.23
+   ],
+   "files": {
+    "stl": "stl/yaw_roll_link_left.stl",
+    "3mf": "stl/yaw_roll_link_left.3mf"
+   },
+   "nodes": [
+    "yaw_roll_link_left"
+   ],
+   "orientation": "auto: bed contact 1146 mm2, steep overhang 330 mm2"
+  },
+  {
+   "id": "yaw_roll_link_right",
+   "name": "Yaw Roll Link Right",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    60.08,
+    31.05,
+    31.23
+   ],
+   "files": {
+    "stl": "stl/yaw_roll_link_right.stl",
+    "3mf": "stl/yaw_roll_link_right.3mf"
+   },
+   "nodes": [
+    "yaw_roll_link_right"
+   ],
+   "orientation": "auto: bed contact 1146 mm2, steep overhang 330 mm2"
+  },
+  {
+   "id": "ankle_inner_cap_r3p1",
+   "name": "Ankle bearing inner cap (R3.1)",
+   "kind": "steel",
+   "material": "Steel, 1.00 mm",
+   "qty": 2,
+   "size_mm": [
+    11.0,
+    11.0,
+    1.0
+   ],
+   "files": {
+    "dxf": "stl/steel/ankle_inner_cap_r3p1_1mm.dxf",
+    "step": [
+     "stl/steel/ankle_bearing_inner_cap_left_r3p1_steel.step",
+     "stl/steel/ankle_bearing_inner_cap_right_r3p1_steel.step"
+    ]
+   },
+   "nodes": [
+    "ankle_bearing_inner_cap_left",
+    "ankle_bearing_inner_cap_right"
+   ],
+   "orientation": "flat sheet",
+   "status": {
+    "label": "1.00 mm steel · cut, not printed",
+    "style": "review"
+   },
+   "note": "OD 11 mm, four 1.8 mm holes on a 6.2 mm circle. Fits the R3.1 shins only; the original R3.4 caps do not. PA1.6x4 screws give 3 mm of thread; PA1.6x5 leaves only 0.05 mm before the screw bottoms out."
+  },
+  {
+   "id": "hip_yaw_inner_cap",
+   "name": "Hip yaw bearing inner cap",
+   "kind": "steel",
+   "material": "Steel, 1.00 mm",
+   "qty": 2,
+   "size_mm": [
+    26.7,
+    26.7,
+    1.0
+   ],
+   "files": {
+    "dxf": "stl/steel/hip_yaw_inner_cap_1mm.dxf",
+    "step": [
+     "stl/steel/hip_yaw_bearing_inner_cap_left.step",
+     "stl/steel/hip_yaw_bearing_inner_cap_right.step"
+    ]
+   },
+   "nodes": [
+    "hip_yaw_bearing_inner_cap_left",
+    "hip_yaw_bearing_inner_cap_right"
+   ],
+   "orientation": "flat sheet",
+   "status": {
+    "label": "1.00 mm steel · cut, not printed",
+    "style": "review"
+   },
+   "note": "OD 26.7 mm, ID 6.4 mm, four 3.4 mm holes on a 14 mm circle. Held by the horn's four M3x6 screws through 3 mm of PLA plus the cap (2 mm of thread); check that the screws do not bottom out."
+  },
+  {
+   "id": "ankle_keeper_shim",
+   "name": "Ankle keeper contact shim",
+   "kind": "steel",
+   "material": "Steel, 0.10 mm",
+   "qty": 2,
+   "size_mm": [
+    14.9,
+    14.9,
+    0.1
+   ],
+   "files": {
+    "dxf": "stl/steel/ankle_keeper_shim_0p10mm.dxf",
+    "step": [
+     "stl/steel/ankle_keeper_contact_shim_0p10_steel.step"
+    ]
+   },
+   "nodes": [
+    "ankle_bearing_outer_keeper_left",
+    "ankle_bearing_outer_keeper_right"
+   ],
+   "orientation": "flat sheet",
+   "status": {
+    "label": "0.10 mm steel · cut, not printed",
+    "style": "review"
+   },
+   "note": "Ring, ID 13.8 mm, OD 14.9 mm; one under each printed keeper base. 0.10 mm is below the usual 0.5 mm minimum for sheet cutting, so order it from a shim maker. Do not leave it out or double it."
+  }
+ ]
+}

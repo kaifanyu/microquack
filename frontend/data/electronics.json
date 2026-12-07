@@ -1,0 +1,221 @@
+{
+  "revision": 5,
+  "summary": "Built from the Open Duck Mini v2 parts. One 2S1P 18650 pack in the rear casing. The servos run straight from the switched pack through a hub in the torso, as on Open Duck; the UBEC on the torso deck sends 5 V up the neck to the Pi. The Pi drives the Waveshare Bus Servo Adapter (A) over UART in the head and reads the BNO055 on the casing front over I2C. Charge through the USB-C port with the robot off.",
+  "components": [
+    {
+      "id": "pi_zero2w",
+      "name": "Raspberry Pi Zero 2 W · head",
+      "qty": 1,
+      "role": "inside head",
+      "notes": "On the raised head carrier, USB edge toward the adapter. UART to the adapter (GPIO14/15), I2C to the BNO055, 5 V from the UBEC on pins 2 and 6. Solder low-profile leads to the GPIO pins; the roof is only 8–12 mm above the header.",
+      "source_url": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/"
+    },
+    {
+      "id": "servo_adapter",
+      "name": "Waveshare Bus Servo Adapter (A) · head",
+      "qty": 1,
+      "role": "inside head",
+      "notes": "Behind the Pi on the carrier extension, 4 × M2.5 × 6 self-tapping screws on a 37 × 28 mm pattern (check a clone’s holes first). Move its jumper caps from B (USB, as on Open Duck) to A (UART). Powered from the switched 2S pair through its screw terminal; Waveshare says 5–8.4 V input and 2S packs are fine. Its port 1 sends DATA and GND to the neck chain, without V+.",
+      "source_url": "https://docs.waveshare.com/Bus_Servo_Adapter_A"
+    },
+    {
+      "id": "servos",
+      "name": "Feetech STS3215 C001 servos (7.4 V, 19 kg·cm)",
+      "qty": 14,
+      "role": "actuation",
+      "notes": "Your Open Duck servos keep their IDs: V5 uses the same ID for each joint. They run straight from the switched 2S pack through the hub, as on Open Duck. Feetech lists 6–7.4 V and a full pack is 8.4 V. Half-duplex TTL bus, 1 Mbit/s factory setting.",
+      "source_url": "https://ftservo.github.io/ftservo-wiki/products/models/st-3215-c001/main/"
+    },
+    {
+      "id": "imu",
+      "name": "Adafruit BNO055 (2472) · casing front",
+      "qty": 1,
+      "role": "inside fixed torso",
+      "notes": "Four M2.5 × 5 self-tapping screws on the casing’s front face, inside the torso, long edge left–right, pin row at the top. Solder the wires to the pads (no Dupont plugs: no room in front). I2C to the Pi through the neck harness; address 0x28. Set its axes in software.",
+      "source_url": "https://learn.adafruit.com/adafruit-bno055-absolute-orientation-sensor"
+    },
+    {
+      "id": "battery",
+      "name": "2S1P 18650 pack · rear casing",
+      "qty": 1,
+      "role": "rear battery casing",
+      "notes": "Your Open Duck’s two Molicel P30B cells, matched in charge and spot-welded with nickel strip into a 2S1P pack: 7.2 V nominal, 8.4 V full, 6.0 V empty. The Open Duck holder doesn’t fit the casing. Slides in from below; the screw-on foot closes it."
+    },
+    {
+      "id": "bms",
+      "name": "2S balancing BMS",
+      "qty": 1,
+      "role": "on top of the pack",
+      "notes": "Your Open Duck’s common-port 2S BMS, if it fits on top of the cells: about 38 × 21 mm and 4 mm tall including parts. Its P+/P− are the robot’s supply and the charger’s input."
+    },
+    {
+      "id": "charger",
+      "name": "2S USB-C charger",
+      "qty": 1,
+      "role": "casing bay above the pack",
+      "notes": "Your Open Duck’s USB-C charger if it is a 2S (8.4 V) board that fits the bay: up to 30 mm wide, about 22 mm deep, nothing on top taller than its USB-C socket, socket lined up with the centred hole in the casing’s back face. Otherwise order the 2S variant of the AliExpress listing (the 4S board charges to 16.8 V). Charge with the robot off.",
+      "source_url": "https://www.aliexpress.us/item/3256804573533843.html"
+    },
+    {
+      "id": "power_button",
+      "name": "16 mm LED push button",
+      "qty": 1,
+      "role": "battery foot",
+      "notes": "In the foot’s back face: 21.5 mm bezel, 36.4 mm body. Its contacts (3 A) only switch the power-switch module’s control input. LED from the switched rail through a series resistor (start with 330 Ω); check whether yours is momentary or latching.",
+      "source_url": "https://www.aliexpress.us/item/3256807005516210.html"
+    },
+    {
+      "id": "main_fuse",
+      "name": "Main fuse, inline mini blade",
+      "qty": 1,
+      "role": "torso, on the BMS P+ lead",
+      "notes": "Rating at or below both the BMS continuous rating and the wire rating (for example 10 A with 18 AWG silicone leads)."
+    },
+    {
+      "id": "main_disconnect",
+      "name": "Power-switch module",
+      "qty": 1,
+      "role": "torso centre, behind the hip-yaw frame",
+      "notes": "Switches battery positive for the whole robot. Momentary button: soft-latching (push-on/push-off) module. Latching button: MOSFET switch module. At least 10 A at 8.4 V."
+    },
+    {
+      "id": "ubec",
+      "name": "UBEC, 5 V (HENGE, from your Open Duck)",
+      "qty": 1,
+      "role": "torso deck, under the top opening",
+      "notes": "Set to 5 V. Switched 2S in, 5 V out on its own 22 AWG pair up the neck to Pi pins 2 and 6. Listings give 39 × 21 × 6 mm (allowance 40 × 24 × 8 mm) and a 7 V minimum input, so the Pi may shut off near empty, as on Open Duck."
+    },
+    {
+      "id": "leg_bus_hub",
+      "name": "Servo bus hub (perfboard)",
+      "qty": 1,
+      "role": "torso centre, between the hip-yaw servos",
+      "notes": "Three 3-pin servo sockets (neck chain, left leg, right leg) with V+, GND and DATA joined, plus the switched 2S input. All servo current comes from here; none goes through the adapter or the neck pairs."
+    },
+    {
+      "id": "camera",
+      "name": "Camera / lens · head",
+      "qty": 1,
+      "role": "inside head",
+      "notes": "Existing camera/lens envelope. Connect Pi CSI with a Zero-compatible 22-pin camera ribbon; route with head service loop."
+    },
+    {
+      "id": "audio_amp",
+      "name": "Optional I2S amplifier (your Open Duck MAX98357A)",
+      "qty": 1,
+      "role": "inside head",
+      "notes": "Provisional envelope only. 5 V from the Pi’s 5 V pin, I2S on GPIO 18/19/21 as on Open Duck. Speaker on the amplifier outputs, never on a GPIO pin.",
+      "optional": true
+    },
+    {
+      "id": "speaker",
+      "name": "Optional speaker (from your Open Duck)",
+      "qty": 1,
+      "role": "inside head",
+      "notes": "Provisional envelope; impedance and power must match the amplifier.",
+      "optional": true
+    }
+  ],
+  "connections": [
+    {
+      "from": "battery",
+      "to": "bms",
+      "signal": "Two cells in series plus midpoint sense",
+      "notes": "Follow the BMS’s B−, BM, B+ diagram."
+    },
+    {
+      "from": "charger",
+      "to": "bms",
+      "signal": "8.4 V CC/CV charge",
+      "notes": "Charger output to BMS P+/P− (common port). Charge with the robot off."
+    },
+    {
+      "from": "bms",
+      "to": "main_fuse",
+      "signal": "Protected pack output, 6.0–8.4 V",
+      "notes": "P+ through the fuse, 18 AWG silicone. P− is the one common ground for everything."
+    },
+    {
+      "from": "main_fuse",
+      "to": "main_disconnect",
+      "signal": "Fused battery positive",
+      "notes": "Into the power-switch module."
+    },
+    {
+      "from": "power_button",
+      "to": "main_disconnect",
+      "signal": "Button contacts to the module’s control input",
+      "notes": "Low current only. LED: switched rail → resistor → LED → P−."
+    },
+    {
+      "from": "main_disconnect",
+      "to": "leg_bus_hub",
+      "signal": "Switched 2S servo rail, 18 AWG",
+      "notes": "Straight to the hub, as on Open Duck: the servos see the pack voltage, 6.0–8.4 V."
+    },
+    {
+      "from": "main_disconnect",
+      "to": "ubec",
+      "signal": "Switched 2S to the UBEC input",
+      "notes": "Short leads on the torso deck."
+    },
+    {
+      "from": "ubec",
+      "to": "pi_zero2w",
+      "signal": "5 V pair up the neck, 22 AWG",
+      "notes": "UBEC output soldered to Pi pin 2 (5 V) and pin 6 (GND). Measure 5.0–5.25 V first: feeding 5 V through GPIO bypasses the Pi’s input protection."
+    },
+    {
+      "from": "main_disconnect",
+      "to": "servo_adapter",
+      "signal": "Switched 2S pair through the neck, 22 AWG",
+      "notes": "To the adapter’s screw terminal, its logic supply."
+    },
+    {
+      "from": "pi_zero2w",
+      "to": "servo_adapter",
+      "signal": "UART: pin 8 TXD (GPIO14), pin 10 RXD (GPIO15), pin 14 GND",
+      "notes": "Waveshare: connect TX–TX and RX–RX, jumpers on A; swap them if the bus stays silent. Power the adapter on its own and check that its TX and RX pins each read 3.3 V or less before connecting."
+    },
+    {
+      "from": "servo_adapter",
+      "to": "leg_bus_hub",
+      "signal": "Servo bus: port 1 → ID 33 → 32 → 31 → 30 → hub",
+      "notes": "The port 1 cable carries DATA and GND only: remove its V+ wire, so no servo current runs through the adapter or its thin neck pair."
+    },
+    {
+      "from": "leg_bus_hub",
+      "to": "servos",
+      "signal": "Right leg 10 → 14, left leg 20 → 24",
+      "notes": "Standard 3-wire servo cables from the hub sockets."
+    },
+    {
+      "from": "pi_zero2w",
+      "to": "imu",
+      "signal": "3.3 V / I2C through the neck harness",
+      "notes": "Pins 1 (3.3 V to VIN), 9 (GND), 3 (SDA), 5 (SCL), as on Open Duck. Address 0x28. Keep the I2C settings that work on your Open Duck; check for read errors over the ~35 cm run."
+    },
+    {
+      "from": "pi_zero2w",
+      "to": "camera",
+      "signal": "CSI camera flex",
+      "notes": "Zero-compatible ribbon; strain relief and head service loop."
+    },
+    {
+      "from": "pi_zero2w",
+      "to": "audio_amp",
+      "signal": "Optional I2S",
+      "notes": "GPIO18 BCLK, GPIO19 LRCLK, GPIO21 DIN; 5 V amplifier supply and speaker at amplifier outputs."
+    }
+  ],
+  "warnings": [
+    "The servos run straight from the pack, as on Open Duck Mini v2. Feetech lists 6–7.4 V for the STS3215 C001 and a full 2S pack is 8.4 V.",
+    "Use a 2S (8.4 V) charger. A 4S board charges to 16.8 V and would overcharge this pack.",
+    "Remove the V+ wire from the cable between the adapter’s port 1 and the first head servo, so no servo current runs through the adapter or its thin neck pair.",
+    "Set the UBEC to 5 V and measure it before connecting it to the Pi’s GPIO pins.",
+    "The button contacts are rated 3 A: they switch the power-switch module, never the servo current.",
+    "The Pi’s GPIO pins are 3.3 V only. Waveshare doesn’t state the adapter’s UART level, so measure its TX pin before connecting it.",
+    "A hard power-off doesn’t shut Linux down; shut the Pi down first.",
+    "Charge with the robot off; the charger is not a power path."
+  ]
+}

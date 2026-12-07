@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Microquack — Assembly workbench</title>
+    <meta
+      name="description"
+      content="Inspect the Microquack STS3215 assembly, review printable parts, and plan a Raspberry Pi Zero 2 W electrical installation."
+    />
+    <meta name="theme-color" content="#f5f5f3" />
+    <meta property="og:title" content="Microquack assembly workbench" />
+    <meta
+      property="og:description"
+      content="An interactive mechanical and electrical build reference for Microquack."
+    />
+    <meta property="og:image" content="assets/og.png" />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link href="./fonts/inter.css" rel="stylesheet" />
+    <link rel="stylesheet" href="./assets/viewer.css?v=20261207-mq1" />
+  </head>
+  <body>
+    <a class="skip-link" href="#workbench-panel">Skip to assembly controls</a>
+    <header class="app-header">
+      <a class="brand" href="./" aria-label="Microquack home"
+        ><img src="./assets/favicon.svg" alt="" width="29" height="29" /><strong
+          >Microquack</strong
+        ><span>Assembly workbench</span></a
+      >
+      <div class="header-meta">
+        <span class="configuration"
+          >STS3215 <span aria-hidden="true">/</span> V5 · Head Pi + bus adapter · rear battery</span
+        ><a href="../docs/BUILD.md" data-report-link
+          >Build notes <span aria-hidden="true">↗</span></a
+        >
+      </div>
+    </header>
+    <main class="workbench">
+      <section class="stage" aria-label="Interactive robot assembly">
+        <div class="stage__canvas" data-viewer-mount></div>
+        <svg
+          class="electronics-overlay"
+          data-electronics-overlay
+          aria-hidden="true"
+        ></svg>
+        <div class="stage__loading" data-viewer-loading role="status">
+          <span class="spinner" aria-hidden="true"></span
+          ><span data-progress-label>Loading the assembly…</span>
+        </div>
+        <div class="viewport-heading">
+          <h1>Explore the assembly</h1>
+          <p data-scene-caption>
+            Drag a part to inspect its place in the robot.
+          </p>
+        </div>
+        <div class="camera-controls" role="group" aria-label="Camera view">
+          <button
+            type="button"
+            data-camera="iso"
+            aria-pressed="true"
+            title="Isometric view"
+          >
+            3D
+          </button>
+          <button type="button" data-camera="front" aria-pressed="false">
+            Front
+          </button>
+          <button type="button" data-camera="side" aria-pressed="false">
+            Side
+          </button>
+          <button type="button" data-camera="top" aria-pressed="false">
+            Top
+          </button>
+          <button type="button" data-expand-view aria-label="Expand model view" aria-expanded="false">Expand</button>
+        </div>
+        <p class="stage__part" data-readout hidden>
+          <span data-readout-name></span>
+        </p>
+        <div class="stage__legend" data-overlay-legend hidden>
+          <span class="legend-item"
+            ><i class="legend-swatch power"></i>Positive</span
+          ><span class="legend-item"
+            ><i class="legend-swatch ground"></i>Ground</span><span class="legend-item"><i class="legend-swatch data"></i>Signal</span><span class="legend-item"><i class="legend-swatch bus"></i>Servo bus</span
+          ><span>Proposed routes</span>
+        </div>
+        <div class="scene-dock">
+          <div class="wiring-player" data-wiring-player hidden role="group" aria-label="Wiring playback">
+            <button type="button" data-wire-play disabled aria-label="Play wiring sequence">Play wiring</button>
+            <label class="visually-hidden" for="wire-progress">Connection sequence</label><input id="wire-progress" data-wire-progress disabled type="range" min="0" max="1" value="1" />
+            <output data-wire-progress-label for="wire-progress">Loading</output>
+            <button type="button" data-wire-speed disabled aria-label="Change wiring playback speed">2×</button>
+            <button type="button" data-wire-reset disabled>Show all</button>
+          </div>
+          <div class="scene-modes" role="group" aria-label="Scene view">
+            <button type="button" data-scene-mode="assembly" aria-pressed="true">Assembled</button><button type="button" data-scene-mode="parts" aria-pressed="false">Parts</button><button type="button" data-scene-mode="electrical" aria-pressed="false">Wiring</button>
+          </div>
+        </div>
+        <div class="stage__bottom">
+          <details class="viewer-help">
+            <summary>How to explore</summary>
+            <dl>
+              <dt>Drag a part</dt>
+              <dd>Pull it out</dd>
+              <dt>Drag empty space</dt>
+              <dd>Orbit</dd>
+              <dt>Right-drag</dt>
+              <dd>Pan</dd>
+              <dt>Scroll / pinch</dt>
+              <dd>Zoom</dd>
+              <dt>Double-click a part</dt>
+              <dd>Return it home</dd>
+              <dt>Ctrl / ⌘ Z</dt>
+              <dd>Undo a move</dd>
+            </dl>
+          </details>
+          <p class="viewport-footnote">
+            Dimensions in mm <span aria-hidden="true">·</span> Visual gait only
+          </p>
+        </div>
+        <noscript
+          ><p class="stage__fallback">
+            Enable JavaScript to explore the assembly.
+            <a href="../docs/BUILD.md#power-2s-straight-to-the-servos-as-on-open-duck"
+              >Read the electrical build notes</a
+            >.
+          </p></noscript
+        >
+      </section>
+      <aside
+        class="inspector"
+        id="workbench-panel"
+        aria-label="Assembly workbench controls"
+      >
+        <div class="inspector-tabs" role="tablist" aria-label="Workbench view">
+          <button
+            type="button"
+            role="tab"
+            id="tab-assembly"
+            aria-controls="panel-assembly"
+            aria-selected="true"
+            data-tab="assembly"
+          >
+            Assembly
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-parts"
+            aria-controls="panel-parts"
+            aria-selected="false"
+            tabindex="-1"
+            data-tab="parts"
+          >
+            Parts
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-electrical"
+            aria-controls="panel-electrical"
+            aria-selected="false"
+            tabindex="-1"
+            data-tab="electrical"
+          >
+            Wiring
+          </button>
+        </div>
+        <section
+          id="panel-assembly"
+          class="inspector-panel"
+          role="tabpanel"
+          aria-labelledby="tab-assembly"
+        >
+          <div class="panel-intro">
+            <h2>A closer look.</h2>
+            <p>
+              Separate the assembly, inspect a part, or preview the walking
+              motion.
+            </p>
+          </div>
+          <div class="control-section">
+            <div class="section-heading">
+              <h3>Assembly</h3>
+              <output for="explode" data-explode-output>0%</output>
+            </div>
+            <label class="visually-hidden" for="explode">Explode assembly</label
+            ><input
+              id="explode"
+              data-explode
+              type="range"
+              min="0"
+              max="100"
+              value="0"
+            />
+            <div class="range-labels">
+              <span>Assembled</span><span>Exploded</span>
+            </div>
+            <div class="button-row">
+              <button type="button" data-reset>Reassemble</button
+              ><button type="button" data-undo disabled>Undo move</button>
+            </div>
+            <label class="toggle-row"
+              ><span>Show exterior covers</span
+              ><input type="checkbox" data-show-covers checked
+            /></label>
+            <label class="toggle-row"><span>Highlight 6 bearing locations</span><input type="checkbox" data-highlight-bearings /></label>
+            <p class="small-note">V5: Microduck layout with STS3215 servos, built from Open Duck Mini v2 parts. Pi Zero 2 W and bus servo adapter in the head, BNO055 IMU on the casing front, slot-in 18650 pack in the back casing with USB-C charging above it and a 16 mm power button below. <a href="../docs/BUILD.md">Dimensions and bearing inventory</a></p>
+            <div class="button-row"><a href="../docs/BUILD.md#print-files">Print files (STL + 3MF)</a></div>
+          </div>
+          <div class="control-section">
+            <h3>Walking preview</h3>
+            <div
+              class="segmented"
+              role="group"
+              aria-label="Walking visualization"
+            >
+              <button
+                type="button"
+                data-walk-mode="floating"
+                aria-pressed="true"
+                disabled
+              >
+                Floating</button
+              ><button
+                type="button"
+                data-walk-mode="grounded"
+                aria-pressed="false"
+                disabled
+              >
+                Grounded
+              </button>
+            </div>
+            <div class="button-row">
+              <button
+                type="button"
+                class="button-primary"
+                data-walk
+                aria-pressed="false"
+                disabled
+              >
+                Start walk</button
+              ><button
+                type="button"
+                data-walk-pause
+                aria-pressed="false"
+                disabled
+              >
+                Pause
+              </button>
+            </div>
+            <p class="small-note">
+              This animation shows a gait reference. It does not validate joint
+              travel, collisions, or a real robot controller.
+            </p>
+          </div>
+          <div class="control-section part-detail" data-selection>
+            <h3>Inspect a part</h3>
+            <p class="small-note">
+              Select a part in the model or open the parts list for dimensions
+              and print files.
+            </p>
+            <button type="button" data-open-parts>Browse parts</button>
+          </div>
+          <p class="panel-endnote">
+            Motor fit and electrical installation notes appear with their
+            evidence and remaining checks.
+          </p>
+        </section>
+        <section
+          id="panel-parts"
+          class="inspector-panel"
+          role="tabpanel"
+          aria-labelledby="tab-parts"
+          hidden
+        >
+          <div class="panel-intro">
+            <h2>Print with context.</h2>
+            <p>
+              Every file to print or cut for the V5 2S build. Mesh health
+              alone does not prove motor fit.
+            </p>
+          </div>
+          <label class="search-label" for="part-search">Find a part</label
+          ><input
+            id="part-search"
+            data-part-search
+            type="search"
+            placeholder="Search shells, legs, brackets…"
+            autocomplete="off"
+          />
+          <p class="repair-log-link"><a href="../docs/BUILD.md">Build notes and dimensions</a> · <a href="../stl/print_plate/microquack_plates.3mf" download>Bambu Studio plates (3MF)</a> · <a href="../stl/steel/README.md">Steel cut list</a></p>
+          <div class="list-summary" aria-live="polite">
+            <span data-parts-count>Loading parts…</span
+            ><span data-audit-status>Loading…</span>
+          </div>
+          <div class="part-list" data-part-list></div>
+          <p class="small-note" data-audit-note>
+            Sizes are each file's bounding box as laid on the print bed, not
+            hole diameters or clearances. The STL and 3MF hold the same cleaned
+            mesh; check supports in your slicer. Steel parts are cut from the
+            DXF.
+          </p>
+        </section>
+        <section
+          id="panel-electrical"
+          class="inspector-panel"
+          role="tabpanel"
+          aria-labelledby="tab-electrical"
+          hidden
+        >
+          <div class="panel-intro">
+            <h2>Trace the core wiring.</h2>
+            <p>
+              Pi Zero 2 W and bus servo adapter in the head, BNO055 on the casing front, 2S pack in the rear casing. The player includes the protected 2S power chain, USB-C charging, the button, the servos' direct 2S feed, the UBEC's 5 V to the Pi, the servo bus to all 14 servos, camera and optional audio.
+            </p>
+          </div>
+          <p class="repair-log-link"><a href="../docs/wiring_diagram.svg" target="_blank" rel="noopener"><strong>Wiring diagram</strong>: which wire goes on which terminal <span aria-hidden="true">↗</span></a></p>
+          <div class="button-row"><button type="button" data-inspect-pi disabled>Inspect Pi placement</button><button type="button" data-reset-pi hidden>Show full wiring</button></div>
+          <details class="installation-notes"><summary>V5 power notes</summary><div class="notice" data-electrical-summary>
+            Electrical notes are loading.
+          </div></details>
+          <div class="control-section">
+            <h3>Wiring view</h3>
+            <p class="small-note">Rotate the robot, isolate a circuit, or play the connection sequence. Routes are illustrative; endpoints mark component envelopes and motor case centers, not connector pins.</p>
+            <div class="wiring-filters" role="group" aria-label="Circuit filter">
+              <button data-circuit="all" aria-pressed="true">All</button><button data-circuit="power" aria-pressed="false">Power</button><button data-circuit="signal" aria-pressed="false">Signals</button><button data-circuit="motors" aria-pressed="false">Motors</button>
+            </div>
+            <div class="model-toggles" role="group" aria-label="Parts shown in the 3D model">
+              <span>Show in 3D</span>
+              <label><input type="checkbox" data-show-servos checked />Servos</label>
+              <label><input type="checkbox" data-show-shells checked />Shells</label>
+              <label title="Printed frame, legs, feet, battery casing, head internals, screws and bearings"><input type="checkbox" data-show-frame checked />Frame &amp; other parts</label>
+            </div>
+            <p class="small-note model-toggles__note">Untick all three to see only the electronics, the allowance boxes and the wires.</p>
+            <div class="wire-detail" data-wire-detail aria-live="polite"><h3>V5 wiring</h3><p>Select a connection below to isolate its path and read the terminal instructions.</p></div>
+            <details class="route-list" open><summary>Explore connections <span data-wire-count></span></summary><div data-wire-list></div></details>
+            <details class="display-options"><summary>Display options</summary>
+            <label class="toggle-row"><span>Show allowance boxes</span><input type="checkbox" data-show-boards checked /></label>
+            <label class="toggle-row"
+              ><span>Enable wiring view</span
+              ><input type="checkbox" data-show-electronics /></label
+            ><label class="toggle-row"
+              ><span>Show wiring paths</span
+              ><input type="checkbox" data-show-wiring checked /></label
+            ><label class="toggle-row"
+              ><span>Transparent exterior</span
+              ><input type="checkbox" data-xray checked
+            /></label>
+            <p class="small-note" data-placement-note>
+              Placement is a packaging proposal. The source assembly and
+              measured envelopes determine which components fit.
+            </p>
+            <label class="toggle-row"
+              ><span>Show motor ID labels</span
+              ><input type="checkbox" data-show-motors disabled checked
+            /></label>
+            <p class="small-note" data-motor-route-note hidden>
+              Motor markers locate case centers, not connector pins. Routes illustrate the wiring topology. Check cable bends, joint travel, connector polarity, and strain relief on the physical build.
+            </p>
+            <label class="toggle-row"><span>Show main component labels</span><input type="checkbox" data-show-labels /></label>
+            <div data-placement-list></div></details>
+          </div>
+          <div class="control-section">
+            <h3>Parts to connect</h3>
+            <div class="component-list" data-component-list>
+              <p class="small-note">Loading component list…</p>
+            </div>
+          </div>
+          <div class="control-section">
+            <h3>Connection map</h3>
+            <div data-connection-list></div>
+            <details class="motor-ids" data-motor-ids hidden>
+              <summary>Motor ID plan</summary>
+              <p class="small-note">
+                Program each servo ID individually before connecting the
+                complete bus. Verify direction and center before motion. Microquack IDs are retained; tutorial IDs below are a comparison only. Its Dynamixel driver is not compatible with Feetech motors.
+              </p>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Joint</th>
+                    <th scope="col">Your ID</th>
+                    <th scope="col">Tutorial ID</th>
+                  </tr>
+                </thead>
+                <tbody data-motor-id-rows></tbody>
+              </table>
+            </details>
+          </div>
+          <div class="control-section">
+            <h3>Before power-on</h3>
+            <ul class="check-list" data-electrical-warnings></ul>
+          </div>
+          <a class="report-link" href="../docs/BUILD.md#power-2s-straight-to-the-servos-as-on-open-duck"
+            >Read the full wiring &amp; power guide
+            <span aria-hidden="true">↗</span></a
+          >
+        </section>
+      </aside>
+    </main>
+    <div class="visually-hidden" aria-live="polite" data-announcement></div>
+    <script
+      type="module"
+      src="./assets/viewer.js?v=20261207-mq1"
+    ></script>
+    <script
+      type="module"
+      src="./assets/engineering.js?v=20261207-mq1"
+    ></script>
+  </body>
+</html>

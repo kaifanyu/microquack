@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "coordinate_frame": "assembly_world_mm",
+  "axes": {
+    "x": "robot forward",
+    "y": "up",
+    "z": "robot right"
+  },
+  "status": "nominal_connection_targets_not_swept_harness",
+  "source": "assembly_bounds.json at original rest pose",
+  "notes": [
+    "Endpoints are measured motor-case centroids for viewer identification, not actual connector coordinates.",
+    "Physical cable paths, bend radius, clip positions and service-loop lengths require full joint-motion checks.",
+    "All motors share DATA; each has separate fused positive power injection.",
+    "Power is a star/injection network; the signal can follow a short common trunk. Do not copy these logical links as an arbitrary long electrical star.",
+    "Microquack IDs retained; reference_motor_id is a comparison crosswalk only. No motors have been reprogrammed. A Feetech driver must map logical joints and calibrated signs/zeros explicitly."
+  ],
+  "motors": [
+    {
+      "joint": "right_hip_yaw",
+      "motor_id": 10,
+      "node_name": "STS3215 servo · bearing_roll",
+      "case_center_world_mm": [
+        -4.375,
+        140.188,
+        23.625
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "right_leg",
+      "reference_motor_id": 5
+    },
+    {
+      "joint": "right_hip_roll",
+      "motor_id": 11,
+      "node_name": "STS3215 servo · hip_l_2",
+      "case_center_world_mm": [
+        10.422,
+        83.875,
+        23.625
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "right_leg",
+      "reference_motor_id": 4
+    },
+    {
+      "joint": "right_hip_pitch",
+      "motor_id": 12,
+      "node_name": "STS3215 servo · upper_leg_right",
+      "case_center_world_mm": [
+        -7.094,
+        96.375,
+        71.906
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "right_leg",
+      "reference_motor_id": 3
+    },
+    {
+      "joint": "right_knee",
+      "motor_id": 13,
+      "node_name": "STS3215 servo · leg_2",
+      "case_center_world_mm": [
+        -42.906,
+        79.188,
+        71.906
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "right_leg",
+      "reference_motor_id": 2
+    },
+    {
+      "joint": "right_ankle",
+      "motor_id": 14,
+      "node_name": "STS3215 servo · ankle_right",
+      "case_center_world_mm": [
+        -42.891,
+        12.484,
+        67.141
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "right_leg",
+      "reference_motor_id": 1
+    },
+    {
+      "joint": "left_hip_yaw",
+      "motor_id": 20,
+      "node_name": "STS3215 servo · yaw2roll",
+      "case_center_world_mm": [
+        -4.375,
+        140.188,
+        -23.625
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "left_leg",
+      "reference_motor_id": 10
+    },
+    {
+      "joint": "left_hip_roll",
+      "motor_id": 21,
+      "node_name": "STS3215 servo · hip_l",
+      "case_center_world_mm": [
+        10.422,
+        83.875,
+        -23.625
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "left_leg",
+      "reference_motor_id": 9
+    },
+    {
+      "joint": "left_hip_pitch",
+      "motor_id": 22,
+      "node_name": "STS3215 servo · upper_leg_left",
+      "case_center_world_mm": [
+        -7.094,
+        96.375,
+        -71.906
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "left_leg",
+      "reference_motor_id": 8
+    },
+    {
+      "joint": "left_knee",
+      "motor_id": 23,
+      "node_name": "STS3215 servo · leg",
+      "case_center_world_mm": [
+        -42.906,
+        79.188,
+        -71.906
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "left_leg",
+      "reference_motor_id": 7
+    },
+    {
+      "joint": "left_ankle",
+      "motor_id": 24,
+      "node_name": "STS3215 servo · ankle_left",
+      "case_center_world_mm": [
+        -42.891,
+        12.484,
+        -67.141
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "left_leg",
+      "reference_motor_id": 6
+    },
+    {
+      "joint": "neck_pitch",
+      "motor_id": 30,
+      "node_name": "STS3215 servo · neck_lower (+horn)",
+      "case_center_world_mm": [
+        35.125,
+        176.25,
+        2.375
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "neck_head",
+      "reference_motor_id": 12
+    },
+    {
+      "joint": "head_pitch",
+      "motor_id": 31,
+      "node_name": "STS3215 servo · neck_upper (+horn)",
+      "case_center_world_mm": [
+        35.125,
+        223.25,
+        2.375
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "neck_head",
+      "reference_motor_id": 11
+    },
+    {
+      "joint": "head_yaw",
+      "motor_id": 32,
+      "node_name": "STS3215 servo · head_yaw",
+      "case_center_world_mm": [
+        35.125,
+        280.875,
+        12.5
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "neck_head",
+      "reference_motor_id": 13
+    },
+    {
+      "joint": "head_roll",
+      "motor_id": 33,
+      "node_name": "STS3215 servo · head_roll",
+      "case_center_world_mm": [
+        -9.0,
+        280.625,
+        12.5
+      ],
+      "endpoint_kind": "case_centroid_not_connector_pin",
+      "power_from": "power_distribution",
+      "power_connection": "individually fused MOTOR_V and sized GND return",
+      "data_from": "servo_adapter",
+      "data_connection": "common half-duplex DATA with reference GND",
+      "loom": "neck_head",
+      "reference_motor_id": 14
+    }
+  ]
+}

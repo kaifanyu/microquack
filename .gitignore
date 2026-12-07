@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+.claude/
+*.gcode
+*.gcode.3mf
+.DS_Store
+Thumbs.db
