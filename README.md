@@ -13,6 +13,7 @@ Status: designed, not yet built or tested on hardware.
 | `stl/steel/` | DXF and STEP files for the 4 steel bearing caps and 2 shims, with a cut list. |
 | `frontend/` | The interactive 3D assembly website. |
 | `docs/` | Build notes, wiring and Pi setup ([BUILD.md](docs/BUILD.md)) and the [wiring diagram](docs/wiring_diagram.svg). |
+| `sim/` | The MuJoCo simulation model, generated from the website model. |
 | `runtime/` | `find_imu_remap.py`: run it on the Pi to find the BNO055 axis remap. |
 | `tools/` | `make_bambu_plates.py`: rebuilds the print plates. |
 
@@ -31,6 +32,37 @@ python -m http.server 8742
 ```
 
 Then open <http://localhost:8742/frontend/>. On GitHub Pages, deployed from the root of `main`, the site is at `/frontend/`.
+
+## Simulation
+
+Needs Python 3.10+ and MuJoCo. From the repo root:
+
+```sh
+pip install mujoco
+python sim/run.py           # stands on the floor; drag parts with the mouse
+python sim/run.py --walk    # plays the walk cycle with the trunk held in the air
+python sim/run.py --check   # no window: checks standing and walking, prints the results
+```
+
+No balance controller is included, so the walk cycle plays on a held trunk, as in the website's Floating mode.
+
+Files the simulation uses:
+
+| File | What it is |
+|---|---|
+| `sim/scene.xml` | Floor, lights and the `home` standing pose. Load this one, for example in your own MuJoCo code. |
+| `sim/microquack.xml` | The robot: 15 bodies, 14 STS3215 position actuators, an IMU site on the BNO055 chip, and foot contact sensors. |
+| `sim/meshes/*.stl` | One mesh per body. |
+| `sim/run.py` | The launcher above. |
+| `frontend/models/walk_cycle.json` | The walk cycle `--walk` plays (14 joints, 50 Hz). |
+| `sim/glb_to_mjcf.py` | Regenerates the three model files from `frontend/models/microquack.glb`. |
+
+Masses, servo parameters and the hip-yaw, ankle, neck and head ranges are estimates; the XML marks the placeholders. After changing the website model, regenerate:
+
+```sh
+pip install trimesh numpy scipy pygltflib mujoco fast_simplification
+python sim/glb_to_mjcf.py
+```
 
 ## Build
 

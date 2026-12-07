@@ -112,7 +112,7 @@ V5 runs Open Duck's runtime ([v2 branch](https://github.com/apirrone/Open_Duck_M
 3. **IMU calibration.** Run `raw_imu.py`'s calibration again after setting the remap. It writes `imu_calib_data.pkl`.
 4. **Foot contacts.** The walking policy reads the foot switches (GPIO 22 and 27) as inputs. V5's feet have no switches, so those inputs always say the feet are off the ground. The pre-built image also picks its startup mode from the feet; start modes over SSH instead.
 5. **Policy and simulation.** Open Duck's trained policy and standing pose (`init_pos`) are fitted to Open Duck's body, so Microquack needs its own.
-   - The MuJoCo model for training (`papaduck_sim`) is kept outside this repo. It was regenerated from this model on 2026-12-06.
+   - The MuJoCo model for training is in `sim/` (see the README). Its masses, servo parameters and some joint ranges are estimates: weigh the sub-assemblies, identify one servo, and measure the ranges, then edit `sim/glb_to_mjcf.py` and regenerate.
    - Its `imu` site sits on the BNO055 chip, unrotated: `pos="-0.032 0 0.020"` in the trunk body. That is about (−32, 140, 0) mm in the assembly frame; the trunk origin is at y 120.
    - When you train, drop the foot-contact inputs or add switches to the feet.
 6. **`duck_config.json`:** turn the `expression_features` off (the speaker and camera on if you fit them) and enter the `joints_offsets` you measured.
