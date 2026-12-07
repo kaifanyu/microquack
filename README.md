@@ -14,6 +14,7 @@ Status: designed, not yet built or tested on hardware.
 | `frontend/` | The interactive 3D assembly website. |
 | `docs/` | Build notes, wiring and Pi setup ([BUILD.md](docs/BUILD.md)) and the [wiring diagram](docs/wiring_diagram.svg). |
 | `sim/` | The MuJoCo simulation model, generated from the website model. |
+| `policy/` | Isaac Lab training setup for a GPU server: walk and run tasks, a reference PPO trainer, MP4 recording. |
 | `runtime/` | `find_imu_remap.py`: run it on the Pi to find the BNO055 axis remap. |
 | `tools/` | `make_bambu_plates.py`: rebuilds the print plates. |
 
@@ -62,6 +63,17 @@ Masses, servo parameters and the hip-yaw, ankle, neck and head ranges are estima
 ```sh
 pip install trimesh numpy scipy pygltflib mujoco fast_simplification
 python sim/glb_to_mjcf.py
+```
+
+## Training
+
+[policy/README.md](policy/README.md) sets up Isaac Lab 3.0 on a headless Linux GPU server and trains walking and running policies on the same model as `sim/`. In short, on the server:
+
+```sh
+cd policy
+bash setup_server.sh                                   # once
+./run.sh smoke_test.py --video                         # checks the robot, writes an MP4
+./run.sh claude_policy.py --task Microquack-Walk-v0    # reference PPO; or ./run.sh your_trainer.py
 ```
 
 ## Build

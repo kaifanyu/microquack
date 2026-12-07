@@ -1,0 +1,245 @@
+"""Configs for the Microquack locomotion tasks (Isaac Lab 3.0, direct workflow).
+
+Two tasks share one environment class and differ only in commands and a few reward weights:
+
+* ``Microquack-Walk-v0``: omnidirectional walking, standing still included.
+* ``Microquack-Run-v0``: fast forward gaits. The speed range is a guess for a 17 cm robot on
+  STS3215 servos; tune it once walking works.
+
+Timing: physics at 200 Hz, policy at 50 Hz (decimation 4), the same rate as the walk-cycle capture
+and Open Duck's runtime loop.
+"""
+
+from __future__ import annotations
+
+from isaaclab_physx.physics import PhysxCfg
+
+import isaaclab.envs.mdp as mdp
+import isaaclab.sim as sim_utils
+from isaaclab.assets import AssetBaseCfg
+from isaaclab.envs import DirectRLEnvCfg
+from isaaclab.managers import EventTermCfg as EventTerm
+from isaaclab.managers import SceneEntityCfg
+from isaaclab.scene import InteractiveSceneCfg
+from isaaclab.sensors import ContactSensorCfg
+from isaaclab.sim import SimulationCfg
+from isaaclab.terrains import TerrainImporterCfg
+from isaaclab.utils import configclass, replace
+
+from . import motors
+from .robot import MICROQUACK_CFG
+
+# Observation layout, in order. The policy sees only what the robot can measure; the critic also
+# gets privileged simulator state (asymmetric actor-critic). Keep claude_policy.py's export in sync.
+POLICY_OBS_TERMS = (
+    ("gyro", 3),  # trunk angular velocity in the trunk frame [rad/s] * obs_scales.gyro (BNO055 gyro)
+    ("gravity", 3),  # unit gravity direction in the trunk frame; (0, 0, -1) when upright
+    ("command", 3),  # vx [m/s], vy [m/s], yaw rate [rad/s]
+    ("joint_pos", motors.NUM_MOTORS),  # joint position - default [rad], motor order
+    ("joint_vel", motors.NUM_MOTORS),  # joint velocity [rad/s] * obs_scales.joint_vel, motor order
+    ("last_action", motors.NUM_MOTORS),  # previous policy output (clipped, before scaling)
+)
+PRIVILEGED_OBS_TERMS = (
+    ("lin_vel", 3),  # trunk linear velocity in the trunk frame [m/s]
+    ("height", 1),  # trunk height above the ground [m]
+    ("foot_contact", 2),  # left, right: 1 if in contact
+)
+POLICY_OBS_DIM = sum(n for _, n in POLICY_OBS_TERMS)
+CRITIC_OBS_DIM = POLICY_OBS_DIM + sum(n for _, n in PRIVILEGED_OBS_TERMS)
+
+
+@configclass
+class EventCfg:
+    """Domain randomization. Masses are estimates and the motor model is borrowed, so randomize both."""
+
+    physics_material = EventTerm(
+        func=mdp.randomize_rigid_body_material,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", body_names=".*"),
+            "static_friction_range": (0.5, 1.2),
+            "dynamic_friction_range": (0.4, 1.0),
+            "restitution_range": (0.0, 0.0),
+            "num_buckets": 64,
+            "make_consistent": True,
+        },
+    )
+
+    body_mass = EventTerm(
+        func=mdp.randomize_rigid_body_mass,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", body_names=".*"),
+            "mass_distribution_params": (0.85, 1.15),
+            "operation": "scale",
+        },
+    )
+
+    motor_gains = EventTerm(
+        func=mdp.randomize_actuator_gains,
+        mode="reset",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", joint_names=".*"),
+            "stiffness_distribution_params": (0.8, 1.2),
+            "damping_distribution_params": (0.8, 1.2),
+            "operation": "scale",
+        },
+    )
+
+    push = EventTerm(
+        func=mdp.push_by_setting_velocity,
+        mode="interval",
+        interval_range_s=(5.0, 10.0),
+        params={"velocity_range": {"x": (-0.2, 0.2), "y": (-0.2, 0.2)}},
+    )
+
+
+@configclass
+class MicroquackSceneCfg(InteractiveSceneCfg):
+    terrain = TerrainImporterCfg(
+        prim_path="/World/ground",
+        terrain_type="plane",
+        collision_group=-1,
+        physics_material=sim_utils.RigidBodyMaterialCfg(
+            friction_combine_mode="multiply",
+            restitution_combine_mode="multiply",
+            static_friction=1.0,
+            dynamic_friction=1.0,
+            restitution=0.0,
+        ),
+        debug_vis=False,
+    )
+    robot = replace(MICROQUACK_CFG, prim_path="{ENV_REGEX_NS}/Robot")
+    # Every rigid body of the robot, at any depth (the converted USD nests bodies along the tree).
+    contact_sensor = ContactSensorCfg(
+        prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, update_period=0.005, track_air_time=True
+    )
+    light = AssetBaseCfg(
+        prim_path="/World/Light", spawn=sim_utils.DomeLightCfg(intensity=2000.0, color=(0.75, 0.75, 0.75))
+    )
+
+
+@configclass
+class CommandCfg:
+    """Velocity commands, resampled per environment at random intervals."""
+
+    lin_vel_x: tuple[float, float] = (-0.15, 0.3)
+    lin_vel_y: tuple[float, float] = (-0.15, 0.15)
+    ang_vel_z: tuple[float, float] = (-1.0, 1.0)
+    standing_fraction: float = 0.1
+    """Share of commands that are exactly zero, so the policy also learns to stand still."""
+    resample_time_s: tuple[float, float] = (4.0, 8.0)
+    small_command: float = 0.05
+    """Commands below this norm are treated as standing (gait rewards off, stand-still reward on)."""
+
+
+@configclass
+class ObsScaleCfg:
+    gyro: float = 0.25
+    joint_vel: float = 0.05
+
+
+@configclass
+class ObsNoiseCfg:
+    """Uniform noise added to the policy observation (not the critic's). Units before scaling."""
+
+    enable: bool = True
+    gyro: float = 0.2  # rad/s
+    gravity: float = 0.05
+    joint_pos: float = 0.02  # rad (STS3215 resolution is 0.0015 rad; this also covers backlash)
+    joint_vel: float = 1.0  # rad/s
+
+
+@configclass
+class RewardCfg:
+    """Reward weights. Each term is multiplied by its weight and by the policy dt (0.02 s)."""
+
+    # task
+    track_lin_vel_xy: float = 2.0
+    track_ang_vel_z: float = 1.0
+    lin_vel_sigma: float = 0.05  # (m/s)^2; exp(-err^2 / sigma). Small because the commands are small.
+    ang_vel_sigma: float = 0.25  # (rad/s)^2
+    # gait
+    feet_air_time: float = 1.0  # single-stance time per step, capped at feet_air_time_threshold
+    feet_air_time_threshold: float = 0.25  # s
+    feet_slide: float = -0.25
+    stand_still: float = -1.0  # joint deviation from default when the command is ~0
+    # posture and smoothness
+    lin_vel_z: float = -2.0
+    ang_vel_xy: float = -0.05
+    flat_orientation: float = -5.0
+    trunk_height: float = -20.0
+    joint_torque: float = -2e-3
+    joint_acc: float = -2.5e-7
+    action_rate: float = -0.02
+    joint_limits: float = -2.0
+    hip_deviation: float = -0.5  # hip yaw / roll away from default
+    head_deviation: float = -0.5  # neck and head joints away from default
+    undesired_contacts: float = -1.0  # anything but a foot touching the floor
+    # episode
+    termination: float = -200.0
+
+
+@configclass
+class MicroquackWalkEnvCfg(DirectRLEnvCfg):
+    # env
+    episode_length_s = 20.0
+    decimation = 4
+    action_space = motors.NUM_MOTORS
+    observation_space = POLICY_OBS_DIM
+    state_space = CRITIC_OBS_DIM
+
+    # simulation: 200 Hz physics, 50 Hz policy
+    sim: SimulationCfg = SimulationCfg(
+        dt=1 / 200,
+        render_interval=decimation,
+        physics=PhysxCfg(gpu_max_rigid_patch_count=2**20),
+        physics_material=sim_utils.RigidBodyMaterialCfg(
+            friction_combine_mode="multiply",
+            restitution_combine_mode="multiply",
+            static_friction=1.0,
+            dynamic_friction=1.0,
+            restitution=0.0,
+        ),
+    )
+
+    scene: MicroquackSceneCfg = MicroquackSceneCfg(num_envs=4096, env_spacing=1.0, replicate_physics=True)
+    events: EventCfg = EventCfg()
+
+    # actions: target = default + action_scale * clip(action, -action_clip, action_clip)
+    action_scale = 0.25
+    action_clip = 4.0
+    target_rate_limit = motors.SERVO_MAX_SPEED
+    """Max speed of the position target [rad/s]; None disables. The robot runtime must apply the same limit."""
+
+    commands: CommandCfg = CommandCfg()
+    obs_scales: ObsScaleCfg = ObsScaleCfg()
+    obs_noise: ObsNoiseCfg = ObsNoiseCfg()
+    rewards: RewardCfg = RewardCfg()
+
+    # resets
+    reset_joint_noise = 0.05  # rad, uniform, around the default pose
+    reset_random_yaw = True
+
+    # terminations
+    min_trunk_height = 0.09  # m; standing is ~0.17
+    max_tilt_cos = 0.5  # end when the trunk's up axis tilts more than 60 degrees
+    fall_bodies = ("trunk", "neck_pitch", "head_pitch", "head_yaw", "head_roll")
+    """Bodies whose contact with the floor ends the episode."""
+    contact_force_threshold = 1.0  # N
+
+
+@configclass
+class MicroquackRunEnvCfg(MicroquackWalkEnvCfg):
+    commands: CommandCfg = CommandCfg(
+        lin_vel_x=(0.2, 0.6), lin_vel_y=(-0.1, 0.1), ang_vel_z=(-0.5, 0.5), standing_fraction=0.0
+    )
+    rewards: RewardCfg = RewardCfg(
+        track_lin_vel_xy=3.0,
+        lin_vel_sigma=0.1,
+        feet_air_time=1.5,
+        feet_air_time_threshold=0.15,
+        flat_orientation=-2.0,
+        trunk_height=-5.0,
+        stand_still=0.0,
+    )
