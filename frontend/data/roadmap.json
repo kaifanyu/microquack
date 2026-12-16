@@ -1,0 +1,225 @@
+{
+  "updated": "2026-12-16",
+  "title": "From a room scan to a duck that finds its way",
+  "summary": "Scan the room with a RealSense D455, rebuild it as a MuJoCo world, train and compare policies in it with extra objects and duck variants, then put an agent on top and bring it all back to the real floor.",
+  "milestone": {
+    "title": "First milestone",
+    "text": "Walk from a marked home spot to five places in the room, go around a chair that has been moved, and come back home.",
+    "stages": ["scan", "real2sim", "world", "train", "deploy"]
+  },
+  "stages": [
+    {
+      "id": "build",
+      "short": "Build",
+      "title": "Build the duck",
+      "summary": "The V5 design is finished. Everything after the simulator needs a real robot to test on.",
+      "doneWhen": "The printed duck stands and walks a few steps on the floor with its own policy.",
+      "tools": [
+        { "name": "Build notes", "url": "../docs/BUILD.md" },
+        { "name": "Wiring diagram", "url": "../docs/wiring_diagram.svg" },
+        { "name": "Open Duck Mini v2", "url": "https://github.com/apirrone/Open_Duck_Mini" }
+      ],
+      "steps": [
+        { "title": "V5 design with STS3215 servos, head Pi and rear battery", "status": "done" },
+        { "title": "Print files and seven Bambu Studio plates", "status": "done" },
+        { "title": "Wiring diagram and build notes", "status": "done" },
+        { "title": "MuJoCo model generated from the website model", "status": "done" },
+        { "title": "Print all 43 pieces", "status": "todo" },
+        { "title": "Cut the steel caps and shims", "status": "todo" },
+        { "title": "Assemble, wire, and check every servo ID", "status": "todo" },
+        { "title": "Measure joint offsets and the BNO055 axis remap", "status": "todo" },
+        { "title": "Weigh the parts and measure servo gains, then regenerate the sim", "status": "todo", "note": "Masses and gains in sim/microquack.xml are estimates until this is done." }
+      ]
+    },
+    {
+      "id": "scan",
+      "short": "Scan",
+      "title": "Scan the room with the D455",
+      "summary": "The D455 gives metric depth, so walls and furniture come out at their real size. It only does the scan; the duck never carries it.",
+      "doneWhen": "A point cloud of the room in which three tape-measured distances agree within 2 cm.",
+      "tools": [
+        { "name": "librealsense", "url": "https://github.com/IntelRealSense/librealsense" },
+        { "name": "RTAB-Map", "url": "https://github.com/introlab/rtabmap" }
+      ],
+      "steps": [
+        { "title": "Install librealsense and RTAB-Map on the laptop", "status": "todo" },
+        { "title": "Test scan of one corner to learn the 0.6–6 m depth range", "status": "todo" },
+        { "title": "Full pass: walk slowly and finish where you started to close the loop", "status": "todo" },
+        { "title": "Second pass at duck height for chair legs and overhangs", "status": "todo" },
+        { "title": "Export the point cloud at 1 cm voxels with camera poses", "status": "todo" },
+        { "title": "Check scale against three tape-measured distances", "status": "todo" },
+        { "title": "Phone capture of the same room for textures", "status": "todo", "note": "Optional. Only needed for photoreal camera training." }
+      ]
+    },
+    {
+      "id": "real2sim",
+      "short": "Real → Sim",
+      "title": "Turn the scan into a simulator",
+      "summary": "A scan is not a physics world. MuJoCo collides meshes as convex hulls, so the room is rebuilt as a floor, walls and one simple shape per piece of furniture, with the scan kept as the visual layer.",
+      "doneWhen": "MuJoCo loads the room with the duck at its home spot, and every wall and piece of furniture is where the tape measure says.",
+      "tools": [
+        { "name": "Open3D", "url": "https://github.com/isl-org/Open3D" },
+        { "name": "MuJoCo", "url": "https://github.com/google-deepmind/mujoco" },
+        { "name": "House Twin Patrol", "url": "https://github.com/laughtt/house-twin-nebius" }
+      ],
+      "steps": [
+        { "title": "Level the floor to z = 0 and square the walls to the axes", "status": "todo" },
+        { "title": "Split the cloud into floor, walls and each piece of furniture", "status": "todo" },
+        { "title": "Collision shapes: boxes and convex parts, never the whole room as one mesh", "status": "todo" },
+        { "title": "Visual mesh with textures, separate from the collision shapes", "status": "todo" },
+        { "title": "Room scene XML that includes sim/microquack.xml and its home pose", "status": "todo" },
+        { "title": "Name the places: home, desk, bed, door and the rest", "status": "todo" },
+        { "title": "Check: the duck stands, and simulated depth matches a real reading", "status": "todo" }
+      ]
+    },
+    {
+      "id": "world",
+      "short": "Sim world",
+      "title": "Make the room a training ground",
+      "summary": "One exact copy of the room teaches the policy to memorise it. Moving furniture, adding clutter and adding sensor noise teach it to cope with the room on any given day.",
+      "doneWhen": "One command builds any number of random versions of the room, plus a fixed test set that never changes.",
+      "tools": [
+        { "name": "QuackNav scenarios", "url": "https://github.com/andreagenovese/quacknav" },
+        { "name": "Isaac Lab", "url": "https://github.com/isaac-sim/IsaacLab" }
+      ],
+      "steps": [
+        { "title": "Object library: generated boxes, chairs, shoes, cables and toys", "status": "todo" },
+        { "title": "Add your own objects from scans or CAD", "status": "todo" },
+        { "title": "Randomise furniture positions, open and closed doors, floor clutter", "status": "todo" },
+        { "title": "Randomise start pose, sensor noise, missing depth and latency", "status": "todo" },
+        { "title": "Randomise floor friction, walking speed and turning drift", "status": "todo" },
+        { "title": "Same room in Isaac Lab for thousands of parallel runs", "status": "todo" },
+        { "title": "Fixed evaluation set kept apart from training", "status": "todo" }
+      ]
+    },
+    {
+      "id": "variants",
+      "short": "Variants",
+      "title": "Design duck variants",
+      "summary": "Each variant changes what the duck can sense or do. Each one needs its own masses and sensors in sim, and its walking checked again.",
+      "doneWhen": "Every variant loads in MuJoCo and Isaac Lab, stands, and its new sensor or arm works in sim.",
+      "tools": [
+        { "name": "sim/glb_to_mjcf.py", "url": "../sim/glb_to_mjcf.py" },
+        { "name": "Pollen MicroDuck", "url": "https://github.com/pollen-robotics/microduck" }
+      ],
+      "steps": [
+        { "title": "One base model plus a small patch per variant, regenerated into MJCF", "status": "todo" },
+        { "title": "Front eyes: a camera in the head looking forward", "status": "todo" },
+        { "title": "Rear eyes: a camera on the back for reversing and following", "status": "todo" },
+        { "title": "Depth sensor: an 8×8 time-of-flight sensor low on the body", "status": "todo" },
+        { "title": "Arm: a small arm or gripper, with its mass and balance checked", "status": "todo" },
+        { "title": "Retrain walking for each variant and compare stability", "status": "todo" }
+      ]
+    },
+    {
+      "id": "train",
+      "short": "Train",
+      "title": "Train and compare policies",
+      "summary": "Training is split into layers. Walking keeps the duck upright, navigation decides how to reach a place, and each layer trains on its own.",
+      "doneWhen": "One table compares every policy on the same fixed episodes: success, collisions, falls and time.",
+      "tools": [
+        { "name": "policy/README.md", "url": "../policy/README.md" },
+        { "name": "microduck_rl", "url": "https://github.com/pollen-robotics/microduck_rl" },
+        { "name": "QuackNav", "url": "https://github.com/andreagenovese/quacknav" },
+        { "name": "NVIDIA obstacle avoidance", "url": "https://huggingface.co/blog/nvidia/microduck-obstacle-avoidance" }
+      ],
+      "steps": [
+        { "title": "Isaac Lab walk and run tasks with a reference PPO trainer", "status": "done" },
+        { "title": "Run smoke_test.py on the GPU server", "status": "todo" },
+        { "title": "Train Microquack-Walk-v0 and export ONNX", "status": "todo" },
+        { "title": "Play the walking policy in MuJoCo to check it outside Isaac Lab", "status": "todo" },
+        { "title": "Navigation layer: QuackNav, imitation first, then PPO", "status": "todo" },
+        { "title": "Depth-based obstacle avoidance on top of the walker", "status": "todo" },
+        { "title": "Benchmark script: same episodes, same metrics, one table", "status": "todo" },
+        { "title": "Compare your own PPO, QuackNav and the avoidance policy", "status": "todo" }
+      ]
+    },
+    {
+      "id": "agent",
+      "short": "Agent",
+      "title": "Put an agent in charge",
+      "summary": "The agent works in skills like go to the desk and look around. It runs on a PC and sends one skill at a time to the duck.",
+      "doneWhen": "Ask “go check the desk” and the duck goes there in sim, says what it saw, and comes home.",
+      "tools": [
+        { "name": "Indoor object search", "url": "https://github.com/Bravo-Robots/microduck-indoor-object-search-rl" },
+        { "name": "Stanford HomeBody", "url": "https://github.com/Stanford-TML/homebody" }
+      ],
+      "steps": [
+        { "title": "Skill API: go_to(place), look(), turn(), stop(), where_am_i()", "status": "todo" },
+        { "title": "Agent loop on the PC that turns a request into skills", "status": "todo" },
+        { "title": "Camera questions: describe the view, find an object", "status": "todo" },
+        { "title": "Voice requests", "status": "todo" },
+        { "title": "Safety stop on low battery, fall risk or lost position", "status": "todo" },
+        { "title": "Run the agent in sim before the real room", "status": "todo" }
+      ]
+    },
+    {
+      "id": "deploy",
+      "short": "Real room",
+      "title": "Back to the real room",
+      "summary": "The trained layers run on the duck and the agent on a PC. Every run is supervised and logged so the real results can be set against the simulated ones.",
+      "doneWhen": "The first milestone works on the real floor three times in a row.",
+      "tools": [
+        { "name": "runtime/", "url": "../runtime/find_imu_remap.py" },
+        { "name": "MicroDuck mapping", "url": "https://github.com/pollen-robotics/microduck/blob/main/docs/design/mapping-design.md" }
+      ],
+      "steps": [
+        { "title": "Walking policy on the Pi at 50 Hz, with the observation layout from policy/README.md", "status": "todo" },
+        { "title": "Start every run from a marked spot and heading", "status": "todo" },
+        { "title": "Line up the scanned map with the duck's own sensing", "status": "todo" },
+        { "title": "Supervised runs with a spotter, every run logged", "status": "todo" },
+        { "title": "Same episodes in sim and real to measure the gap", "status": "todo" },
+        { "title": "First milestone", "status": "todo" }
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "tier": "Start here",
+      "items": [
+        { "title": "Stand and walk for five minutes without a fall", "stages": ["build", "train"] },
+        { "title": "Walk to the desk when called", "stages": ["real2sim", "train"] },
+        { "title": "Patrol the room and return home", "stages": ["real2sim", "train"] },
+        { "title": "Visit several named places in order", "stages": ["real2sim", "train"] }
+      ]
+    },
+    {
+      "tier": "Next",
+      "items": [
+        { "title": "Go around a chair that was moved", "stages": ["world", "train"] },
+        { "title": "Find a particular toy", "stages": ["variants", "agent"] },
+        { "title": "Follow a person around the room", "stages": ["variants", "train"] },
+        { "title": "Answer “what is on the desk?”", "stages": ["variants", "agent"] }
+      ]
+    },
+    {
+      "tier": "Later",
+      "items": [
+        { "title": "Pick up a small object and bring it back", "stages": ["variants", "agent"] },
+        { "title": "Run errands across several rooms by voice", "stages": ["agent", "deploy"] },
+        { "title": "Start from anywhere and work out where it is", "stages": ["deploy"] }
+      ]
+    },
+    {
+      "tier": "Not yet",
+      "items": [
+        { "title": "Stairs", "stages": [] }
+      ]
+    }
+  ],
+  "questions": [
+    { "title": "How big is the gap between sim and real in this room?", "stages": ["deploy"] },
+    { "title": "Does a randomised room beat a perfect copy of it?", "stages": ["world", "train"] },
+    { "title": "Front eyes or rear eyes: which helps navigation more?", "stages": ["variants", "train"] },
+    { "title": "Simple shapes or a photoreal room for camera policies?", "stages": ["real2sim", "train"] },
+    { "title": "Learned navigation or a classic planner?", "stages": ["train"] },
+    { "title": "How much does an arm cost the walking?", "stages": ["variants"] }
+  ],
+  "metrics": [
+    { "name": "Success", "text": "Share of runs that reach the goal." },
+    { "name": "Collisions", "text": "Contacts with walls or furniture per run." },
+    { "name": "Falls", "text": "Falls per ten minutes of walking." },
+    { "name": "Time to goal", "text": "Seconds from start to arrival, on successful runs." },
+    { "name": "Sim-to-real gap", "text": "Difference in each score between the same episodes in sim and on the floor." }
+  ]
+}

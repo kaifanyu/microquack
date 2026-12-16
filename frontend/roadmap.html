@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Microquack — Roadmap</title>
+    <meta
+      name="description"
+      content="The Microquack pipeline from a RealSense room scan to a MuJoCo world, trained policies, duck variants and an agent that navigates the real room."
+    />
+    <meta name="theme-color" content="#f5f5f3" />
+    <meta property="og:title" content="Microquack roadmap" />
+    <meta property="og:description" content="From a room scan to a duck that finds its way." />
+    <meta property="og:image" content="assets/og.png" />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link href="./fonts/inter.css" rel="stylesheet" />
+    <link rel="stylesheet" href="./assets/viewer.css?v=20261216-mq2" />
+    <link rel="stylesheet" href="./assets/roadmap.css?v=20261216-mq2" />
+  </head>
+  <body class="roadmap-page">
+    <a class="skip-link" href="#stages">Skip to the stages</a>
+    <header class="app-header">
+      <div class="header-start">
+        <a class="brand" href="./" aria-label="Microquack workbench"
+          ><img src="./assets/favicon.svg" alt="" width="29" height="29" /><strong>Microquack</strong></a
+        >
+        <nav class="site-nav" aria-label="Site">
+          <a href="./">Workbench</a><a href="./roadmap.html" aria-current="page">Roadmap</a>
+        </nav>
+      </div>
+      <div class="header-meta">
+        <a href="../docs/BUILD.md">Build notes <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+    <main class="roadmap" data-roadmap>
+      <section class="rm-intro">
+        <div class="rm-intro__text">
+          <h1 data-rm-title>Roadmap</h1>
+          <p data-rm-summary></p>
+        </div>
+        <div class="rm-overall" data-rm-overall hidden>
+          <p class="rm-overall__count"><strong data-rm-done></strong> of <span data-rm-total></span> steps done</p>
+          <div class="rm-bar" role="progressbar" aria-label="Steps done" data-rm-bar><i></i></div>
+          <p class="rm-overall__date">Updated <time data-rm-updated></time></p>
+        </div>
+      </section>
+
+      <nav class="rm-pipeline" aria-label="Pipeline stages">
+        <ol data-rm-pipeline></ol>
+      </nav>
+
+      <section class="rm-milestone" data-rm-milestone hidden aria-labelledby="rm-milestone-title">
+        <h2 id="rm-milestone-title" data-rm-milestone-title></h2>
+        <p data-rm-milestone-text></p>
+        <ul class="rm-tags" data-rm-milestone-stages></ul>
+      </section>
+
+      <div class="rm-stages" id="stages" data-rm-stages>
+        <p class="rm-loading" role="status">Loading the roadmap…</p>
+      </div>
+
+      <section class="rm-section" aria-labelledby="rm-goals-title">
+        <h2 id="rm-goals-title">Goals to aim for</h2>
+        <div class="rm-goals" data-rm-goals></div>
+      </section>
+
+      <div class="rm-pair">
+        <section class="rm-section" aria-labelledby="rm-questions-title">
+          <h2 id="rm-questions-title">Questions to answer</h2>
+          <ul class="rm-questions" data-rm-questions></ul>
+        </section>
+        <section class="rm-section" aria-labelledby="rm-metrics-title">
+          <h2 id="rm-metrics-title">How every run is scored</h2>
+          <dl class="rm-metrics" data-rm-metrics></dl>
+        </section>
+      </div>
+    </main>
+    <noscript><p class="rm-noscript">Enable JavaScript to see the roadmap, or read <a href="./data/roadmap.json">roadmap.json</a>.</p></noscript>
+    <script type="module" src="./assets/roadmap.js?v=20261216-mq2"></script>
+  </body>
+</html>

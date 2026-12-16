@@ -11,7 +11,7 @@ Status: designed, not yet built or tested on hardware.
 | `stl/` | Every part to print: 42 files as STL and 3MF (43 pieces). `manifest.json` lists each one with its material, count and size. |
 | `stl/print_plate/` | `microquack_plates.3mf`: all 43 pieces on 7 Bambu Studio plates. |
 | `stl/steel/` | DXF and STEP files for the 4 steel bearing caps and 2 shims, with a cut list. |
-| `frontend/` | The interactive 3D assembly website. |
+| `frontend/` | The interactive 3D assembly website and the project roadmap. |
 | `docs/` | Build notes, wiring and Pi setup ([BUILD.md](docs/BUILD.md)) and the [wiring diagram](docs/wiring_diagram.svg). |
 | `sim/` | The MuJoCo simulation model, generated from the website model. |
 | `policy/` | Isaac Lab training setup for a GPU server: walk and run tasks, a reference PPO trainer, MP4 recording. |
@@ -33,6 +33,8 @@ python -m http.server 8742
 ```
 
 Then open <http://localhost:8742/frontend/>. On GitHub Pages, deployed from the root of `main`, the site is at `/frontend/`.
+
+The Roadmap page (`/frontend/roadmap.html`) tracks the pipeline from the room scan to the agent. It reads `frontend/data/roadmap.json`: to record progress, set a step's `status` to `done`, `doing` or `todo` and change `updated`. Stage and overall progress are counted from the steps.
 
 ## Simulation
 

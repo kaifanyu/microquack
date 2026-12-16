@@ -20,16 +20,21 @@
     <meta property="og:image" content="assets/og.png" />
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
     <link href="./fonts/inter.css" rel="stylesheet" />
-    <link rel="stylesheet" href="./assets/viewer.css?v=20261207-mq1" />
+    <link rel="stylesheet" href="./assets/viewer.css?v=20261216-mq2" />
   </head>
   <body>
     <a class="skip-link" href="#workbench-panel">Skip to assembly controls</a>
     <header class="app-header">
-      <a class="brand" href="./" aria-label="Microquack home"
-        ><img src="./assets/favicon.svg" alt="" width="29" height="29" /><strong
-          >Microquack</strong
-        ><span>Assembly workbench</span></a
-      >
+      <div class="header-start">
+        <a class="brand" href="./" aria-label="Microquack workbench"
+          ><img src="./assets/favicon.svg" alt="" width="29" height="29" /><strong
+            >Microquack</strong
+          ></a
+        >
+        <nav class="site-nav" aria-label="Site">
+          <a href="./" aria-current="page">Workbench</a><a href="./roadmap.html">Roadmap</a>
+        </nav>
+      </div>
       <div class="header-meta">
         <span class="configuration"
           >STS3215 <span aria-hidden="true">/</span> V5 · Head Pi + bus adapter · rear battery</span
@@ -404,11 +409,11 @@
     <div class="visually-hidden" aria-live="polite" data-announcement></div>
     <script
       type="module"
-      src="./assets/viewer.js?v=20261207-mq1"
+      src="./assets/viewer.js?v=20261216-mq2"
     ></script>
     <script
       type="module"
-      src="./assets/engineering.js?v=20261207-mq1"
+      src="./assets/engineering.js?v=20261216-mq2"
     ></script>
   </body>
 </html>

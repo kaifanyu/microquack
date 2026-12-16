@@ -1,0 +1,539 @@
+/* Microquack roadmap — the pipeline as a reading page, on the workbench's tokens. */
+body.roadmap-page {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+.roadmap-page .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.roadmap {
+  --rm-gutter: 56px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 56px 28px 112px;
+}
+.roadmap h2 {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+/* Intro */
+.rm-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--rm-gutter);
+  align-items: end;
+}
+.rm-intro h1 {
+  font-size: clamp(30px, 3.6vw, 44px);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  max-width: 18ch;
+}
+.rm-intro p {
+  margin-top: 18px;
+  max-width: 62ch;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.rm-overall__count {
+  font-size: 13px;
+  color: var(--muted);
+}
+.rm-overall__count strong {
+  font-size: 15px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.rm-bar {
+  height: 6px;
+  margin: 10px 0 9px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.rm-bar i {
+  display: block;
+  height: 100%;
+  width: var(--progress, 0%);
+  border-radius: inherit;
+  background: var(--good);
+}
+.rm-overall__date {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Pipeline overview */
+.rm-pipeline {
+  margin-top: 48px;
+}
+.rm-pipeline ol {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.rm-node a {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 16px 14px 18px;
+  color: var(--ink);
+  text-decoration: none;
+  border-right: 1px solid var(--line);
+  transition: background 0.15s var(--ease);
+}
+.rm-node:last-child a {
+  border-right: 0;
+}
+.rm-node a:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.rm-node a:focus-visible {
+  outline-offset: -2px;
+}
+.rm-node__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rm-node__num {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.rm-node__name {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.rm-node--doing .rm-node__name {
+  color: var(--accent);
+}
+.rm-ticks {
+  display: flex;
+  gap: 3px;
+  margin-top: 2px;
+}
+.rm-tick {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  transform-origin: left center;
+}
+.rm-tick--done {
+  background: var(--good);
+}
+.rm-tick--doing {
+  background: var(--accent-fill);
+}
+
+/* Status markers */
+.rm-marker {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.rm-marker circle {
+  fill: var(--paper);
+  stroke: #b3b8ae;
+  stroke-width: 1.5;
+}
+.rm-marker--done circle {
+  fill: var(--good);
+  stroke: var(--good);
+}
+.rm-marker--done path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rm-marker--doing circle {
+  stroke: var(--accent);
+}
+.rm-marker__half {
+  fill: var(--accent);
+}
+
+/* Milestone */
+.rm-milestone {
+  margin-top: 40px;
+  padding: 24px 28px 26px;
+  border: 1px solid #f0cdbd;
+  border-radius: 10px;
+  background: #fdf3ee;
+}
+.roadmap .rm-milestone h2 {
+  font-size: 13px;
+  color: var(--accent);
+  letter-spacing: 0;
+}
+.rm-milestone p {
+  margin-top: 8px;
+  max-width: 58ch;
+  font-size: 20px;
+  font-weight: 550;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+.rm-milestone .rm-tags {
+  margin-top: 14px;
+}
+.rm-milestone .rm-tags a {
+  background: #f8e1d6;
+  color: #8a3413;
+}
+.rm-milestone .rm-tags a:hover {
+  background: #f3d0bf;
+}
+
+/* Stage tags */
+.rm-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rm-tags a {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--muted);
+  background: var(--field);
+  text-decoration: none;
+}
+.rm-tags a:hover {
+  color: var(--ink);
+  background: #e6e8e1;
+}
+
+/* Stages */
+.rm-stages {
+  margin-top: 56px;
+}
+.rm-loading {
+  padding: 40px 0;
+  color: var(--muted);
+}
+.rm-loading code {
+  font-size: 13px;
+}
+.rm-stage {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: var(--rm-gutter);
+  padding: 44px 0 48px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 84px;
+}
+.rm-stage:target .rm-stage__num {
+  color: var(--accent);
+}
+.rm-stage__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.rm-stage__num {
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #949a90;
+}
+.rm-stage--done .rm-stage__count {
+  color: var(--good);
+}
+.rm-stage__summary {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.rm-done-when {
+  margin: 20px 0 0;
+}
+.rm-done-when dt {
+  font-size: 12px;
+  font-weight: 650;
+}
+.rm-done-when dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.rm-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rm-tools a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+.rm-tools a:hover {
+  background: var(--field);
+  border-color: #c9ccc3;
+}
+.rm-tools a span {
+  color: var(--muted);
+  white-space: pre;
+}
+.rm-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+  align-self: start;
+}
+.rm-step {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rm-step .rm-marker {
+  margin-top: 1px;
+}
+.rm-step__title {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.rm-step__note {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.rm-step--doing .rm-step__title {
+  font-weight: 600;
+}
+
+/* Goals, questions, metrics */
+.rm-section {
+  padding-top: 44px;
+  border-top: 1px solid var(--line);
+}
+.rm-section + .rm-pair,
+.rm-stages + .rm-section {
+  margin-top: 0;
+}
+.rm-goals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 0.7fr);
+  margin-top: 24px;
+}
+.rm-tier {
+  padding: 0 24px 48px;
+  border-left: 1px solid var(--line);
+}
+.rm-tier:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.rm-tier h3 {
+  padding-bottom: 10px;
+  font-size: 13px;
+}
+.rm-tier ul,
+.rm-questions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rm-tier li,
+.rm-questions li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.rm-goal__title {
+  display: block;
+  font-size: 14px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.rm-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--rm-gutter);
+}
+.rm-pair .rm-section h2 {
+  margin-bottom: 24px;
+}
+.rm-metrics {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  margin: 0;
+}
+.rm-metrics dt,
+.rm-metrics dd {
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.rm-metrics dt {
+  font-weight: 600;
+}
+.rm-metrics dd {
+  color: var(--muted);
+}
+.rm-noscript {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 28px 48px;
+}
+
+/* One moment: the step ticks and the overall bar fill in once the data lands. */
+@media (prefers-reduced-motion: no-preference) {
+  .rm-tick--done,
+  .rm-tick--doing {
+    transform: scaleX(0);
+  }
+  .rm-ready .rm-tick--done,
+  .rm-ready .rm-tick--doing {
+    transform: scaleX(1);
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 45ms + 120ms);
+  }
+  .rm-bar i {
+    width: 0;
+  }
+  .rm-ready .rm-bar i {
+    width: var(--progress, 0%);
+    transition: width 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
+  }
+  html:has(.roadmap-page) {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (max-width: 1080px) {
+  .roadmap {
+    --rm-gutter: 36px;
+  }
+  .rm-pipeline ol {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .rm-node:nth-child(4) a {
+    border-right: 0;
+  }
+  .rm-node:nth-child(n + 5) a {
+    border-top: 1px solid var(--line);
+  }
+  .rm-stage {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+  .rm-goals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rm-tier:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .roadmap {
+    padding: 36px 18px 80px;
+  }
+  .rm-intro,
+  .rm-stage,
+  .rm-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rm-intro {
+    gap: 28px;
+  }
+  .rm-pipeline {
+    margin-inline: -18px;
+  }
+  .rm-pipeline ol {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 128px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    padding-inline: 18px;
+    scroll-padding-inline: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .rm-node {
+    scroll-snap-align: start;
+  }
+  .rm-node a,
+  .rm-node:nth-child(4) a {
+    border-right: 1px solid var(--line);
+  }
+  .rm-node:nth-child(n + 5) a {
+    border-top: 0;
+  }
+  .rm-milestone {
+    padding: 20px;
+  }
+  .rm-milestone p {
+    font-size: 18px;
+  }
+  .rm-stage {
+    gap: 22px;
+    padding: 36px 0 40px;
+  }
+  .rm-goals {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rm-tier,
+  .rm-tier:nth-child(3) {
+    padding: 0 0 32px;
+    border-left: 0;
+  }
+  .rm-pair {
+    gap: 0;
+  }
+  .rm-metrics {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+}
