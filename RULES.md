@@ -37,6 +37,7 @@ Microquack 是一只用 14 个 STS3215 舵机的小型双足鸭子机器人：�
 | 物料清单 | `frontend/data/bom.json` | 电子件和五金；打印件和钢件从 `stl/manifest.json` 计数 |
 | 整体进度 | `STATUS.md` | 只写走到哪、下一步、卡在哪；分步进度看 `roadmap.json` |
 | 网站代码的做法 | `frontend/AGENTS.md` | 这个目录的约定和踩过的坑 |
+| 网站设计用的产品背景 | `PRODUCT.md` | 用户、定位、语气和能做的承诺；impeccable 设计时读它 |
 
 ## 审核分级
 
