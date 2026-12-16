@@ -4,11 +4,10 @@
 
 ## 现在
 
-V5 设计完成，打印文件、排版、接线图和网站都齐了，还没打印、没上机。MuJoCo 仿真能站立和播放步态；Isaac Lab 的行走和奔跑任务已写好，还没在服务器上跑过。网站有主页（仿真预览、照片占位、3D 装配、物料清单）、装配工作台和路线图页，推到 `main` 后由 GitHub Actions 发布到 `https://kaifanyu.github.io/microquack/`；路线图分 8 个阶段，56 步里完成 5 步，逐步进度在 `frontend/data/roadmap.json`。
+V5 设计完成，打印文件、排版、接线图和网站都齐了，还没打印、没上机。MuJoCo 仿真能站立和播放步态；Isaac Lab 的行走和奔跑任务已写好，还没在服务器上跑过。网站有主页（仿真预览、照片占位、3D 装配、物料清单）、装配工作台和路线图页，已发布在 `https://kaifanyu.github.io/microquack/`，每次推到 `main` 由 GitHub Actions 重新发布；路线图分 8 个阶段，56 步里完成 5 步，逐步进度在 `frontend/data/roadmap.json`。
 
 ## 下一步
 
-- 发布网站：仓库 Settings → Pages 的来源改成 GitHub Actions，再把这个分支合进 `main` 推上去。
 - 打印 43 个零件，切钢件；装好后拍三张照片放进主页。
 - 在 GPU 服务器上跑 `policy/smoke_test.py --video`。
 - 用 D455 扫描房间：装 librealsense 和 RTAB-Map，先扫一个角落试量程。
