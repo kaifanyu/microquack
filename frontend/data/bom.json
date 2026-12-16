@@ -1,0 +1,61 @@
+{
+  "groups": [
+    {
+      "id": "openduck",
+      "name": "Reused from an Open Duck Mini v2",
+      "short": "Open Duck",
+      "items": [
+        { "name": "Feetech STS3215 servo, 7.4 V", "qty": "14", "where": "Every joint, keeping its Open Duck ID", "url": "https://ftservo.github.io/ftservo-wiki/products/models/st-3215-c001/main/" },
+        { "name": "Raspberry Pi Zero 2 W with SD card", "qty": "1", "where": "Head; solder the GPIO wires", "url": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/" },
+        { "name": "Waveshare Bus Servo Adapter (A)", "qty": "1", "where": "Head, behind the Pi; jumpers on A", "url": "https://docs.waveshare.com/Bus_Servo_Adapter_A" },
+        { "name": "Adafruit BNO055 IMU (2472)", "qty": "1", "where": "Front face of the battery casing", "url": "https://learn.adafruit.com/adafruit-bno055-absolute-orientation-sensor" },
+        { "name": "Molicel P30B 18650 cell", "qty": "2", "where": "Spot-welded into a 2S1P pack" },
+        { "name": "2S BMS", "qty": "1", "where": "On top of the cells, up to 38 × 21 × 4 mm" },
+        { "name": "2S USB-C charger, 8.4 V", "qty": "1", "where": "Charger bay above the pack, up to 30 mm wide", "url": "https://www.aliexpress.us/item/3256804573533843.html" },
+        { "name": "HENGE UBEC, set to 5 V", "qty": "1", "where": "Torso deck; powers the Pi" },
+        { "name": "MAX98357A amplifier and speaker", "qty": "1", "where": "Head, optional" }
+      ]
+    },
+    {
+      "id": "buy",
+      "name": "Buy",
+      "short": "Buy",
+      "items": [
+        { "name": "Bearing 25 × 32 × 4 mm", "qty": "2", "where": "Hip yaw" },
+        { "name": "Bearing 16 × 22 × 4 mm", "qty": "1", "where": "Head roll" },
+        { "name": "Bearing 10 × 15 × 3 mm", "qty": "3", "where": "Ankles and head side" },
+        { "name": "Camera module with M12 lens", "qty": "1", "where": "M12 lens holder in the head" },
+        { "name": "16 mm LED push button", "qty": "1", "where": "Battery foot", "url": "https://www.aliexpress.us/item/3256807005516210.html" },
+        { "name": "Power-switch module, 10 A at 8.4 V or more", "qty": "1", "where": "Torso; switches the + side" },
+        { "name": "Inline mini-blade fuse holder with 10 A fuse", "qty": "1", "where": "On the pack lead" },
+        { "name": "Perfboard with three 3-pin servo sockets", "qty": "1", "where": "Servo bus hub between the hip-yaw servos" },
+        { "name": "Nickel strip", "qty": "As needed", "where": "Battery pack" },
+        { "name": "Silicone wire, 18 AWG", "qty": "As needed", "where": "Pack, fuse, switch, hub and UBEC input" },
+        { "name": "Wire, 22 AWG", "qty": "As needed", "where": "The two pairs up the neck" },
+        { "name": "Wire, 26 AWG", "qty": "As needed", "where": "IMU I2C, each line twisted with a ground" },
+        { "name": "KA2 × 4 countersunk self-tapping screw", "qty": "8", "where": "Knee plates, 4 each" },
+        { "name": "PA1.6 × 4 screw", "qty": "8", "where": "Steel ankle caps on the shins, 4 each" },
+        { "name": "M2.5 × 6 self-tapping screw", "qty": "4", "where": "Bus servo adapter" },
+        { "name": "M2.5 × 5 self-tapping screw", "qty": "4", "where": "BNO055" },
+        { "name": "M2 bolt and nut, 22 mm and 28 mm", "qty": "4", "where": "Head roof posts: 22 mm at the back, 28 mm at the front" },
+        { "name": "M3 screw", "qty": "2", "where": "Battery foot" }
+      ]
+    },
+    {
+      "id": "print",
+      "name": "Print",
+      "short": "Print",
+      "manifestKind": "print",
+      "url": "stl/print_plate/microquack_plates.3mf",
+      "linkLabel": "Plates (3MF)"
+    },
+    {
+      "id": "steel",
+      "name": "Cut from steel",
+      "short": "Steel",
+      "manifestKind": "steel",
+      "url": "https://github.com/kaifanyu/microquack/blob/main/stl/steel/README.md",
+      "linkLabel": "Cut list"
+    }
+  ]
+}

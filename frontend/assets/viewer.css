@@ -1145,3 +1145,21 @@ body[data-expanded=true] .stage {height:calc(100svh - 68px);max-height:none;}
 }
 .button-row > a {font-size:12px;}
 @media (max-width:480px) {.header-meta [data-report-link] {display:none;}}
+
+/* Frames on the home page: workbench.html?embed=sim|assembly */
+html[data-embed] body {height:100%;overflow:hidden;}
+html[data-embed] .app-header,
+html[data-embed] .inspector,
+html[data-embed] .skip-link,
+html[data-embed] .viewport-heading,
+html[data-embed] [data-expand-view] {display:none !important;}
+html[data-embed] .workbench {height:100svh;grid-template-columns:1fr;}
+html[data-embed] .stage {height:100svh;min-height:0;max-height:none;}
+html[data-embed] .camera-controls {top:16px;right:16px;left:auto;}
+html[data-embed] .stage__bottom {left:18px;}
+html[data-embed=sim] .camera-controls,
+html[data-embed=sim] .scene-dock,
+html[data-embed=sim] .stage__bottom,
+html[data-embed=sim] .stage__part {display:none !important;}
+html[data-embed=sim] .stage {background:radial-gradient(ellipse at 50% 30%,#fbfaf6 10%,#efeee7 62%,#e2e3da 100%);}
+@media (max-width:760px) {html[data-embed] .scene-dock {bottom:44px;}}

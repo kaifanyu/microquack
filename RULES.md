@@ -16,7 +16,7 @@ Microquack 是一只用 14 个 STS3215 舵机的小型双足鸭子机器人：�
 
 | 做什么 | 命令 |
 | --- | --- |
-| 看网站 | `python tools/site.py serve`，打开 `http://localhost:8742/` 和 `/roadmap.html` |
+| 看网站 | `python tools/site.py serve`，打开 `http://localhost:8742/`（主页）、`/workbench.html` 和 `/roadmap.html` |
 | 检查网站能否发布 | `python tools/site.py build`：拼出 `_site/`，有坏链接或大小写不符就报错 |
 | 检查仿真 | `pip install mujoco`，`python sim/run.py --check` |
 | 从网站模型重新生成仿真 | `pip install trimesh numpy scipy pygltflib mujoco fast_simplification`，`python sim/glb_to_mjcf.py` |
@@ -34,6 +34,7 @@ Microquack 是一只用 14 个 STS3215 舵机的小型双足鸭子机器人：�
 | 钢件切割清单 | `stl/steel/README.md` | 零件、厚度、数量 |
 | 产品现在的样子 | `docs/需求/<功能>.md` | 见 `docs/需求/AGENTS.md` |
 | 路线图每一步的进度 | `frontend/data/roadmap.json` | 改步骤的 `status` 和 `updated`，路线图页据此计数 |
+| 物料清单 | `frontend/data/bom.json` | 电子件和五金；打印件和钢件从 `stl/manifest.json` 计数 |
 | 整体进度 | `STATUS.md` | 只写走到哪、下一步、卡在哪；分步进度看 `roadmap.json` |
 | 网站代码的做法 | `frontend/AGENTS.md` | 这个目录的约定和踩过的坑 |
 

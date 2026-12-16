@@ -34,7 +34,7 @@ python tools/site.py serve      # http://localhost:8742/
 
 To publish, push to `main`: `.github/workflows/pages.yml` runs `python tools/site.py build`, which assembles the site in `_site/`, checks every local link, and deploys it. Before the first deploy, set the repo's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. Links to Markdown and code open the files on GitHub.
 
-The Roadmap page (`roadmap.html`) tracks the pipeline from the room scan to the agent. It reads `frontend/data/roadmap.json`: to record progress, set a step's `status` to `done`, `doing` or `todo` and change `updated`. Stage and overall progress are counted from the steps.
+The home page (`index.html`) shows the duck walking in a sim preview, photos, the 3D assembly and the bill of materials (`frontend/data/bom.json`; printed and steel parts are counted from `stl/manifest.json`). The workbench is `workbench.html`. The Roadmap page (`roadmap.html`) tracks the pipeline from the room scan to the agent. It reads `frontend/data/roadmap.json`: to record progress, set a step's `status` to `done`, `doing` or `todo` and change `updated`. Stage and overall progress are counted from the steps.
 
 ## Simulation
 
