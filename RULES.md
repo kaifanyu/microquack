@@ -16,7 +16,8 @@ Microquack 是一只用 14 个 STS3215 舵机的小型双足鸭子机器人：�
 
 | 做什么 | 命令 |
 | --- | --- |
-| 看网站 | `python -m http.server 8742`，打开 `http://localhost:8742/frontend/` 和 `/frontend/roadmap.html` |
+| 看网站 | `python tools/site.py serve`，打开 `http://localhost:8742/` 和 `/roadmap.html` |
+| 检查网站能否发布 | `python tools/site.py build`：拼出 `_site/`，有坏链接或大小写不符就报错 |
 | 检查仿真 | `pip install mujoco`，`python sim/run.py --check` |
 | 从网站模型重新生成仿真 | `pip install trimesh numpy scipy pygltflib mujoco fast_simplification`，`python sim/glb_to_mjcf.py` |
 | 重建打印排版 | `python tools/make_bambu_plates.py`（需要 Bambu Studio 和 numpy） |
@@ -65,3 +66,4 @@ Microquack 是一只用 14 个 STS3215 舵机的小型双足鸭子机器人：�
 - `sim/meshes/`、`sim/microquack.xml`、`sim/scene.xml`：生成文件。
 - `stl/`：打印和切割文件。
 - `policy/runs/`、`policy/assets/usd/`：训练服务器上生成，git 忽略。
+- `_site/`：`tools/site.py build` 生成，git 忽略。

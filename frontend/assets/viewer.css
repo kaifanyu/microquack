@@ -1144,3 +1144,4 @@ body[data-expanded=true] .stage {height:calc(100svh - 68px);max-height:none;}
   .header-start {gap:16px;}
 }
 .button-row > a {font-size:12px;}
+@media (max-width:480px) {.header-meta [data-report-link] {display:none;}}

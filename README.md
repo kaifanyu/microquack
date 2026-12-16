@@ -16,7 +16,7 @@ Status: designed, not yet built or tested on hardware.
 | `sim/` | The MuJoCo simulation model, generated from the website model. |
 | `policy/` | Isaac Lab training setup for a GPU server: walk and run tasks, a reference PPO trainer, MP4 recording. |
 | `runtime/` | `find_imu_remap.py`: run it on the Pi to find the BNO055 axis remap. |
-| `tools/` | `make_bambu_plates.py`: rebuilds the print plates. |
+| `tools/` | `make_bambu_plates.py`: rebuilds the print plates. `site.py`: previews and builds the website. |
 
 ## Print
 
@@ -26,15 +26,15 @@ To rebuild the plates (needs Bambu Studio and numpy): `python tools/make_bambu_p
 
 ## Website
 
-From the repo root:
+The site is published at <https://kaifanyu.github.io/microquack/>. Its pages are in `frontend/`; the print files in `stl/` and `docs/wiring_diagram.svg` are served alongside them. To preview it, from the repo root (standard library only):
 
 ```sh
-python -m http.server 8742
+python tools/site.py serve      # http://localhost:8742/
 ```
 
-Then open <http://localhost:8742/frontend/>. On GitHub Pages, deployed from the root of `main`, the site is at `/frontend/`.
+To publish, push to `main`: `.github/workflows/pages.yml` runs `python tools/site.py build`, which assembles the site in `_site/`, checks every local link, and deploys it. Before the first deploy, set the repo's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. Links to Markdown and code open the files on GitHub.
 
-The Roadmap page (`/frontend/roadmap.html`) tracks the pipeline from the room scan to the agent. It reads `frontend/data/roadmap.json`: to record progress, set a step's `status` to `done`, `doing` or `todo` and change `updated`. Stage and overall progress are counted from the steps.
+The Roadmap page (`roadmap.html`) tracks the pipeline from the room scan to the agent. It reads `frontend/data/roadmap.json`: to record progress, set a step's `status` to `done`, `doing` or `todo` and change `updated`. Stage and overall progress are counted from the steps.
 
 ## Simulation
 

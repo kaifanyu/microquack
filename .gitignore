@@ -11,3 +11,6 @@ Thumbs.db
 policy/runs/
 policy/assets/usd/
 policy/.server_env
+
+# Website build (tools/site.py build)
+_site/

@@ -113,7 +113,7 @@ $("[data-open-parts]").addEventListener("click", () => setTab("parts", true));
 function statusLine(status) {
   return `<span class="status-line" data-status="${escape(status.style)}"><i class="status-dot" aria-hidden="true"></i>${escape(status.label)}</span>`;
 }
-// Print set (../stl/manifest.json): every file to print or cut, linked to the model's part nodes.
+// Print set (stl/manifest.json): every file to print or cut, linked to the model's part nodes.
 function v5Entries(id) {
   return state.v5?.parts?.filter((entry) => entry.nodes?.includes(id)) || [];
 }
@@ -125,11 +125,11 @@ function v5Meta(entry) {
   const size = entry.size_mm ? `${dimensions({ dimensions_mm: entry.size_mm })} mm` : "";
   return [entry.material, count, size].filter(Boolean).join(" · ");
 }
-// Manifest paths are relative to the repository root; the site lives in frontend/.
+// Manifest paths are relative to the repository root, and stl/ is mounted at the site root (tools/site.py).
 function v5Links(entry) {
   return [["stl", "STL"], ["3mf", "3MF"], ["dxf", "DXF"]]
     .filter(([key]) => safePath(entry.files?.[key]))
-    .map(([key, label]) => `<a href="../${escape(entry.files[key])}" download aria-label="Download ${escape(entry.name)} ${label}">${label} ↓</a>`);
+    .map(([key, label]) => `<a href="${escape(entry.files[key])}" download aria-label="Download ${escape(entry.name)} ${label}">${label} ↓</a>`);
 }
 
 function renderPrintSet(query) {
@@ -193,7 +193,7 @@ function selectPart(part) {
   const size = entries[0]?.size_mm ? { dimensions_mm: entries[0].size_mm } : null;
   const downloads = entries.length
     ? entries.map((entry) => `<p class="small-note"><strong>${escape(entry.name)}</strong> · ${escape(v5Meta(entry))}<br>${v5Links(entry).join(" · ")}</p>`).join("") +
-      '<a class="text-link" href="../docs/BUILD.md#print-files">Print notes</a>'
+      '<a class="text-link" href="https://github.com/kaifanyu/microquack/blob/main/docs/BUILD.md#print-files">Print notes</a>'
     : '<p class="small-note">Reference hardware · not a printable part.</p>';
   $("[data-selection]").innerHTML =
     `<h3>${escape(part.label)}</h3>${size ? `<p class="part-dimensions">${escape(dimensions(size))}<small>mm</small></p>` : ""}${statusLine(status)}<p class="small-note">${escape(notes.length ? notes.join(" ") : "No dimensional fit is implied by the visual assembly.")}</p>${downloads}<div class="button-row"><button type="button" data-focus-selection>Focus part</button><button type="button" data-clear-selection>Clear selection</button></div>`;
@@ -786,7 +786,7 @@ await Promise.allSettled([
       if (state.tab === "electrical") setTab("electrical");
     })
     .catch(() => renderPlacements()),
-  readJSON("../stl/manifest.json")
+  readJSON("stl/manifest.json")
     .then((data) => {
       state.v5 = data;
       renderParts();

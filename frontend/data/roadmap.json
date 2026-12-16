@@ -15,8 +15,8 @@
       "summary": "The V5 design is finished. Everything after the simulator needs a real robot to test on.",
       "doneWhen": "The printed duck stands and walks a few steps on the floor with its own policy.",
       "tools": [
-        { "name": "Build notes", "url": "../docs/BUILD.md" },
-        { "name": "Wiring diagram", "url": "../docs/wiring_diagram.svg" },
+        { "name": "Build notes", "url": "https://github.com/kaifanyu/microquack/blob/main/docs/BUILD.md" },
+        { "name": "Wiring diagram", "url": "docs/wiring_diagram.svg" },
         { "name": "Open Duck Mini v2", "url": "https://github.com/apirrone/Open_Duck_Mini" }
       ],
       "steps": [
@@ -99,7 +99,7 @@
       "summary": "Each variant changes what the duck can sense or do. Each one needs its own masses and sensors in sim, and its walking checked again.",
       "doneWhen": "Every variant loads in MuJoCo and Isaac Lab, stands, and its new sensor or arm works in sim.",
       "tools": [
-        { "name": "sim/glb_to_mjcf.py", "url": "../sim/glb_to_mjcf.py" },
+        { "name": "sim/glb_to_mjcf.py", "url": "https://github.com/kaifanyu/microquack/blob/main/sim/glb_to_mjcf.py" },
         { "name": "Pollen MicroDuck", "url": "https://github.com/pollen-robotics/microduck" }
       ],
       "steps": [
@@ -118,7 +118,7 @@
       "summary": "Training is split into layers. Walking keeps the duck upright, navigation decides how to reach a place, and each layer trains on its own.",
       "doneWhen": "One table compares every policy on the same fixed episodes: success, collisions, falls and time.",
       "tools": [
-        { "name": "policy/README.md", "url": "../policy/README.md" },
+        { "name": "policy/README.md", "url": "https://github.com/kaifanyu/microquack/blob/main/policy/README.md" },
         { "name": "microduck_rl", "url": "https://github.com/pollen-robotics/microduck_rl" },
         { "name": "QuackNav", "url": "https://github.com/andreagenovese/quacknav" },
         { "name": "NVIDIA obstacle avoidance", "url": "https://huggingface.co/blog/nvidia/microduck-obstacle-avoidance" }
@@ -160,7 +160,7 @@
       "summary": "The trained layers run on the duck and the agent on a PC. Every run is supervised and logged so the real results can be set against the simulated ones.",
       "doneWhen": "The first milestone works on the real floor three times in a row.",
       "tools": [
-        { "name": "runtime/", "url": "../runtime/find_imu_remap.py" },
+        { "name": "runtime/", "url": "https://github.com/kaifanyu/microquack/blob/main/runtime/find_imu_remap.py" },
         { "name": "MicroDuck mapping", "url": "https://github.com/pollen-robotics/microduck/blob/main/docs/design/mapping-design.md" }
       ],
       "steps": [
