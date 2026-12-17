@@ -15,6 +15,7 @@ Modes (run on the GPU server through run.sh, which puts you in Isaac Lab's Pytho
     ./run.sh claude_policy.py --task Microquack-Walk-v0 --iterations 1500       # train
     ./run.sh claude_policy.py --task Microquack-Walk-v0 --video --video_interval 10000   # train + clips
     ./run.sh claude_policy.py --resume runs/<run>/model_1000.pt --iterations 500
+    ./run.sh claude_policy.py --task Microquack-Rough-v0 --init runs/<walk run>/model_1500.pt   # new run, walk weights
     ./run.sh claude_policy.py --play runs/<run>/model_1500.pt --video           # MP4 of the policy
     ./run.sh claude_policy.py --play runs/<run>/model_1500.pt --video --command 0.2 0 0
     python  claude_policy.py --export runs/<run>/model_1500.pt                   # ONNX, torch only
@@ -430,6 +431,8 @@ def train(args, launcher) -> None:
             json.dump(ppo.spec, f, indent=2)
         if resume:
             ppo.load(resume)
+        elif args.init:
+            ppo.load(os.path.abspath(args.init), with_optimizer=False)  # weights + normalizer, iteration 0
         print(f"[train] {args.task}, {ppo.num_envs} envs, run dir {run_dir}")
         try:
             ppo.learn(args.iterations)
@@ -555,6 +558,7 @@ def main() -> None:
     launch.add_args(parser, default_envs=None)
     parser.add_argument("--iterations", type=int, default=1500)
     parser.add_argument("--resume", metavar="CHECKPOINT", help="continue training from a checkpoint")
+    parser.add_argument("--init", metavar="CHECKPOINT", help="start a new run from a checkpoint's weights")
     parser.add_argument("--play", metavar="CHECKPOINT", help="run a trained policy instead of training")
     parser.add_argument("--play_steps", type=int, default=500, help="steps to run in --play without --video")
     parser.add_argument("--command", type=float, nargs=3, metavar=("VX", "VY", "WZ"), help="fixed command in --play")

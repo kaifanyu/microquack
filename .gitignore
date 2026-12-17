@@ -14,3 +14,7 @@ policy/.server_env
 
 # Website build (tools/site.py build)
 _site/
+
+# Written by the simulators while they run
+ucode.elf
+MUJOCO_LOG.TXT

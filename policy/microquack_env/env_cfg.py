@@ -5,6 +5,9 @@ Two tasks share one environment class and differ only in commands and a few rewa
 * ``Microquack-Walk-v0``: omnidirectional walking, standing still included.
 * ``Microquack-Run-v0``: fast forward gaits. The speed range is a guess for a 17 cm robot on
   STS3215 servos; tune it once walking works.
+* ``Microquack-Rough-v0``: the walk task on outdoor-like ground (bumps, slopes, low steps and blocks,
+  scaled to a 17 cm robot), for the park and real floors with rugs and thresholds. Same observation
+  and action as walking: the duck feels the ground, it does not see it.
 
 Timing: physics at 200 Hz, policy at 50 Hz (decimation 4), the same rate as the walk-cycle capture
 and Open Duck's runtime loop.
@@ -23,7 +26,8 @@ from isaaclab.managers import SceneEntityCfg
 from isaaclab.scene import InteractiveSceneCfg
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.sim import SimulationCfg
-from isaaclab.terrains import TerrainImporterCfg
+import isaaclab.terrains as terrain_gen
+from isaaclab.terrains import TerrainGeneratorCfg, TerrainImporterCfg
 from isaaclab.utils import configclass, replace
 
 from . import motors
@@ -117,6 +121,40 @@ class MicroquackSceneCfg(InteractiveSceneCfg):
     light = AssetBaseCfg(
         prim_path="/World/Light", spawn=sim_utils.DomeLightCfg(intensity=2000.0, color=(0.75, 0.75, 0.75))
     )
+
+
+# Isaac Lab's ROUGH_TERRAINS_CFG is sized for a 50 cm quadruped; this is about a third of it.
+# 10 rows of rising difficulty x 10 columns of 3 m tiles; every robot starts on a random tile.
+DUCK_ROUGH_TERRAINS_CFG = TerrainGeneratorCfg(
+    size=(3.0, 3.0),
+    border_width=5.0,
+    num_rows=10,
+    num_cols=10,
+    horizontal_scale=0.025,
+    vertical_scale=0.001,
+    slope_threshold=0.75,
+    use_cache=False,
+    sub_terrains={
+        "flat": terrain_gen.MeshPlaneTerrainCfg(proportion=0.15),
+        "grass": terrain_gen.HfRandomUniformTerrainCfg(
+            proportion=0.25, noise_range=(0.0, 0.015), noise_step=0.001, downsampled_scale=0.05, border_width=0.1
+        ),
+        "slope_up": terrain_gen.HfPyramidSlopedTerrainCfg(
+            proportion=0.15, slope_range=(0.0, 0.18), platform_width=0.6, border_width=0.1
+        ),
+        "slope_down": terrain_gen.HfInvertedPyramidSlopedTerrainCfg(
+            proportion=0.15, slope_range=(0.0, 0.18), platform_width=0.6, border_width=0.1
+        ),
+        "blocks": terrain_gen.MeshRandomGridTerrainCfg(
+            # 14 cm, not 15: Isaac Lab needs a border, so 3 m must not divide into whole blocks
+            proportion=0.15, grid_width=0.14, grid_height_range=(0.002, 0.02), platform_width=0.6
+        ),
+        "steps": terrain_gen.MeshPyramidStairsTerrainCfg(
+            proportion=0.15, step_height_range=(0.005, 0.025), step_width=0.15, platform_width=0.6, border_width=0.2
+        ),
+    },
+)
+"""Slopes up to 10 deg, bumps up to 1.5 cm, blocks and steps up to 2-2.5 cm: grass, rugs, door sills, curbs."""
 
 
 @configclass
@@ -221,6 +259,9 @@ class MicroquackWalkEnvCfg(DirectRLEnvCfg):
     reset_joint_noise = 0.05  # rad, uniform, around the default pose
     reset_random_yaw = True
 
+    height_from_feet = False
+    """Measure trunk height above the lower foot instead of above the env origin (needed off flat ground)."""
+
     # terminations
     min_trunk_height = 0.09  # m; standing is ~0.17
     max_tilt_cos = 0.5  # end when the trunk's up axis tilts more than 60 degrees
@@ -242,4 +283,34 @@ class MicroquackRunEnvCfg(MicroquackWalkEnvCfg):
         flat_orientation=-2.0,
         trunk_height=-5.0,
         stand_still=0.0,
+    )
+
+
+@configclass
+class MicroquackRoughSceneCfg(MicroquackSceneCfg):
+    terrain = TerrainImporterCfg(
+        prim_path="/World/ground",
+        terrain_type="generator",
+        terrain_generator=DUCK_ROUGH_TERRAINS_CFG,
+        max_init_terrain_level=None,
+        collision_group=-1,
+        physics_material=sim_utils.RigidBodyMaterialCfg(
+            friction_combine_mode="multiply",
+            restitution_combine_mode="multiply",
+            static_friction=1.0,
+            dynamic_friction=1.0,
+            restitution=0.0,
+        ),
+        visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.32, 0.45, 0.25)),
+        debug_vis=False,
+    )
+
+
+@configclass
+class MicroquackRoughEnvCfg(MicroquackWalkEnvCfg):
+    scene: MicroquackRoughSceneCfg = MicroquackRoughSceneCfg(num_envs=4096, env_spacing=1.0, replicate_physics=True)
+    height_from_feet = True
+    rewards: RewardCfg = RewardCfg(
+        flat_orientation=-2.0,  # slopes tilt the trunk on purpose
+        feet_slide=-0.1,
     )

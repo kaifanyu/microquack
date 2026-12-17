@@ -1,16 +1,18 @@
 # Policy training (Isaac Lab)
 
-Everything here runs on a Linux GPU server over SSH; nothing needs to run on your own computer. The
-robot comes straight from `sim/microquack.xml`, so the MuJoCo sim and Isaac Lab always use the same
-model and the same servo parameters.
+Everything here runs either on a Linux GPU server over SSH or on a Windows PC with an NVIDIA GPU
+(from Git Bash). The steps and commands are the same on both; only the setup checks differ. The robot
+comes straight from `sim/microquack.xml`, so the MuJoCo sim and Isaac Lab always use the same model and
+the same servo parameters.
 
 | File | What it is |
 |---|---|
-| `setup_server.sh` | One-time server setup: checks the machine, installs uv, Isaac Lab 3.0 and Isaac Sim 6.2. |
+| `setup_server.sh` | One-time setup on a server or PC: checks the machine, installs uv, Isaac Lab 3.0 and Isaac Sim 6.2. |
 | `run.sh` | Runs any Python script inside Isaac Lab's environment, headless. Use it for everything. |
 | `smoke_test.py` | Checks the robot in Isaac Lab (motors, contacts, standing, random actions) and can record an MP4. |
+| `train_queue.sh` | Trains every policy from scratch in one unattended run: smoke test, walk, rough ground, run, exports, videos. |
 | `claude_policy.py` | Reference PPO trainer, player and ONNX exporter: how I would train this robot. |
-| `microquack_env/` | The Isaac Lab tasks `Microquack-Walk-v0` and `Microquack-Run-v0`. Your trainer imports this. |
+| `microquack_env/` | The Isaac Lab tasks `Microquack-Walk-v0`, `Microquack-Rough-v0` and `Microquack-Run-v0`. Your trainer imports this. |
 | `microquack_env/motors.py` | Motor order, standing pose, joint ranges and STS3215 values, read from the MJCF. No Isaac Lab needed. |
 | `microquack_env/robot.py` | The Isaac Lab articulation: MJCF spawn and the servo model. |
 | `microquack_env/env_cfg.py` | Task settings: observations, commands, reward weights, randomization, terminations. |
@@ -20,23 +22,35 @@ model and the same servo parameters.
 Generated on the server and ignored by git: `assets/usd/` (the converted robot), `runs/` (checkpoints,
 logs, videos) and `.server_env` (where Isaac Lab is installed).
 
-## Server requirements
+## Requirements
 
-- Linux x86_64 with Ubuntu 22.04 or newer (glibc 2.35+). uv provides Python 3.12.
-- NVIDIA driver 580.65.06 or newer (Isaac Lab 3.0 uses PyTorch with CUDA 13).
-- **For MP4s, a GPU with RT cores**: L40S, L4, A10, A40, RTX 6000 Ada, RTX 4090 and similar.
+| | Linux server | Windows PC |
+|---|---|---|
+| System | x86_64, Ubuntu 22.04 or newer (glibc 2.35+) | Windows 10 or 11, [Git for Windows](https://git-scm.com/download/win) for Git Bash |
+| NVIDIA driver | 580.65.06 or newer | 580.88 or newer |
+| Disk, memory | about 60 GB free, 32 GB RAM | the same |
+
+- Isaac Lab 3.0 uses PyTorch with CUDA 13, hence the driver versions. uv provides Python 3.12.
+- **For MP4s, a GPU with RT cores**: any GeForce RTX, L40S, L4, A10, A40, RTX 6000 Ada and similar.
   A100, H100 and other GPUs without RT cores can train but cannot render, because Isaac Sim's
   renderer is RTX-only.
-- About 60 GB of free disk and 32 GB of RAM.
+- GPU memory decides how many robots run at once: 4096 used 5-6 GB on an RTX 3080 Ti; with an 8 GB
+  card, set `NUM_ENVS=2048` or `--num_envs 2048`.
 - In Docker, give the container `--gpus all -e NVIDIA_DRIVER_CAPABILITIES=all`, or rendering finds no Vulkan driver.
 
 ## Setup (once)
+
+On the server in an SSH shell, on Windows in Git Bash:
 
 ```sh
 git clone https://github.com/kaifanyu/microquack.git
 cd microquack/policy
 bash setup_server.sh                 # Isaac Lab goes to ~/IsaacLab; set ISAACLAB_DIR to change it
 ```
+
+The first install downloads tens of GB. On Windows, if it stops with `failed to rename file ... being
+used by another process`, the virus scanner was still reading a download: run the script again, and
+finished downloads are reused.
 
 Isaac Sim asks you to accept NVIDIA's Omniverse License Agreement the first time it starts. Read
 it, then either answer the prompt or add `OMNI_KIT_ACCEPT_EULA=YES` to `policy/.server_env`.
@@ -56,12 +70,41 @@ standing with zero action, then 5 s of random actions. Fetch it from your comput
 scp server:microquack/policy/runs/smoke/videos/*.mp4 .
 ```
 
-## 2. Train with the reference PPO
+## 2. Train everything in one go
+
+```sh
+./train_queue.sh                     # smoke test, walk, rough ground, run: exports and videos for each
+NUM_ENVS=2048 ./train_queue.sh       # GPUs with less than 12 GB
+WALK_ITERS=300 ROUGH_ITERS=0 RUN_ITERS=0 ./train_queue.sh    # a quick walk only; 0 skips a job
+```
+
+The walker trains from random weights. The rough-ground and run jobs then each start a new run from the
+finished walker's weights (`--init`), so they learn their ground or speed instead of learning to stand
+again. Each job writes its usual `runs/<task>_<date>/` folder, and the whole queue logs to
+`runs/queue_<date>.log`. Start it inside `tmux` (server) or leave the Git Bash window open (Windows).
+
+How long it takes, measured on a Windows PC with an RTX 3080 Ti (12 GB), 4096 robots per job:
+
+| Job | Iterations | Speed | Time |
+|---|---|---|---|
+| smoke test | | | 3 min (the very first start adds a few minutes of shader compiling) |
+| Walk | 1500 | 150,000 steps/s, 0.65 s per iteration | 17 min |
+| Rough | 1500 | 76,000 steps/s, 1.3 s per iteration (terrain contacts cost more) | 33 min |
+| Run | 1000 | as Walk | 11 min |
+| export + video | | | 2-3 min per job |
+| whole queue | | | about 1 h 15 min |
+
+Each job used about 5-6 GB of GPU memory. Time scales with the `fps` column the trainer prints every
+iteration, so on another GPU, read it from the first iterations: a server GPU twice as fast halves
+every row.
+
+## 3. Train one task with the reference PPO
 
 ```sh
 ./run.sh claude_policy.py --task Microquack-Walk-v0                    # 4096 envs, 1500 iterations
 ./run.sh claude_policy.py --task Microquack-Walk-v0 --video            # plus a clip every 250 iterations
 ./run.sh claude_policy.py --resume runs/<run>/model_1500.pt --iterations 1000
+./run.sh claude_policy.py --task Microquack-Rough-v0 --init runs/<walk run>/model_1500.pt   # new run, walk weights
 ```
 
 Each run gets a folder `runs/<task>_<date>/` with `model_<iteration>.pt` every 100 iterations,
@@ -85,7 +128,7 @@ python claude_policy.py --export runs/<run>/model_1500.pt     # any Python with 
 The export writes `model_1500.onnx` (observation normalization included), a TorchScript copy and
 `model_1500_spec.json`, which tells the robot how to build the observation and use the output.
 
-## 3. Write your own trainer
+## 4. Write your own trainer
 
 Your script only has to follow Isaac Lab 3.0's launch order. Run it with `./run.sh my_ppo.py`.
 
@@ -156,12 +199,18 @@ target. The robot runtime must apply exactly this; `*_spec.json` holds the numbe
 
 ## Tasks
 
-| | Walk | Run |
-|---|---|---|
-| forward speed | −0.15 to 0.3 m/s | 0.2 to 0.6 m/s |
-| sideways speed | ±0.15 m/s | ±0.1 m/s |
-| turn rate | ±1.0 rad/s | ±0.5 rad/s |
-| zero commands | 10 % | none |
+| | Walk | Rough | Run |
+|---|---|---|---|
+| ground | flat | 3 m tiles in 10 difficulty rows: flat, bumps to 1.5 cm, slopes to 10°, blocks to 2 cm, steps to 2.5 cm | flat |
+| forward speed | −0.15 to 0.3 m/s | as Walk | 0.2 to 0.6 m/s |
+| sideways speed | ±0.15 m/s | as Walk | ±0.1 m/s |
+| turn rate | ±1.0 rad/s | as Walk | ±0.5 rad/s |
+| zero commands | 10 % | as Walk | none |
+
+Rough is the walk task on ground scaled to the duck, for the park scene, rugs and door sills. It keeps
+the same observation and action, so the duck feels the ground through its joints and IMU and does
+not see it; trunk height is measured above the lower foot instead of above flat ground, and the tilt
+penalty is lighter because slopes tilt the trunk on purpose.
 
 The run speeds are a guess for a 17 cm robot; tune them once walking works. Commands change every
 4–8 s. Episodes last 20 s and end early if the trunk or head touches the floor, the trunk drops
@@ -175,10 +224,9 @@ non-foot contacts and falling. Randomization (`EventCfg`): friction 0.5–1.2, e
 
 ## Before trusting a policy on the robot
 
-- **Not yet run in Isaac Lab.** The environment was written against the Isaac Lab 3.0.0 source and
-  its config fields checked there; the PPO code was tested on CPU with a stand-in environment,
-  including the ONNX export. Run the smoke test first; if something breaks, `report.json` and the
-  traceback show where.
+- **Run so far on one Windows PC (RTX 3080 Ti) only, not yet on a Linux server.** The smoke test
+  passes there and all three tasks train. On a new machine run the smoke test first; if something
+  breaks, `report.json` and the traceback show where.
 - Reward weights are starting points, not tuned values.
 - Masses, servo gains and several joint ranges are estimates (see the comments in
   `sim/microquack.xml`). Measure them, regenerate the sim, and the env follows.

@@ -82,6 +82,15 @@ class MicroquackEnv(DirectRLEnv):
         ]  # fmt: skip
         self._episode_sums = {k: torch.zeros(self.num_envs, device=self.device) for k in self._reward_names}
 
+        # Off flat ground the env origin says nothing about the ground under the robot, so height is
+        # measured from the lower foot and offset to read HOME_TRUNK_HEIGHT in the home pose.
+        self._foot_to_trunk = None
+        if self.cfg.height_from_feet:
+            feet_z = data.body_pos_w.torch[0, self._feet_body_ids, 2]
+            self._foot_to_trunk = float(data.root_pos_w.torch[0, 2] - feet_z.min())
+            if not 0.05 < self._foot_to_trunk < 0.3:
+                raise RuntimeError(f"foot-to-trunk height at start is {self._foot_to_trunk:.3f} m; expected ~0.15")
+
     # ------------------------------------------------------------------------------------------
     # actions
     # ------------------------------------------------------------------------------------------
@@ -108,7 +117,11 @@ class MicroquackEnv(DirectRLEnv):
         return data.joint_pos.torch[:, self._motor_ids], data.joint_vel.torch[:, self._motor_ids]
 
     def _trunk_height(self) -> torch.Tensor:
-        return self._robot.data.root_pos_w.torch[:, 2] - self._terrain.env_origins[:, 2]
+        data = self._robot.data
+        if self._foot_to_trunk is None:
+            return data.root_pos_w.torch[:, 2] - self._terrain.env_origins[:, 2]
+        lowest_foot = data.body_pos_w.torch[:, self._feet_body_ids, 2].min(dim=1)[0]
+        return data.root_pos_w.torch[:, 2] - lowest_foot - self._foot_to_trunk + motors.HOME_TRUNK_HEIGHT
 
     def _foot_contact(self) -> torch.Tensor:
         return self._contact.data.current_contact_time.torch[:, self._feet_sensor_ids] > 0.0
