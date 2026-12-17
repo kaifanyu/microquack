@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "title": "From a room scan to a duck that finds its way",
   "summary": "Scan the room with a RealSense D455, rebuild it as a MuJoCo world, train and compare policies in it with extra objects and duck variants, then put an agent on top and bring it all back to the real floor.",
   "milestone": {
@@ -60,9 +60,11 @@
       "tools": [
         { "name": "Open3D", "url": "https://github.com/isl-org/Open3D" },
         { "name": "MuJoCo", "url": "https://github.com/google-deepmind/mujoco" },
+        { "name": "MolmoSpaces", "url": "https://github.com/allenai/molmospaces" },
         { "name": "House Twin Patrol", "url": "https://github.com/laughtt/house-twin-nebius" }
       ],
       "steps": [
+        { "title": "Stand-in scenes until the scan exists: 120 iTHOR rooms and a park, the duck standing in each", "status": "done" },
         { "title": "Level the floor to z = 0 and square the walls to the axes", "status": "todo" },
         { "title": "Split the cloud into floor, walls and each piece of furniture", "status": "todo" },
         { "title": "Collision shapes: boxes and convex parts, never the whole room as one mesh", "status": "todo" },

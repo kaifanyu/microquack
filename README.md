@@ -41,13 +41,29 @@ The home page (`index.html`) shows the duck walking in a sim preview, photos, th
 Needs Python 3.10+ and MuJoCo. From the repo root:
 
 ```sh
-pip install mujoco
+pip install mujoco zstandard
 python sim/run.py           # stands on the floor; drag parts with the mouse
 python sim/run.py --walk    # plays the walk cycle with the trunk held in the air
 python sim/run.py --check   # no window: checks standing and walking, prints the results
 ```
 
 No balance controller is included, so the walk cycle plays on a held trunk, as in the website's Floating mode.
+
+### Scenes
+
+Until the room scan exists, the duck can stand in ready-made rooms and a park:
+
+```sh
+python sim/scenes.py fetch                       # once: 120 AI2-THOR rooms, 2.1 GB download, 6 GB unpacked
+python sim/scenes.py list                        # flat, park, ithor/FloorPlan1 ... ithor/FloorPlan430
+python sim/run.py --scene park                   # uneven grass, a hill, a 2 cm curb, trees, a bench
+python sim/run.py --scene ithor/FloorPlan201     # a living room; 1-30 kitchens, 201-230 living rooms,
+                                                 # 301-330 bedrooms, 401-430 bathrooms
+python sim/run.py --scene park --snapshot park.png   # no window: save a picture of the start
+python sim/scenes.py check all                   # stand the duck in every scene: about 5 minutes
+```
+
+The rooms come from [MolmoSpaces](https://github.com/allenai/molmospaces) (AI2-THOR scenes tuned for MuJoCo; CC BY 4.0) and are unpacked to `~/.cache/microquack`, outside the repository; set `MICROQUACK_ASSETS` to put them elsewhere. In every scene the duck starts at the origin facing +x; in a room, the room is moved so that its most open patch of floor is under the duck.
 
 Files the simulation uses:
 
@@ -57,6 +73,7 @@ Files the simulation uses:
 | `sim/microquack.xml` | The robot: 15 bodies, 14 STS3215 position actuators, an IMU site on the BNO055 chip, and foot contact sensors. |
 | `sim/meshes/*.stl` | One mesh per body. |
 | `sim/run.py` | The launcher above. |
+| `sim/scenes.py` | Downloads the rooms, builds the park and puts the duck into any scene. |
 | `frontend/models/walk_cycle.json` | The walk cycle `--walk` plays (14 joints, 50 Hz). |
 | `sim/glb_to_mjcf.py` | Regenerates the three model files from `frontend/models/microquack.glb`. |
 
