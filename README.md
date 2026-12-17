@@ -14,7 +14,7 @@ Status: designed, not yet built or tested on hardware.
 | `frontend/` | The interactive 3D assembly website and the project roadmap. |
 | `docs/` | Build notes, wiring and Pi setup ([BUILD.md](docs/BUILD.md)) and the [wiring diagram](docs/wiring_diagram.svg). |
 | `sim/` | The MuJoCo simulation model, generated from the website model. |
-| `policy/` | Isaac Lab training setup for a GPU server: walk and run tasks, a reference PPO trainer, MP4 recording. |
+| `policy/` | Isaac Lab training for a GPU server or Windows PC: walk, rough-ground and run tasks, a reference PPO trainer, a training queue, MP4 recording. |
 | `runtime/` | `find_imu_remap.py`: run it on the Pi to find the BNO055 axis remap. |
 | `tools/` | `make_bambu_plates.py`: rebuilds the print plates. `site.py`: previews and builds the website. |
 
@@ -86,14 +86,16 @@ python sim/glb_to_mjcf.py
 
 ## Training
 
-[policy/README.md](policy/README.md) sets up Isaac Lab 3.0 on a headless Linux GPU server and trains walking and running policies on the same model as `sim/`. In short, on the server:
+[policy/README.md](policy/README.md) sets up Isaac Lab 3.0 and trains walking, rough-ground and running policies on the same model as `sim/`. It runs the same way on a headless Linux GPU server (over SSH) and on a Windows PC with an NVIDIA GPU (in Git Bash):
 
 ```sh
 cd policy
-bash setup_server.sh                                   # once
-./run.sh smoke_test.py --video                         # checks the robot, writes an MP4
-./run.sh claude_policy.py --task Microquack-Walk-v0    # reference PPO; or ./run.sh your_trainer.py
+bash setup_server.sh               # once: Isaac Lab 3.0 + Isaac Sim 6.2
+./run.sh smoke_test.py --video     # checks the robot, writes an MP4
+./train_queue.sh                   # walk, rough ground and run from scratch, with ONNX exports and videos
 ```
+
+On an RTX 3080 Ti the whole queue takes about 1 h 15 min.
 
 ## Build
 
