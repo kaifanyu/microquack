@@ -26,9 +26,10 @@ VIDEO="${VIDEO:-1}"
 mkdir -p runs
 LOG="runs/queue_$(date +%Y-%m-%d_%H-%M-%S).log"
 exec > >(tee -a "$LOG") 2>&1
+trap 'status=$?; [ $status -eq 0 ] || printf "\n[%s] == queue stopped: exit %s at line %s\n" "$(date "+%m-%d %H:%M:%S")" "$status" "$LINENO"' EXIT
 
 stamp() { printf '\n[%s] == %s\n' "$(date '+%m-%d %H:%M:%S')" "$*"; }
-newest() { ls -td runs/"$1"_* 2>/dev/null | head -n1; }
+newest() { ls -td runs/"$1"_* 2>/dev/null | head -n1 || true; }  # empty when the task has no run yet
 video_flag() { [ "$VIDEO" = "1" ] && echo "--video" || true; }
 
 train() {  # task iterations [init checkpoint]
