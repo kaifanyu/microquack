@@ -130,7 +130,7 @@
         { "title": "Run smoke_test.py on the GPU server", "status": "done" },
         { "title": "Rough-ground walking task and a queue that trains every policy from scratch", "status": "done" },
         { "title": "Train Microquack-Walk-v0 and export ONNX", "status": "done" },
-        { "title": "Play the walking policy in MuJoCo to check it outside Isaac Lab", "status": "todo" },
+        { "title": "Play the walking policy in MuJoCo to check it outside Isaac Lab", "status": "done" },
         { "title": "Navigation layer: QuackNav, imitation first, then PPO", "status": "todo" },
         { "title": "Depth-based obstacle avoidance on top of the walker", "status": "todo" },
         { "title": "Benchmark script: same episodes, same metrics, one table", "status": "todo" },

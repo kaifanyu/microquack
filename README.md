@@ -74,6 +74,7 @@ Files the simulation uses:
 | `sim/meshes/*.stl` | One mesh per body. |
 | `sim/run.py` | The launcher above. |
 | `sim/scenes.py` | Downloads the rooms, builds the park and puts the duck into any scene. |
+| `sim/play_policy.py` | Runs a policy trained in `policy/` from its ONNX file and `*_spec.json`. |
 | `frontend/models/walk_cycle.json` | The walk cycle `--walk` plays (14 joints, 50 Hz). |
 | `sim/glb_to_mjcf.py` | Regenerates the three model files from `frontend/models/microquack.glb`. |
 
@@ -95,7 +96,16 @@ bash setup_server.sh               # once: Isaac Lab 3.0 + Isaac Sim 6.2
 ./train_queue.sh                   # walk, rough ground and run from scratch, with ONNX exports and videos
 ```
 
-On an RTX 3080 Ti the whole queue takes about 1 h 15 min.
+On an RTX 3080 Ti the whole queue takes about 66 minutes.
+
+To run a trained policy in MuJoCo, with only the inputs the robot itself will have:
+
+```sh
+pip install mujoco zstandard onnxruntime imageio imageio-ffmpeg
+python sim/play_policy.py                        # newest Walk policy in a window; arrow keys steer, space stops
+python sim/play_policy.py --check --video walk.mp4   # no window: a fixed list of commands, prints how it tracks
+python sim/play_policy.py policy/runs/<run folder> --scene park --check
+```
 
 ## Build
 

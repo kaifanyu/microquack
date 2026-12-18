@@ -4,11 +4,11 @@
 
 ## 现在
 
-V5 设计完成，打印文件、排版、接线图和网站都齐了，还没打印、没上机。MuJoCo 仿真能站立和播放步态，有平地、公园和 120 个 iTHOR 房间可选，鸭子在全部 122 个场景里都能站住（[仿真](docs/需求/仿真.md)）。Isaac Lab 装在这台 Windows 电脑（RTX 3080 Ti）上，冒烟测试通过；站姿改成脚底放平后，`policy/train_queue.sh` 从零训练了 Walk、Rough、Run，共 66 分钟，三个策略都导出了 ONNX，回放 8 秒都没摔（[训练](docs/需求/训练.md)）；服务器上照同一套步骤跑。网站有主页（仿真预览、照片占位、3D 装配、物料清单）、装配工作台和路线图页，已发布在 `https://kaifanyu.github.io/microquack/`，每次推到 `main` 由 GitHub Actions 重新发布；路线图分 8 个阶段，58 步里完成 9 步，逐步进度在 `frontend/data/roadmap.json`。
+V5 设计完成，打印文件、排版、接线图和网站都齐了，还没打印、没上机。MuJoCo 仿真能站立和播放步态，有平地、公园和 120 个 iTHOR 房间可选，鸭子在全部 122 个场景里都能站住（[仿真](docs/需求/仿真.md)）。Isaac Lab 装在这台 Windows 电脑（RTX 3080 Ti）上，冒烟测试通过；站姿改成脚底放平后，`policy/train_queue.sh` 从零训练了 Walk、Rough、Run，共 66 分钟，三个策略都导出了 ONNX，回放 8 秒都没摔；Walk 在 MuJoCo 里也能走，但比指令慢（[训练](docs/需求/训练.md)）；服务器上照同一套步骤跑。网站有主页（仿真预览、照片占位、3D 装配、物料清单）、装配工作台和路线图页，已发布在 `https://kaifanyu.github.io/microquack/`，每次推到 `main` 由 GitHub Actions 重新发布；路线图分 8 个阶段，58 步里完成 10 步，逐步进度在 `frontend/data/roadmap.json`。
 
 ## 下一步
 
-- 在 MuJoCo 里回放训练好的 Walk 策略（ONNX），确认离开 Isaac Lab 也能走：这是上真机前的检查。
+- 缩小 Isaac Lab 和 MuJoCo 之间的差距：Walk 在 MuJoCo 里不摔，但向前只走出指令的 65%，还会偏转（[训练](docs/需求/训练.md)）。先找是舵机模型还是接触造成的，再在训练里随机化它；之后 Rough 要能走过公园。
 - 打印 43 个零件，切钢件；装好后拍三张照片放进主页。
 - 用 D455 扫描房间：装 librealsense 和 RTAB-Map，先扫一个角落试量程。
 
