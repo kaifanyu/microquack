@@ -87,12 +87,12 @@ How long it takes, measured on a Windows PC with an RTX 3080 Ti (12 GB), 4096 ro
 
 | Job | Iterations | Speed | Time |
 |---|---|---|---|
-| smoke test | | | 3 min (the very first start adds a few minutes of shader compiling) |
-| Walk | 1500 | 150,000 steps/s, 0.65 s per iteration | 17 min |
-| Rough | 1500 | 76,000 steps/s, 1.3 s per iteration (terrain contacts cost more) | 33 min |
-| Run | 1000 | as Walk | 11 min |
-| export + video | | | 2-3 min per job |
-| whole queue | | | about 1 h 15 min |
+| smoke test | | | 1 min (the very first start adds a few minutes of shader compiling) |
+| Walk | 1500 | 120,000-150,000 steps/s | 19 min |
+| Rough | 1500 | 82,000 steps/s (terrain contacts cost more) | 30 min |
+| Run | 1000 | 130,000 steps/s | 13 min |
+| export + video | | | under 1 min per job |
+| whole queue | | | 66 min |
 
 Each job used about 5-6 GB of GPU memory. Time scales with the `fps` column the trainer prints every
 iteration, so on another GPU, read it from the first iterations: a server GPU twice as fast halves
