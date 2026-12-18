@@ -275,6 +275,11 @@ def imu_site_pos():
 walk = json.load(open(WALK))
 track_order = [t["joint"] for t in sorted(walk["tracks"], key=lambda t: t["frame_index"])]
 defaults = {t["joint"]: t["policy_default_rad"] for t in walk["tracks"]}
+# The captured policy stands with each hip rolled 5 deg outward, which tilts each sole 5 deg so the duck
+# stands on the outer edges of its feet. With no ankle roll, the only way to put the soles flat is hip roll 0.
+for j in defaults:
+    if j.endswith("_hip_roll"):
+        defaults[j] = 0.0
 children = collections.defaultdict(list)
 for j in track_order:                       # emit children in walk-cycle order => qpos order matches
     children[parent[j]].append(j)
