@@ -15,7 +15,7 @@ header,nav,form,.tools{display:flex;align-items:center;gap:10px}
 header{padding:clamp(12px,2.5vh,32px) 0 18px}
 h1{font-size:24px;letter-spacing:-1px;font-weight:770;margin:0}
 header img{width:42px}
-header span{font-size:15px;color:#53686c;padding-left:15px;border-left:1px solid #c1cdca;margin-left:6px}
+#mode{font-size:15px;color:#53686c;padding-left:15px;border-left:1px solid #c1cdca;margin-left:6px}
 button,input{font:inherit;color:inherit;min-width:0;border-radius:12px}
 button{cursor:pointer;font-weight:600;transition:background .12s,transform .12s;border:1px solid var(--line);background:var(--paper);padding:10px 14px}
 button:hover{border-color:var(--teal);background:#ebf5f1}
@@ -24,6 +24,10 @@ button:active{transform:translateY(1px)}
 .tools{margin-left:auto}
 .tools a{color:var(--teal);text-underline-offset:4px;font-size:15px;font-weight:600;margin-right:10px}
 .tools button{font-size:15px;padding:8px 14px}
+.languages{display:flex;gap:2px;padding:3px;border-radius:12px;background:#e3e9e5}
+.languages button{font-size:14px;background:transparent;border:0;padding:6px 11px;border-radius:9px;color:#425e60}
+.languages button[aria-pressed=true]{background:var(--paper);color:var(--teal);box-shadow:0 1px 3px #143d3c20}
+.languages button:hover{color:var(--teal)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(352px,32%,410px);gap:20px}
 .dual{grid-template-columns:1fr}
 .viewer,aside{border-radius:22px;overflow:hidden;min-width:0}
@@ -105,7 +109,7 @@ form button:hover{background:#095652}
 }
 @media(max-width:690px){
  main{width:95%}header{gap:5px;padding:12px 0;flex-wrap:wrap}h1{font-size:19px}header img{width:32px}
- header span{display:none}.tools{gap:6px}.tools button,.tools a{font-size:13px;padding:7px}
+ .tools{gap:6px}.tools button,.tools a{font-size:13px;padding:7px}
  .tools a{margin-right:0;padding:4px}.tools{flex-wrap:wrap}
  nav{padding:9px 12px;gap:6px}.tabs button{padding:5px 9px}#status{font-size:14px}
  dl{padding:10px 4px;gap:3px}dt{font-size:12px}dd{font-size:13px}
@@ -113,86 +117,137 @@ form button:hover{background:#095652}
  h2,label{font-size:15px;margin-bottom:7px}.pad button{padding:8px 0}
  .dual figcaption{font-size:11px;top:5px;left:5px;padding:2px 6px}
 }
-@media(max-width:470px){
- .tools{width:100%;justify-content:flex-end}.tools a{margin-right:auto}header span{display:block;font-size:13px}
+@media(max-width:920px){
+ #mode{display:none}
+ .tools{gap:6px}.tools button{padding-inline:9px}
+ .languages button{padding-inline:8px}
+}
+@media(max-width:690px){
+ .languages{margin-left:auto}
+ .pose{align-self:stretch}
+ .tools{order:1;width:100%;justify-content:flex-end}.tools a{margin-right:auto}
+}
+@media(max-width:1100px){
+ html:lang(en) .pad button{font-size:14px}
+ html:lang(en) .pad i{display:block;margin:0 0 3px}
+ html:lang(en) .tabs button{padding-inline:8px}
+}
+@media(max-width:420px){
+ html:lang(en) .tabs button,html:lang(en) .pad button{font-size:13px}
+ html:lang(en) dl{display:grid;grid-template-columns:repeat(2,1fr);padding-inline:14px}
+ html:lang(en) dl div{display:flex;gap:7px}
 }
 </style>
+</head>
 <body>
 <main>
 <header>
   <img alt="" src="/favicon.svg">
   <h1>Microquack</h1><span id="mode">MuJoCo 仿真</span>
   <div class="tools">
-    <a href="/head" id="challenge">仅头部测试</a>
-    <button data-cmd="换一局" title="回到起点并打乱所有目标颜色">换一局</button>
-    <button id="reset" data-cmd="复位" title="回到起点并保留颜色">↺ 复位</button>
+    <a href="/head" id="challenge" data-en="Head-only test">仅头部测试</a>
+    <button data-cmd="换一局" data-en="New round" title="回到起点并打乱所有目标颜色" data-en-title="Return to the start and shuffle the marker colors">换一局</button>
+    <button id="reset" data-cmd="复位" data-en="↺ Reset" title="回到起点并保留颜色" data-en-title="Return to the start and keep the marker colors">↺ 复位</button>
+  </div>
+  <div class="languages" role="group" aria-label="界面语言" data-en-aria-label="Language">
+    <button lang="zh-CN" data-lang="zh" aria-pressed="true">中文</button>
+    <button lang="en" data-lang="en" aria-pressed="false">English</button>
   </div>
 </header>
 <div class="layout" id="layout">
-  <section class="viewer" aria-label="仿真画面">
+  <section class="viewer" aria-label="仿真画面" data-en-aria-label="Simulation">
     <nav>
       <div id="status" class="off" role="status">正在连接</div>
-      <div class="tabs" id="tabs" role="group" aria-label="选择视角">
-        <button data-view="dual">双视角</button>
-        <button data-view="frame">全身</button>
-        <button data-view="lens">头部相机</button>
+      <div class="tabs" id="tabs" role="group" aria-label="选择视角" data-en-aria-label="Camera view">
+        <button data-view="dual" data-en="Both cameras">双视角</button>
+        <button data-view="frame" data-en="Full body">全身</button>
+        <button data-view="lens" data-en="Head camera">头部相机</button>
       </div>
     </nav>
     <div class="cameras">
-      <figure id="outside"><img id="scene" alt="全身相机" width="960" height="600"><figcaption>全身</figcaption></figure>
-      <figure id="inside"><img id="lens" alt="鸭子头部相机" width="960" height="600"><figcaption>头部相机</figcaption></figure>
+      <figure id="outside"><img id="scene" alt="全身相机" data-en-alt="Full body camera" width="960" height="600"><figcaption data-en="Full body">全身</figcaption></figure>
+      <figure id="inside"><img id="lens" alt="鸭子头部相机" data-en-alt="Duck's head camera" width="960" height="600"><figcaption data-en="Head camera">头部相机</figcaption></figure>
     </div>
     <dl id="telemetry">
-      <div><dt>X 位置</dt><dd id="x">—</dd></div>
-      <div><dt>Y 位置</dt><dd id="y">—</dd></div>
-      <div><dt>身体朝向</dt><dd id="yaw">—</dd></div>
-      <div><dt>头部偏转</dt><dd id="head">—</dd></div>
+      <div><dt data-en="X position">X 位置</dt><dd id="x">—</dd></div>
+      <div><dt data-en="Y position">Y 位置</dt><dd id="y">—</dd></div>
+      <div><dt data-en="Heading">身体朝向</dt><dd id="yaw">—</dd></div>
+      <div><dt data-en="Head yaw">头部偏转</dt><dd id="head">—</dd></div>
     </dl>
   </section>
-  <aside aria-label="控制鸭子">
+  <aside aria-label="控制鸭子" data-en-aria-label="Duck controls">
     <div class="cmd">
-      <label for="cmd">动作指令</label>
+      <label for="cmd" data-en="Command">动作指令</label>
       <form>
-        <input id="cmd" placeholder="前进两秒，再坐下" autocomplete="off" maxlength="90" required>
-        <button>执行</button>
+        <input id="cmd" placeholder="前进两秒，再坐下" data-en-placeholder="Forward 2s, then sit" autocomplete="off" maxlength="160">
+        <button data-en="Run">执行</button>
       </form>
       <output id="message" role="status"></output>
     </div>
     <div class="drive">
-      <h2>行走</h2>
+      <h2 data-en="Movement">行走</h2>
       <div class="pad">
-        <button data-cmd="左转"><i aria-hidden="true">↶</i>左转</button>
-        <button data-cmd="前进"><i aria-hidden="true">↑</i>前进</button>
-        <button data-cmd="右转"><i aria-hidden="true">↷</i>右转</button>
-        <button data-cmd="左移"><i aria-hidden="true">←</i>左移</button>
-        <button data-cmd="后退"><i aria-hidden="true">↓</i>后退</button>
-        <button data-cmd="右移"><i aria-hidden="true">→</i>右移</button>
+        <button data-cmd="左转"><i aria-hidden="true">↶</i><span data-en="Turn left">左转</span></button>
+        <button data-cmd="前进"><i aria-hidden="true">↑</i><span data-en="Forward">前进</span></button>
+        <button data-cmd="右转"><i aria-hidden="true">↷</i><span data-en="Turn right">右转</span></button>
+        <button data-cmd="左移"><i aria-hidden="true">←</i><span data-en="Move left">左移</span></button>
+        <button data-cmd="后退"><i aria-hidden="true">↓</i><span data-en="Back up">后退</span></button>
+        <button data-cmd="右移"><i aria-hidden="true">→</i><span data-en="Move right">右移</span></button>
       </div>
     </div>
     <div class="fine">
-      <h2>微调</h2>
+      <h2 data-en="Fine adjustments">微调</h2>
       <div class="pad">
-        <button data-cmd="微左转">微左转</button>
-        <button data-cmd="小步前进">小步前进</button>
-        <button data-cmd="微右转">微右转</button>
+        <button data-cmd="微左转" data-en="Slight left">微左转</button>
+        <button data-cmd="小步前进" data-en="Short step">小步前进</button>
+        <button data-cmd="微右转" data-en="Slight right">微右转</button>
       </div>
     </div>
     <div class="look">
-      <h2>转头</h2>
+      <h2 data-en="Head movement">转头</h2>
       <div class="pad">
-        <button data-cmd="向左看">向左看</button>
-        <button data-cmd="看前方">看前方</button>
-        <button data-cmd="向右看">向右看</button>
+        <button data-cmd="向左看" data-en="Look left">向左看</button>
+        <button data-cmd="看前方" data-en="Look ahead">看前方</button>
+        <button data-cmd="向右看" data-en="Look right">向右看</button>
       </div>
     </div>
     <div class="pad pose">
-      <button data-cmd="坐下">坐下</button>
-      <button data-cmd="站起">站起</button>
-      <button id="stop" data-cmd="停止">停止</button>
+      <button data-cmd="坐下" data-en="Sit down">坐下</button>
+      <button data-cmd="站起" data-en="Stand up">站起</button>
+      <button id="stop" data-cmd="停止" data-en="Stop">停止</button>
     </div>
   </aside>
 </div>
 </main>
+<script id="commands">
+// Translate only complete phrases. The simulator checks the resulting plan as a whole.
+const commands = new Map(Object.entries({
+  'forward':'前进', 'walk forward':'前进', 'move forward':'前进', 'go forward':'前进',
+  'back':'后退', 'back up':'后退', 'backward':'后退', 'walk backward':'后退', 'go back':'后退',
+  'turn left':'左转', 'turn right':'右转', 'move left':'左移', 'move right':'右移',
+  'sidestep left':'左移', 'sidestep right':'右移', 'move backward':'后退',
+  'slight left':'微左转', 'slight right':'微右转', 'short step':'小步前进',
+  'turn slightly left':'微左转', 'turn slightly right':'微右转', 'step forward':'小步前进',
+  'look left':'向左看', 'look right':'向右看', 'look ahead':'看前方', 'look forward':'看前方',
+  'sit':'坐下', 'sit down':'坐下', 'stand':'站起', 'stand up':'站起',
+  'stop':'停止', 'reset':'复位', 'new round':'换一局'
+}));
+function commandText(input) {
+  if (!/[a-z]/i.test(input)) return input;
+  const text = input.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!]$/, '').replace(/^please /, '').replace(/^first /, '');
+  const parts = text.split(/[,;]?\s*\b(?:and then|then|and)\b|[,;]/);
+  const numbers = {one:1, two:2, three:3, four:4, five:5};
+  const plan = [];
+  for (const part of parts) {
+    const clause = part.trim();
+    const duration = clause.match(/ (?:for )?([1-5]|one|two|three|four|five) ?(?:s|secs?|seconds?)$/);
+    const action = commands.get(duration ? clause.slice(0, duration.index) : clause);
+    if (!action) return input;
+    plan.push(action + (duration ? (numbers[duration[1]] || duration[1]) + '秒' : ''));
+  }
+  return plan.join('，');
+}
+</script>
 <script>
 const el = id => document.getElementById(id);
 const controls = document.querySelectorAll('[data-cmd]');
@@ -200,6 +255,37 @@ const headOnly = location.pathname === '/head';
 const tabs = document.querySelectorAll('[data-view]');
 let view = headOnly ? 'eyes' : 'dual';
 let error = '';
+let latest = {status: '正在连接'};
+let lang = 'zh';
+
+// Keep the server's original command and response values independent of the display language.
+const messages = {
+  '正在连接': 'Connecting…', '连接中断': 'Connection lost',
+  '站立': 'Standing', '站稳': 'Steadying', '回正': 'Centering head',
+  '前进': 'Walking forward', '后退': 'Backing up', '左转': 'Turning left', '右转': 'Turning right',
+  '左移': 'Moving left', '右移': 'Moving right', '停止': 'Stopped',
+  '向左看': 'Looking left', '向右看': 'Looking right', '看前方': 'Looking ahead',
+  '坐下': 'Sitting down', '站起': 'Standing up', '已坐下': 'Seated',
+  '摔倒': 'Fallen', '姿态异常': 'Unstable posture',
+  '已坐下，未正对近处目标': 'Seated, but not facing a nearby marker',
+  '请复位后再走': 'Reset before moving again.',
+  '没有坐稳或站稳，请复位': 'The duck could not settle. Please reset.',
+  '请填写动作': 'Enter a command.',
+  '指令过长或为空': 'Enter a shorter, nonempty command.',
+  '一次最多执行四个动作': 'Enter up to four actions at a time.',
+  '试试「前进两秒，再左转一秒」。每段行走可选 1 到 5 秒。': 'Try “Forward 2s, then turn left 1s”. Use 1 to 5 seconds per movement.',
+  '指令发送失败，请检查本地仿真服务': 'Could not send the command. Check the local simulator.'
+};
+const colors = {红色:'red', 橙色:'orange', 黄色:'yellow', 绿色:'green', 蓝色:'blue', 紫色:'purple'};
+for (const [zh, en] of Object.entries(colors)) {
+  messages['已坐在' + zh + '目标前'] = 'Seated facing the ' + en + ' marker';
+}
+for (const [zh, en] of Object.entries({前进:'forward', 后退:'backward', 左移:'left', 右移:'right'})) {
+  messages[zh + '位移不足 2 厘米'] = 'Moved less than 2 cm ' + en + '.';
+}
+function translate(text) {
+  return lang === 'en' ? (messages[text] ?? text) : text;
+}
 
 function selectView(next) {
   view = next;
@@ -210,12 +296,47 @@ function selectView(next) {
 }
 selectView(view);
 if (headOnly) {
-  document.title = 'Microquack · 仅头部测试';
-  el('mode').textContent = '仅头部测试';
   for (const id of ['challenge', 'tabs', 'outside', 'telemetry']) el(id).remove();
 } else {
   tabs.forEach(tab => tab.onclick = () => selectView(tab.dataset.view));
 }
+
+const labels = [];
+for (const attr of ['', 'alt', 'aria-label', 'placeholder', 'title']) {
+  const key = attr ? 'data-en-' + attr : 'data-en';
+  for (const node of document.querySelectorAll('[' + key + ']')) {
+    labels.push({node, attr, zh: attr ? node.getAttribute(attr) : node.textContent, en: node.getAttribute(key)});
+  }
+}
+const languages = document.querySelectorAll('[data-lang]');
+function setLanguage(next) {
+  lang = next === 'en' ? 'en' : 'zh';
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  const mode = lang === 'en' ? 'Head-only test' : '仅头部测试';
+  el('mode').textContent = headOnly ? mode : (lang === 'en' ? 'MuJoCo simulation' : 'MuJoCo 仿真');
+  document.title = 'Microquack · ' + (headOnly ? mode : (lang === 'en' ? 'Simulator' : '仿真控制台'));
+  for (const label of labels) {
+    if (label.attr) label.node.setAttribute(label.attr, label[lang]);
+    else label.node.textContent = label[lang];
+  }
+  languages.forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+  if (!headOnly) el('challenge').href = '/head#' + lang;
+  showStatus();
+}
+function preferredLanguage() {
+  const requested = location.hash.slice(1);
+  if (['zh', 'en'].includes(requested)) return requested;
+  try { return localStorage.getItem('microquack.lang'); } catch { return 'zh'; }
+}
+languages.forEach(b => b.onclick = () => {
+  setLanguage(b.dataset.lang);
+  try { localStorage.setItem('microquack.lang', lang); } catch { /* Private browsing may block storage. */ }
+  const url = new URL(location.href);
+  url.hash = lang;
+  history.replaceState(null, '', url);
+});
+setLanguage(preferredLanguage());
+window.addEventListener('hashchange', () => setLanguage(preferredLanguage()));
 
 async function send(text) {
   try {
@@ -223,30 +344,35 @@ async function send(text) {
       method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({text})
     });
     error = (await response.json()).error || '';
-    if (!error && ['复位', '换一局'].includes(text)) el('cmd').value = '';
+    if (!error && ['复位', '换一局'].includes(text.trim())) el('cmd').value = '';
   } catch { error = '指令发送失败，请检查本地仿真服务'; }
-  el('message').textContent = error;
+  el('message').textContent = translate(error);
 }
 controls.forEach(button => button.onclick = () => send(button.dataset.cmd));
 document.querySelector('form').onsubmit = event => {
   event.preventDefault();
-  send(el('cmd').value);
+  send(commandText(el('cmd').value));
 };
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !event.isComposing) send('停止');
 });
 
+function showStatus() {
+  const data = latest;
+  const failed = ['摔倒','姿态异常'].includes(data.status);
+  el('status').className = failed || ['正在连接', '连接中断'].includes(data.status) ? 'off' : '';
+  const timed = data.remaining && !['坐下','站起'].includes(data.status);
+  el('status').textContent = translate(data.result || data.status) + (timed ? ' · ' + data.remaining.toFixed(1) + ' s' : '');
+  el('message').textContent = translate(error || data.message || (failed ? '请复位后再走' : ''));
+  const action = data.status === '已坐下' ? '坐下' : data.status;
+  controls.forEach(b => b.classList.toggle('on', b.dataset.cmd === action));
+}
 function display(data) {
   const jpeg = 'data:image/jpeg;base64,';
   if (view === 'dual' || view === 'frame') el('scene').src = jpeg + data.jpeg;
   if (view !== 'frame') el('lens').src = jpeg + (data.lens || data.jpeg);
-  const failed = ['摔倒','姿态异常'].includes(data.status);
-  el('status').className = failed ? 'off' : '';
-  const timed = data.remaining && !['坐下','站起'].includes(data.status);
-  el('status').textContent = data.result || data.status + (timed ? ' · ' + data.remaining.toFixed(1) + ' s' : '');
-  el('message').textContent = error || data.message || (failed ? '请复位后再走' : '');
-  const action = data.status === '已坐下' ? '坐下' : data.status;
-  controls.forEach(b => b.classList.toggle('on', b.dataset.cmd === action));
+  latest = data;
+  showStatus();
   if (!headOnly) {
     for (const k of ['x', 'y']) el(k).textContent = data[k].toFixed(3) + ' m';
     for (const k of ['yaw', 'head']) el(k).textContent = data[k].toFixed(1) + '°';
@@ -263,8 +389,8 @@ async function refresh() {
     if (!data.active) delay = 220;
     display(data);
   } catch {
-    el('status').className = 'off';
-    el('status').textContent = '连接中断';
+    latest = {status: '连接中断'};
+    showStatus();
     delay = 1000;
   } finally { setTimeout(refresh, delay); }
 }

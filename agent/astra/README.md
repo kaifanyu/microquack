@@ -13,6 +13,10 @@ python agent/astra/serve.py
 
 打开[本地控制台](http://127.0.0.1:18743/)。如果端口被占用，加 `--port 0`，打开终端打印的网址。服务和浏览器在同一台电脑上运行。
 
+右上角的「中文」和「English」可以随时切换，不会复位或中断当前动作。浏览器会记住选择。也可以直接打开[英文控制台](http://127.0.0.1:18743/#en)或[英文仅头部测试](http://127.0.0.1:18743/head#en)。把链接末尾改成 `#zh` 就能直接打开中文版。
+
+两种界面都能输入中英文动作。例如 `Walk forward for two seconds, then sit down` 和「前进两秒，再坐下」效果相同。英文指令用逗号、`then` 或 `and` 连接。网页会先翻译英文动作，再把整句交给仿真检查。
+
 在 Windows 或 Mac 上打开 ChatGPT 桌面应用，点击侧栏底部的 Skydive，按提示完成设置。先把控制台放在前台，打字试一次。要用语音时，允许 Skydive 使用电脑麦克风。找不到入口时，按[官方设置说明](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows)核对账号权限并更新应用。
 
 ### 第一轮，两个视角找颜色

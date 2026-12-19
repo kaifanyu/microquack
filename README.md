@@ -49,21 +49,24 @@ python -m pip install mujoco numpy onnxruntime zstandard pillow
 python agent/astra/serve.py
 ```
 
-Open [the local control panel](http://127.0.0.1:18743/). Select **前进** to walk for two seconds or enter
-`前进两秒，再左转一秒，然后向左看` in **动作指令** and select **执行**. Switch to **头部相机** to see through
-the simulated lens. Use **坐下** to sit and **站起** to stand. Try `前进两秒，再坐下`.
-**停止** or Escape cancels the remaining actions. **复位** returns to the start.
+Open the control panel in [English](http://127.0.0.1:18743/#en) or [中文](http://127.0.0.1:18743/#zh).
+The language switch in the top right preserves the current view, position and queued actions.
+The browser remembers your selection. A link with a language specified takes precedence.
+
+Select **Forward** to walk for two seconds or enter `Forward 2s, then sit` in **Command** and select **Run**.
+Try `Turn left for one second, then look right` or `前进两秒，再坐下`. Both languages work in either view.
+Use **Stand up** to stand. **Stop** or Escape cancels the remaining actions. **Reset** returns to the start.
 Use `--port 0` for a free port and open the URL printed by the server. Ctrl+C stops the server.
 
-**双视角** shows the outside and head cameras together. Ask Skydive to find a color, walk up to the matching
+**Both cameras** shows the outside and head cameras together. Ask Skydive to find a color, walk up to the matching
 marker and sit facing it. The panel names the marker only after the duck sits 30–65 cm away and faces within
-20° of it. Try **微左转**, **微右转** and **小步前进** for small corrections.
+20° of it. Try **Slight left**, **Slight right** and **Short step** for small corrections.
 
-Open the [head camera test](http://127.0.0.1:18743/head) and hide other simulator windows to test visual search
-without coordinates or an outside view. Both pages control the same duck. **换一局** restarts with shuffled colors.
-**复位** keeps the layout. [Example prompts](agent/astra/README.md) explain how to run both trials.
+Open the [head-only test](http://127.0.0.1:18743/head#en) and hide other simulator windows to test visual search
+without coordinates or an outside view. Both pages control the same duck. **New round** restarts with shuffled colors.
+**Reset** keeps the layout. [Example prompts](agent/astra/README.md) explain how to run both trials.
 
-Skydive handles voice input on the same computer. The page accepts short Chinese commands and runs the Walk and Sit models.
+Skydive handles voice input on the same computer. The page runs the Walk and Sit models.
 It has no access to a microphone, a physical camera or the motors.
 
 ### Stand and inspect the walk cycle

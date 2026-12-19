@@ -1,12 +1,23 @@
 """Run from the repository root: python -m unittest discover -s agent/astra."""
 
 import json
+import shutil
+import subprocess
 import unittest
+from pathlib import Path
 
 import numpy as np
 
 from duck import COLORS, MARKERS, Duck, parse, seated_at
 from serve import snapshot
+
+
+def translate_inputs(inputs):
+    """Pass the page's short English commands through its actual translation script."""
+    page = Path(__file__).with_name("index.html").read_text(encoding="utf-8")
+    script = page.split('<script id="commands">', 1)[1].split('</script>', 1)[0]
+    script += f"\nconsole.log(JSON.stringify({json.dumps(inputs)}.map(commandText)));"
+    return json.loads(subprocess.check_output(["node", "-"], input=script.encode("utf-8")))
 
 
 class Commands(unittest.TestCase):
@@ -22,6 +33,31 @@ class Commands(unittest.TestCase):
         for text in ["", "不要前进", "前进，飞起来", "后退0秒", "向前走6秒",
                      "坐下两秒", "前进一米", "右转再复位", "换一局再坐下", "走到红色目标前",
                      "停再走", "左移，前进，左转，右移，前进"]:
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                parse(text)
+
+    @unittest.skipUnless(shutil.which("node"), "The browser script test requires Node.js")
+    def test_english_equivalents(self):
+        examples = [
+            ("Please walk forward for two seconds, then turn left 1s and sit down.", "前进两秒，再左转一秒，再坐下"),
+            ("TURN RIGHT for 3 seconds, move left, look right", "右转三秒，左移，向右看"),
+            ("Move right and then back up for five seconds and stop", "右移，再后退五秒，再停止"),
+            ("Slight left, short step, slight right", "微左转，再小步前进，再微右转"),
+            ("Stand up, look left, look ahead", "站起，再向左看，再看前方"),
+            ("Forward 2s, then sit", "前进两秒，再坐下"),
+            ("new round", "换一局"), ("reset", "复位"),
+        ]
+        translations = translate_inputs([english for english, _ in examples])
+        for (english, chinese), translated in zip(examples, translations, strict=True):
+            with self.subTest(english=english):
+                self.assertEqual(parse(translated), parse(chinese))
+
+    @unittest.skipUnless(shutil.which("node"), "The browser script test requires Node.js")
+    def test_invalid_english_rejects_the_whole_plan(self):
+        examples = ["do not walk forward", "forward and fly", "walk forward for 6 seconds",
+                    "turn left 0s", "sit down for 2s", "turn left, reset", "new round and sit",
+                    "stop and walk forward", "sit, stand, sit, stand, sit", "go to the green marker"]
+        for text in translate_inputs(examples):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 parse(text)
 
