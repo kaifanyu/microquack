@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17",
+  "updated": "2026-12-19",
   "title": "From a room scan to a duck that finds its way",
   "summary": "Scan the room with a RealSense D455, rebuild it as a MuJoCo world, train and compare policies in it with extra objects and duck variants, then put an agent on top and bring it all back to the real floor.",
   "milestone": {
@@ -131,6 +131,7 @@
         { "title": "Rough-ground walking task and a queue that trains every policy from scratch", "status": "done" },
         { "title": "Train Microquack-Walk-v0 and export ONNX", "status": "done" },
         { "title": "Play the walking policy in MuJoCo to check it outside Isaac Lab", "status": "done" },
+        { "title": "Sit down, stand up and get up after a fall: two policies, checked in MuJoCo", "status": "done" },
         { "title": "Navigation layer: QuackNav, imitation first, then PPO", "status": "todo" },
         { "title": "Depth-based obstacle avoidance on top of the walker", "status": "todo" },
         { "title": "Benchmark script: same episodes, same metrics, one table", "status": "todo" },
