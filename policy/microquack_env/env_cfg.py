@@ -330,5 +330,5 @@ class MicroquackRoughEnvCfg(MicroquackWalkEnvCfg):
     rewards: RewardCfg = RewardCfg(
         flat_orientation=-2.0,  # slopes tilt the trunk on purpose
         feet_slide=-0.1,
-        feet_flat=-1.0,  # and the soles with them
+        feet_flat=0.0,  # slopes tilt the soles too; even -1 made the duck stand still at 0.1 m/s sideways
     )

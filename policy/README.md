@@ -88,11 +88,11 @@ How long it takes, measured on a Windows PC with an RTX 3080 Ti (12 GB), 4096 ro
 | Job | Iterations | Speed | Time |
 |---|---|---|---|
 | smoke test | | | 1 min (the very first start adds a few minutes of shader compiling) |
-| Walk | 1500 | 120,000-150,000 steps/s | 19 min |
-| Rough | 1500 | 82,000 steps/s (terrain contacts cost more) | 30 min |
-| Run | 1000 | 130,000 steps/s | 13 min |
+| Walk | 1500 | 120,000-140,000 steps/s | 19 min |
+| Rough | 1500 | 100,000 steps/s (terrain contacts cost more) | 25 min |
+| Run | 1000 | 125,000 steps/s | 14 min |
 | export + video | | | under 1 min per job |
-| whole queue | | | 66 min |
+| whole queue | | | 61 min |
 
 Each job used about 5-6 GB of GPU memory. Time scales with the `fps` column the trainer prints every
 iteration, so on another GPU, read it from the first iterations: a server GPU twice as fast halves
@@ -218,8 +218,8 @@ below 9 cm or tilts past 60°.
 
 Rewards (weights in `RewardCfg`): velocity tracking, single-stance foot air time, a stand-still
 penalty for zero commands, and penalties on vertical speed, roll and pitch rates, tilt, trunk height,
-torque, joint acceleration, action changes, joint limits, splayed hips, head motion, foot sliding, tilted soles,
-non-foot contacts and falling. Randomization (`EventCfg`): friction 0.5–1.2, every body's mass
+torque, joint acceleration, action changes, joint limits, splayed hips, head motion, foot sliding, tilted soles (not
+on Rough), non-foot contacts and falling. Randomization (`EventCfg`): friction 0.5–1.2, every body's mass
 ±15 %, servo gains ±20 % at each reset, how well each sole resists twisting, and pushes every 5–10 s.
 
 PhysX lets any part of a foot within the contact offset of the ground grip, so a foot on one corner would
@@ -232,9 +232,12 @@ behave like a whole sole. The ground's offset is therefore 0.1 mm, and each foot
   passes there and all three tasks train. On a new machine run the smoke test first; if something
   breaks, `report.json` and the traceback show where.
 - Play it in MuJoCo first: `python sim/play_policy.py policy/runs/<run folder> --check` from the repo root uses only
-  the ONNX file and `*_spec.json`, as the robot will. The first Walk policy matches its Isaac Lab speeds there.
-- The gait needs soles that resist twisting: the duck lands on a corner of the foot. In MuJoCo, a quarter of the
-  modelled twisting friction (0.02, an estimate) slows 0.2 m/s to 0.15. Measure the printed soles.
+  the ONNX file and `*_spec.json`, as the robot will. The Walk policy matches its Isaac Lab speeds there.
+  Use Rough, not Walk, on uneven ground: Walk falls in the park scene.
+- Soles that resist twisting still matter. Without any twisting friction in MuJoCo (the model uses 0.02, an
+  estimate), Walk does 0.17 for a 0.2 m/s command, Rough 0.09 with a drift to one side, and Run 0.26 for 0.6.
+  Measure the printed soles.
+- Rough mostly stands still when told to walk backward at 0.1 m/s.
 - Reward weights are starting points, not tuned values.
 - Masses, servo gains and several joint ranges are estimates (see the comments in
   `sim/microquack.xml`). Measure them, regenerate the sim, and the env follows.
