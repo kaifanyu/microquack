@@ -69,6 +69,19 @@ class EventCfg:
         },
     )
 
+    # Twist grip of the soles, per foot. PhysX has no twisting friction for a foot standing on one corner, but
+    # it lets every corner closer to the ground than the contact offset grip. With the thin ground offset below,
+    # 0.1 mm leaves a tilted foot free to pivot and 2 mm or more holds it as if the whole sole were down.
+    foot_grip = EventTerm(
+        func=mdp.randomize_rigid_body_collider_offsets,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot"),
+            "contact_offset_distribution_params": (1e-4, 3e-3),
+            "distribution": "log_uniform",  # most feet get less than full grip
+        },
+    )
+
     body_mass = EventTerm(
         func=mdp.randomize_rigid_body_mass,
         mode="startup",
@@ -201,6 +214,7 @@ class RewardCfg:
     feet_air_time: float = 1.0  # single-stance time per step, capped at feet_air_time_threshold
     feet_air_time_threshold: float = 0.25  # s
     feet_slide: float = -0.25
+    feet_flat: float = -4.0  # sine of the sole's tilt from level, for each foot on the ground
     stand_still: float = -1.0  # joint deviation from default when the command is ~0
     # posture and smoothness
     lin_vel_z: float = -2.0
@@ -259,6 +273,9 @@ class MicroquackWalkEnvCfg(DirectRLEnvCfg):
     reset_joint_noise = 0.05  # rad, uniform, around the default pose
     reset_random_yaw = True
 
+    ground_contact_offset = 1e-4
+    """Contact offset of the ground [m]. PhysX's own default lets the raised corners of a tilted foot grip."""
+
     height_from_feet = False
     """Measure trunk height above the lower foot instead of above the env origin (needed off flat ground)."""
 
@@ -313,4 +330,5 @@ class MicroquackRoughEnvCfg(MicroquackWalkEnvCfg):
     rewards: RewardCfg = RewardCfg(
         flat_orientation=-2.0,  # slopes tilt the trunk on purpose
         feet_slide=-0.1,
+        feet_flat=-1.0,  # and the soles with them
     )

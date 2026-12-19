@@ -218,9 +218,13 @@ below 9 cm or tilts past 60°.
 
 Rewards (weights in `RewardCfg`): velocity tracking, single-stance foot air time, a stand-still
 penalty for zero commands, and penalties on vertical speed, roll and pitch rates, tilt, trunk height,
-torque, joint acceleration, action changes, joint limits, splayed hips, head motion, foot sliding,
+torque, joint acceleration, action changes, joint limits, splayed hips, head motion, foot sliding, tilted soles,
 non-foot contacts and falling. Randomization (`EventCfg`): friction 0.5–1.2, every body's mass
-±15 %, servo gains ±20 % at each reset, and pushes every 5–10 s.
+±15 %, servo gains ±20 % at each reset, how well each sole resists twisting, and pushes every 5–10 s.
+
+PhysX lets any part of a foot within the contact offset of the ground grip, so a foot on one corner would
+behave like a whole sole. The ground's offset is therefore 0.1 mm, and each foot gets its own offset between
+0.1 mm (pivots freely) and 3 mm (full grip). Keep this when changing the terrain.
 
 ## Before trusting a policy on the robot
 

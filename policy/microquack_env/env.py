@@ -60,6 +60,7 @@ class MicroquackEnv(DirectRLEnv):
         foot_regex = [motors.name_regex(n) for n in motors.FOOT_BODIES]
         self._feet_sensor_ids, _ = self._contact.find_sensors(foot_regex, preserve_order=True)
         self._feet_body_ids, _ = self._robot.find_bodies(foot_regex, preserve_order=True)
+        self._sole_normals = torch.tensor(motors.SOLE_NORMALS, device=self.device).expand(self.num_envs, -1, -1)
         self._fall_sensor_ids, _ = self._contact.find_sensors(
             [motors.name_regex(n) for n in self.cfg.fall_bodies], preserve_order=True
         )
@@ -76,7 +77,7 @@ class MicroquackEnv(DirectRLEnv):
         self._cmd_time_left = torch.zeros(self.num_envs, device=self.device)
 
         self._reward_names = [
-            "track_lin_vel_xy", "track_ang_vel_z", "feet_air_time", "feet_slide", "stand_still",
+            "track_lin_vel_xy", "track_ang_vel_z", "feet_air_time", "feet_slide", "feet_flat", "stand_still",
             "lin_vel_z", "ang_vel_xy", "flat_orientation", "trunk_height", "joint_torque", "joint_acc",
             "action_rate", "joint_limits", "hip_deviation", "head_deviation", "undesired_contacts", "termination",
         ]  # fmt: skip
@@ -90,6 +91,24 @@ class MicroquackEnv(DirectRLEnv):
             self._foot_to_trunk = float(data.root_pos_w.torch[0, 2] - feet_z.min())
             if not 0.05 < self._foot_to_trunk < 0.3:
                 raise RuntimeError(f"foot-to-trunk height at start is {self._foot_to_trunk:.3f} m; expected ~0.15")
+
+    def _setup_scene(self):
+        """Give the ground a thin contact offset, so only the part of a foot that touches it grips."""
+        super()._setup_scene()
+        from pxr import Sdf, Usd, UsdPhysics
+
+        stage = self.sim.stage
+        ground = [
+            prim
+            for prim in Usd.PrimRange(stage.GetPrimAtPath(self.cfg.scene.terrain.prim_path), Usd.TraverseInstanceProxies())
+            if prim.HasAPI(UsdPhysics.CollisionAPI)
+        ]
+        if not ground:
+            raise RuntimeError(f"no ground collider under {self.cfg.scene.terrain.prim_path}")
+        for prim in ground:
+            prim.AddAppliedSchema("PhysxCollisionAPI")
+            for name, value in (("contactOffset", self.cfg.ground_contact_offset), ("restOffset", 0.0)):
+                prim.CreateAttribute(f"physxCollision:{name}", Sdf.ValueTypeNames.Float).Set(value)
 
     # ------------------------------------------------------------------------------------------
     # actions
@@ -207,6 +226,9 @@ class MicroquackEnv(DirectRLEnv):
         foot_speed = torch.linalg.norm(data.body_lin_vel_w.torch[:, self._feet_body_ids, :2], dim=-1)
         feet_slide = torch.sum(foot_speed * in_contact.float(), dim=1)
 
+        sole = math_utils.quat_apply(data.body_quat_w.torch[:, self._feet_body_ids], self._sole_normals)
+        feet_flat = torch.sum(torch.linalg.norm(sole[..., :2], dim=-1) * in_contact.float(), dim=1)
+
         # anything but a foot pressing on the floor
         forces = self._contact.data.net_normal_forces_w_history.torch[:, :, self._undesired_sensor_ids]
         undesired = torch.sum(
@@ -221,6 +243,7 @@ class MicroquackEnv(DirectRLEnv):
             "track_ang_vel_z": torch.exp(-ang_err / w.ang_vel_sigma) * w.track_ang_vel_z,
             "feet_air_time": air_time * w.feet_air_time,
             "feet_slide": feet_slide * w.feet_slide,
+            "feet_flat": feet_flat * w.feet_flat,
             "stand_still": torch.sum(deviation, dim=1) * (1.0 - moving) * w.stand_still,
             "lin_vel_z": torch.square(v[:, 2]) * w.lin_vel_z,
             "ang_vel_xy": torch.sum(torch.square(omega[:, :2]), dim=1) * w.ang_vel_xy,

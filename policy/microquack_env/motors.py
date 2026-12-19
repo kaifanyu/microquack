@@ -59,8 +59,16 @@ def _read() -> dict:
     if len(ctrl) != len(motors):
         raise RuntimeError(f"home keyframe has {len(ctrl)} ctrl values for {len(motors)} motors")
 
+    soles = {}
+    for body in model.iter("body"):
+        geom = body.find("geom[@class='foot']")
+        if geom is not None:
+            w, x, y, z = _floats(geom.get("quat", "1 0 0 0"))
+            soles[body.get("name")] = (2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y))
+
     return {
         "motors": motors,
+        "soles": soles,
         "default": dict(zip(motors, ctrl)),
         "ranges": ranges,
         "home_height": qpos[2],
@@ -108,6 +116,8 @@ LEG_JOINTS = [n for n in JOINT_NAMES if "hip" in n or "knee" in n or "ankle" in 
 HEAD_JOINTS = [n for n in JOINT_NAMES if n.startswith(("neck", "head"))]
 FOOT_BODIES = ["left_ankle", "right_ankle"]
 """The foot boxes are geoms of the ankle bodies."""
+SOLE_NORMALS: list[tuple[float, float, float]] = [_M["soles"][n] for n in FOOT_BODIES]
+"""Unit vector across each sole (up or down), in the frame of its ankle body."""
 
 
 def name_regex(name: str) -> str:
