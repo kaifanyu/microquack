@@ -1,0 +1,46 @@
+{
+  "default": "original",
+  "schemes": [
+    { "id": "original", "name": "Original", "swatches": ["#e0c48f", "#4f9cad", "#df4b08"] },
+    {
+      "id": "rubber-duck",
+      "name": "Rubber duck",
+      "swatches": ["#FEC600", "#FF6A13", "#1a1a1c"],
+      "filaments": [
+        {
+          "name": "Sunflower Yellow",
+          "material": "PLA",
+          "hex": "#FEC600",
+          "nodes": ["top_head_shell", "bottom_head_shell", "left_shell", "right_shell", "upper_leg_left", "upper_leg_right", "neck_bridge_front", "neck_bridge_rear"]
+        },
+        {
+          "name": "Orange",
+          "material": "PLA",
+          "hex": "#FF6A13",
+          "nodes": ["jaw", "noenoeil", "foot_left", "foot_right", "ankle_left", "ankle_right"]
+        },
+        {
+          "name": "Black",
+          "material": "PLA",
+          "hex": "#1a1a1c",
+          "nodes": [
+            "face_part", "m12_lens_holder", "battery_casing", "battery_foot", "trunk_base",
+            "trunk_bearing_frame_left", "trunk_bearing_frame_right",
+            "hip_yaw_bearing_keeper_outer_left", "hip_yaw_bearing_keeper_outer_right",
+            "yaw_roll_link_left", "yaw_roll_link_right", "hip_link_left", "hip_link_right",
+            "knee_plate_left", "knee_plate_right", "shin_left", "shin_right",
+            "ankle_bearing_outer_keeper_left", "ankle_bearing_outer_keeper_right",
+            "neck_pitch_fork", "head_yaw_roll_carrier", "head_carrier", "motor_support",
+            "head_case_clamp_cap", "jaw_servo_retainer"
+          ]
+        },
+        {
+          "name": "Black",
+          "material": "TPU 95A",
+          "hex": "#1a1a1c",
+          "nodes": ["sole_left", "sole_right", "jaw_soft", "soft_mouth_top"]
+        }
+      ]
+    }
+  ]
+}

@@ -14,3 +14,4 @@
 - 装配页在 761px 以上给 `body` 设了 `overflow: hidden`，整页不滚动；路线图页用 `body.roadmap-page`、主页用 `body.home-page` 覆盖。新页面要能滚动，也要这样覆盖。
 - 颜色、字体和按钮都用 `viewer.css` 开头的变量，新样式不另起一套色值。
 - 路线图页只读 `data/roadmap.json`；进度从每步的 `status` 计算，不要在页面里写死数字。
+- 鸭子配色写在 `data/colors.json`：每个方案按耗材列出颜色和零件节点名（模型里 `part__` 后面的部分），没列到的零件保持模型原色。加方案只改这个文件，`assets/engineering.js` 的 `renderColors`、`applyColors` 会自动多出一个按钮。选择存在浏览器的 `localStorage`，主页两个 3D 区块靠 `storage` 事件同步换色。

@@ -48,6 +48,7 @@ const state = {
   materials: new Map(),
   overlayFrame: 0,
   wiring: null,
+  colors: null,
   focusedComponents: null,
   piViewSaved: null,
   assemblyHelp: $(".viewer-help dl").innerHTML,
@@ -616,6 +617,72 @@ function renderOverlay() {
   }
 }
 
+// Color schemes from data/colors.json. Only the printed parts listed there change;
+// servos, screws and boards keep the colors in the model.
+const COLOR_KEY = "microquack-color";
+function savedColor() {
+  try {
+    return localStorage.getItem(COLOR_KEY);
+  } catch {
+    return null;
+  }
+}
+function applyColors(id) {
+  const schemes = state.colors?.schemes;
+  if (!schemes) return;
+  const scheme =
+    schemes.find((entry) => entry.id === id) ||
+    schemes.find((entry) => entry.id === state.colors.default);
+  $$("[data-color-scheme]").forEach((button) =>
+    button.setAttribute("aria-pressed", String(button.dataset.colorScheme === scheme.id)),
+  );
+  if (!state.viewer) return;
+  const hexes = new Map(
+    (scheme.filaments || []).flatMap((filament) =>
+      filament.nodes.map((node) => [`part__${node}`, filament.hex]),
+    ),
+  );
+  for (const part of state.viewer.parts) {
+    const hex = hexes.get(part.node.name);
+    for (const material of [part.node.material].flat()) {
+      const saved = state.materials.get(material);
+      if (!saved?.color) continue;
+      if (hex) material.color.set(hex);
+      else material.color.copy(saved.color);
+      material.roughness = hex ? 0.55 : saved.roughness;
+      material.metalness = hex ? 0 : saved.metalness;
+    }
+  }
+}
+function renderColors(data) {
+  state.colors = data;
+  const picker = $("[data-color-picker]");
+  picker.innerHTML = data.schemes
+    .map((scheme) => {
+      const dots = scheme.swatches.map((hex) => `<i style="background:${escape(hex)}"></i>`).join("");
+      return `<button type="button" data-color-scheme="${escape(scheme.id)}"><span class="color-dots" aria-hidden="true">${dots}</span>${escape(scheme.name)}</button>`;
+    })
+    .join("");
+  picker.hidden = false;
+  picker.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-color-scheme]");
+    if (!button) return;
+    const id = button.dataset.colorScheme;
+    try {
+      localStorage.setItem(COLOR_KEY, id);
+    } catch {
+      // Storage is blocked: the choice still applies to this page.
+    }
+    applyColors(id);
+    announce(`${button.textContent} colors.`);
+  });
+  // The home page shows two viewers in frames; a choice in one recolors the other.
+  window.addEventListener("storage", (event) => {
+    if (event.key === COLOR_KEY) applyColors(event.newValue);
+  });
+  applyColors(savedColor());
+}
+
 function initializeViewer(viewer) {
   if (state.viewer) return;
   state.viewer = viewer;
@@ -632,6 +699,9 @@ function initializeViewer(viewer) {
         depthWrite: cloned.depthWrite,
         emissive: cloned.emissive?.clone(),
         emissiveIntensity: cloned.emissiveIntensity,
+        color: cloned.color?.clone(),
+        roughness: cloned.roughness,
+        metalness: cloned.metalness,
       });
       return cloned;
     };
@@ -734,6 +804,7 @@ function initializeViewer(viewer) {
   renderParts();
   renderPlacements();
   updateAppearance();
+  applyColors(savedColor());
   renderOverlay();
   initializeWiring();
   announce(
@@ -795,6 +866,9 @@ await Promise.allSettled([
       state.v5 = false;
       renderParts();
     }),
+  readJSON("data/colors.json")
+    .then(renderColors)
+    .catch(() => {}),
   readJSON("data/motor_routes.json")
     .then(renderMotorIds)
     .catch(() => {}),

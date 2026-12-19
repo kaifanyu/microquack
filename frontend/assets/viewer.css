@@ -1146,6 +1146,17 @@ body[data-expanded=true] .stage {height:calc(100svh - 68px);max-height:none;}
 .button-row > a {font-size:12px;}
 @media (max-width:480px) {.header-meta [data-report-link] {display:none;}}
 
+/* Duck color picker, under the camera buttons */
+.color-picker {position:absolute;top:71px;right:24px;display:flex;gap:6px;}
+.color-picker[hidden] {display:none;}
+.color-picker button {display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:5px 11px 5px 9px;font-size:12px;border-radius:7px;}
+.color-picker button[aria-pressed=true] {border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);}
+.color-dots {display:inline-flex;}
+.color-dots i {width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 1.5px var(--paper);}
+.color-dots i + i {margin-left:-4px;}
+@media (max-width:1080px) {.color-picker {top:163px;right:auto;left:22px;}}
+@media (max-width:720px) {.color-picker {top:166px;left:18px;}}
+
 /* Frames on the home page: workbench.html?embed=sim|assembly */
 html[data-embed] body {height:100%;overflow:hidden;}
 html[data-embed] .app-header,
@@ -1156,7 +1167,9 @@ html[data-embed] [data-expand-view] {display:none !important;}
 html[data-embed] .workbench {height:100svh;grid-template-columns:1fr;}
 html[data-embed] .stage {height:100svh;min-height:0;max-height:none;}
 html[data-embed] .camera-controls {top:16px;right:16px;left:auto;}
+html[data-embed] .color-picker {top:58px;right:16px;left:auto;}
 html[data-embed] .stage__bottom {left:18px;}
+html[data-embed=sim] .color-picker,
 html[data-embed=sim] .camera-controls,
 html[data-embed=sim] .scene-dock,
 html[data-embed=sim] .stage__bottom,

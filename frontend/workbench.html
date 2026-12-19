@@ -26,7 +26,7 @@
       const embed = new URLSearchParams(location.search).get("embed");
       if (embed === "sim" || embed === "assembly") document.documentElement.dataset.embed = embed;
     </script>
-    <link rel="stylesheet" href="./assets/viewer.css?v=20261216-mq4" />
+    <link rel="stylesheet" href="./assets/viewer.css?v=20261219-colors" />
   </head>
   <body>
     <a class="skip-link" href="#workbench-panel">Skip to assembly controls</a>
@@ -88,6 +88,7 @@
           </button>
           <button type="button" data-expand-view aria-label="Expand model view" aria-expanded="false">Expand</button>
         </div>
+        <div class="color-picker" data-color-picker role="group" aria-label="Duck color" hidden></div>
         <p class="stage__part" data-readout hidden>
           <span data-readout-name></span>
         </p>
@@ -420,7 +421,7 @@
     ></script>
     <script
       type="module"
-      src="./assets/engineering.js?v=20261216-mq3"
+      src="./assets/engineering.js?v=20261219-colors"
     ></script>
     <script type="module" src="./assets/embed.js?v=20261216-mq4"></script>
   </body>
