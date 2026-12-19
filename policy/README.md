@@ -228,10 +228,9 @@ non-foot contacts and falling. Randomization (`EventCfg`): friction 0.5–1.2, e
   passes there and all three tasks train. On a new machine run the smoke test first; if something
   breaks, `report.json` and the traceback show where.
 - Play it in MuJoCo first: `python sim/play_policy.py policy/runs/<run folder> --check` from the repo root uses only
-  the ONNX file and `*_spec.json`, as the robot will. The first Walk policy does not fall there but reaches
-  about 65% of the commanded forward speed and drifts into a turn, because the
-  MuJoCo feet have no twisting friction (`condim="3"`) and pivot on the corner they land on. With it on, MuJoCo
-  matches Isaac Lab. How well the real soles resist twisting is not measured yet.
+  the ONNX file and `*_spec.json`, as the robot will. The first Walk policy matches its Isaac Lab speeds there.
+- The gait needs soles that resist twisting: the duck lands on a corner of the foot. In MuJoCo, a quarter of the
+  modelled twisting friction (0.02, an estimate) slows 0.2 m/s to 0.15. Measure the printed soles.
 - Reward weights are starting points, not tuned values.
 - Masses, servo gains and several joint ranges are estimates (see the comments in
   `sim/microquack.xml`). Measure them, regenerate the sim, and the env follows.

@@ -4,11 +4,11 @@
 
 ## 现在
 
-V5 设计完成，打印文件、排版、接线图和网站都齐了，还没打印、没上机。MuJoCo 仿真能站立和播放步态，有平地、公园和 120 个 iTHOR 房间可选，鸭子在全部 122 个场景里都能站住（[仿真](docs/需求/仿真.md)）。Isaac Lab 装在这台 Windows 电脑（RTX 3080 Ti）上，冒烟测试通过；站姿改成脚底放平后，`policy/train_queue.sh` 从零训练了 Walk、Rough、Run，共 66 分钟，三个策略都导出了 ONNX，回放 8 秒都没摔；Walk 在 MuJoCo 里也能走，但比指令慢（[训练](docs/需求/训练.md)）；服务器上照同一套步骤跑。网站有主页（仿真预览、照片占位、3D 装配、物料清单）、装配工作台和路线图页，已发布在 `https://kaifanyu.github.io/microquack/`，每次推到 `main` 由 GitHub Actions 重新发布；路线图分 8 个阶段，58 步里完成 10 步，逐步进度在 `frontend/data/roadmap.json`。
+V5 设计完成，打印文件、排版、接线图和网站都齐了，还没打印、没上机。MuJoCo 仿真能站立和播放步态，有平地、公园和 120 个 iTHOR 房间可选，鸭子在全部 122 个场景里都能站住（[仿真](docs/需求/仿真.md)）。Isaac Lab 装在这台 Windows 电脑（RTX 3080 Ti）上，冒烟测试通过；站姿改成脚底放平后，`policy/train_queue.sh` 从零训练了 Walk、Rough、Run，共 66 分钟，三个策略都导出了 ONNX，回放 8 秒都没摔；Walk 在 MuJoCo 里走出的速度和 Isaac Lab 一致（[训练](docs/需求/训练.md)）；服务器上照同一套步骤跑。网站有主页（仿真预览、照片占位、3D 装配、物料清单）、装配工作台和路线图页，已发布在 `https://kaifanyu.github.io/microquack/`，每次推到 `main` 由 GitHub Actions 重新发布；路线图分 8 个阶段，58 步里完成 10 步，逐步进度在 `frontend/data/roadmap.json`。
 
 ## 下一步
 
-- 处理脚底扭转摩擦：Walk 在 MuJoCo 里只走出指令 65% 的速度，原因是模型没算脚底扭转摩擦（[训练](docs/需求/训练.md)）。要定：打开 MuJoCo 的扭转摩擦让两边一致，并让训练不依赖它（脚底放平着地、随机化抓地力）；真脚底的扭转摩擦等打印后实测。
+- 让走路少依赖脚底的扭转摩擦：现在的策略用脚底的一个角着地，真脚底打滑就会走慢（[训练](docs/需求/训练.md)）。训练里奖励脚底放平着地、随机化抓地力，再重新训练；真脚底的扭转摩擦等打印后实测。
 - 打印 43 个零件，切钢件；装好后拍三张照片放进主页。
 - 用 D455 扫描房间：装 librealsense 和 RTAB-Map，先扫一个角落试量程。
 
