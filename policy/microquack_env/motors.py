@@ -112,7 +112,6 @@ FRICTION: float = _M["frictionloss"]
 MAX_TORQUE: float = _M["max_torque"]
 """Stall torque limit [N*m]."""
 
-LEG_JOINTS = [n for n in JOINT_NAMES if "hip" in n or "knee" in n or "ankle" in n]
 HEAD_JOINTS = [n for n in JOINT_NAMES if n.startswith(("neck", "head"))]
 FOOT_BODIES = ["left_ankle", "right_ankle"]
 """The foot boxes are geoms of the ankle bodies."""

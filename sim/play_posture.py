@@ -433,8 +433,8 @@ def view(show: Show) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--getup", metavar="POLICY", help="run folder or .onnx file (default: the newest GetUp run)")
-    parser.add_argument("--sit", metavar="POLICY", help="run folder or .onnx file (default: the newest Sit run)")
+    parser.add_argument("--getup", metavar="POLICY", help="run folder or .onnx file (default: your newest, else policy/trained)")
+    parser.add_argument("--sit", metavar="POLICY", help="run folder or .onnx file (default: your newest, else policy/trained)")
     parser.add_argument("--check", nargs="?", const="both", choices=("both", "sit", "getup"), help="randomized trials")
     parser.add_argument("--trials", type=int, default=200)
     parser.add_argument("--video", metavar="MP4", help="record a fall, getting up, sitting and a shove")

@@ -14,7 +14,7 @@ Status: designed, not yet built or tested on hardware.
 | `frontend/` | The interactive 3D assembly website and the project roadmap. |
 | `docs/` | Build notes, wiring and Pi setup ([BUILD.md](docs/BUILD.md)) and the [wiring diagram](docs/wiring_diagram.svg). |
 | `sim/` | The MuJoCo simulation model, generated from the website model. |
-| `policy/` | Isaac Lab training for a GPU server or Windows PC: walking, rough-ground, running, sitting and fall-recovery tasks, a reference PPO trainer, a training queue, MP4 recording. |
+| `policy/` | The trained policies (`trained/`) and the Isaac Lab training for a GPU server or Windows PC: walking, rough-ground, running, sitting and fall-recovery tasks, a reference PPO trainer, a training queue, MP4 recording. |
 | `runtime/` | `find_imu_remap.py`: run it on the Pi to find the BNO055 axis remap. |
 | `tools/` | `make_bambu_plates.py`: rebuilds the print plates. `site.py`: previews and builds the website. |
 
@@ -99,14 +99,16 @@ bash setup_server.sh               # once: Isaac Lab 3.0 + Isaac Sim 6.2
 
 On an RTX 3080 Ti the whole queue takes about 2 hours.
 
-To run a trained policy in MuJoCo, with only the inputs the robot itself will have:
+[`policy/trained/`](policy/trained) holds the best policy of each task, ready to run: `Walk`, `Rough`, `Run`, `Sit` and `GetUp`. To play one in MuJoCo, with only the inputs the robot itself will have:
 
 ```sh
 pip install mujoco zstandard onnxruntime imageio imageio-ffmpeg
-python sim/play_policy.py                        # newest Walk policy in a window; arrow keys steer, space stops
+python sim/play_policy.py                        # the Walk policy in a window; arrow keys steer, space stops
 python sim/play_policy.py --check --video walk.mp4   # no window: a fixed list of commands, prints how it tracks
-python sim/play_policy.py policy/runs/<run folder> --scene park --check
+python sim/play_policy.py policy/trained/Rough.onnx --scene park     # the rough-ground policy in the park
 ```
+
+Without a file name, the players use your own newest run in `policy/runs/` if you have trained one.
 
 To watch it fall, get up and sit down:
 

@@ -1,10 +1,12 @@
 """Run a policy trained in Isaac Lab (policy/) in MuJoCo, with the inputs the robot will have.
 
-    python sim/play_policy.py                       # newest Walk policy in a window; keys steer it
+    python sim/play_policy.py                       # the Walk policy in a window; keys steer it
     python sim/play_policy.py --check               # no window: a fixed list of commands, prints how it tracks
     python sim/play_policy.py --check --video walk.mp4
     python sim/play_policy.py --scene park --check  # any scene from sim/scenes.py
-    python sim/play_policy.py policy/runs/Microquack-Run-v0_<date>   # another run folder or .onnx file
+    python sim/play_policy.py policy/trained/Rough.onnx --scene park  # another .onnx file or run folder
+
+Without a file it plays your newest Walk run in policy/runs/, or policy/trained/Walk.onnx if you have not trained one.
 
 Keys in the window: up/down forward speed, left/right turn, comma/period sideways, space stop.
 
@@ -28,6 +30,7 @@ import scenes
 
 HERE = Path(__file__).resolve().parent
 RUNS = HERE.parent / "policy" / "runs"
+TRAINED = HERE.parent / "policy" / "trained"  # the best policy of each task, kept in the repository
 SOFT_LIMIT = 0.95  # Isaac Lab's soft_joint_pos_limit_factor in policy/microquack_env/robot.py
 FALL_TILT_DEG = 60.0  # the training episode ends past this tilt
 FALL_DROP = 0.08  # m below the start height: the training episode ends below 9 cm of a 17 cm trunk
@@ -50,9 +53,7 @@ def find_policy(path: str | None, task: str = "Walk") -> Path:
     if path is None:
         runs = sorted(RUNS.glob(f"Microquack-{task}-v0_*"), key=lambda p: p.stat().st_mtime)
         runs = [r for r in runs if list(r.glob("model_*.onnx"))]
-        if not runs:
-            raise SystemExit(f"no trained {task} policy in {RUNS}; run policy/train_queue.sh first")
-        path = str(runs[-1])
+        path = str(runs[-1] if runs else TRAINED / f"{task}.onnx")
     p = Path(path)
     if p.is_dir():
         p = max(p.glob("model_*.onnx"), key=lambda f: int(f.stem.split("_")[1]))
@@ -195,7 +196,8 @@ def view(onnx: Path, scene: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("policy", nargs="?", help="run folder or .onnx file (default: the newest Walk run)")
+    parser.add_argument("policy", nargs="?",
+                        help="run folder or .onnx file (default: your newest Walk run, else policy/trained/Walk.onnx)")  # fmt: skip
     parser.add_argument("--scene", default="flat", help="flat, park or ithor/FloorPlan<N>")
     parser.add_argument("--check", action="store_true", help="no window: run the fixed commands and print tracking")
     parser.add_argument("--video", metavar="MP4", help="with --check: record the run")

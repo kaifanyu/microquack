@@ -312,7 +312,7 @@ def emit(body, depth):
     report.append((body, mass, com))
     lines.append(f'{ind}  <inertial pos="{fmt(com)}" mass="{mass:.5g}" '
                  f'fullinertia="{fmt([I[0,0],I[1,1],I[2,2],I[0,1],I[0,2],I[1,2]])}"/>')
-    mesh = export_mesh(body)
+    export_mesh(body)
     lines.append(f'{ind}  <geom class="visual" mesh="{body}"/>')
     if body.endswith("ankle"):
         side = body.split("_")[0]

@@ -67,5 +67,6 @@ Microquack 是一只用 14 个 STS3215 舵机的小型双足鸭子机器人：�
 - `frontend/models/`、`frontend/fonts/`：模型、步态数据和字体文件。
 - `sim/meshes/`、`sim/microquack.xml`、`sim/scene.xml`：生成文件。
 - `stl/`：打印和切割文件。
+- `policy/trained/`：导出的策略，五个任务各留最好的一个。
 - `policy/runs/`、`policy/assets/usd/`：训练服务器上生成，git 忽略。
 - `_site/`：`tools/site.py build` 生成，git 忽略。

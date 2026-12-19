@@ -1,0 +1,81 @@
+{
+  "task": "Microquack-Walk-v0",
+  "control_hz": 50.0,
+  "joint_names": [
+    "left_hip_yaw",
+    "left_hip_roll",
+    "left_hip_pitch",
+    "left_knee",
+    "left_ankle",
+    "neck_pitch",
+    "head_pitch",
+    "head_yaw",
+    "head_roll",
+    "right_hip_yaw",
+    "right_hip_roll",
+    "right_hip_pitch",
+    "right_knee",
+    "right_ankle"
+  ],
+  "default_joint_pos": [
+    0.0,
+    0.0,
+    -0.4579,
+    -0.0049,
+    0.453,
+    0.3491,
+    0.3491,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.4579,
+    0.0049,
+    -0.453
+  ],
+  "action_scale": 0.25,
+  "action_clip": 4.0,
+  "target_rate_limit_rad_s": 4.71710608647116,
+  "obs_terms": [
+    [
+      "gyro",
+      3
+    ],
+    [
+      "gravity",
+      3
+    ],
+    [
+      "command",
+      3
+    ],
+    [
+      "joint_pos",
+      14
+    ],
+    [
+      "joint_vel",
+      14
+    ],
+    [
+      "last_action",
+      14
+    ]
+  ],
+  "obs_scales": {
+    "gyro": 0.25,
+    "joint_vel": 0.05
+  },
+  "how_to_build_obs": {
+    "gyro": "BNO055 gyro [rad/s] in the imu site frame (x forward, y left, z up), times obs_scales.gyro",
+    "gravity": "unit vector of gravity in that frame: -accel/|accel| at rest, (0, 0, -1) upright",
+    "command": "desired vx [m/s], vy [m/s], yaw rate [rad/s]",
+    "joint_pos": "servo position minus default_joint_pos [rad], joint_names order",
+    "joint_vel": "servo velocity [rad/s] times obs_scales.joint_vel",
+    "last_action": "previous network output after clipping to +-action_clip"
+  },
+  "how_to_apply_action": "a = clip(output, -action_clip, action_clip); target = default_joint_pos + action_scale * a; clip target to the joint limits; limit |target - previous_target| to target_rate_limit_rad_s / control_hz",
+  "onnx": "Walk.onnx",
+  "obs_dim": 51,
+  "action_dim": 14
+}
