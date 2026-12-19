@@ -6,7 +6,7 @@
 
 V5 设计完成，打印文件、排版、接线图和网站都齐了，还没打印、没上机。MuJoCo 仿真能站立和播放步态，有平地、公园和 120 个 iTHOR 房间可选，鸭子在全部 122 个场景里都能站住（[仿真](docs/需求/仿真.md)）。Isaac Lab 在 RTX 3080 Ti 的 Windows 训练机上通过了冒烟测试。Walk、Rough、Run 用“脚底放平着地”的奖励和随机的脚底抓地力从零训练，回放 8 秒都没摔；Walk 在 MuJoCo 里走出的速度和 Isaac Lab 一致，脚底打滑时也基本不偏，但站稳后不肯后退；Sit 和 GetUp 能按指令坐下、站起，摔倒后自己起来，在 MuJoCo 里各 1000 次随机试验全部成功（[训练](docs/需求/训练.md)）；五个任务最好的策略都在 `policy/trained/`；从零训练一遍约 2 小时；服务器上照同一套步骤跑。网站有主页（仿真预览、照片占位、3D 装配、物料清单）、装配工作台和路线图页，已发布在 `https://kaifanyu.github.io/microquack/`，每次推到 `main` 由 GitHub Actions 重新发布；路线图分 8 个阶段，59 步里完成 11 步，逐步进度在 `frontend/data/roadmap.json`。
 
-[本地仿真控制台](agent/astra/README.md)可以用中文指令控制 Walk 和转头，点按钮切换全身和头部视角。Claude 训练脚本在 `agent/claude/`，共享环境、模型和运行记录仍在 `policy/`。Skydive 可以通过桌面操作这个页面。实物摄像头、按人问候和真机控制仍在方案阶段。[Astra 的项目判断](.hypo/thinking/astra.md)由 Multi-Hypo 读取。
+[本地仿真控制台](agent/astra/README.md)可以用中文指令控制 Walk 行走、转头和 Sit 坐站，点按钮切换全身和头部视角。Claude 训练脚本在 `agent/claude/`，共享环境、模型和运行记录仍在 `policy/`。Skydive 可以通过桌面操作这个页面。实物摄像头、按人问候和真机控制仍在方案阶段。[Astra 的项目判断](.hypo/thinking/astra.md)由 Multi-Hypo 读取。
 
 ## 下一步
 

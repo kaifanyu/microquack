@@ -12,10 +12,11 @@ class Commands(unittest.TestCase):
         self.assertEqual(parse("请先往前走两秒，再向左转1秒，然后向右看。"),
                          [("前进", 2), ("左转", 1), ("向右看", 0)])
         self.assertEqual(parse("前进再停止"), [("前进", 2), ("停止", 0)])
+        self.assertEqual(parse("坐下来，然后站起来"), [("坐下", 0), ("站起", 0)])
 
     def test_reject_whole_command(self):
         for text in ["", "不要前进", "前进，飞起来", "后退0秒", "向前走6秒",
-                     "前进一米", "右转再复位", "停再走", "左移，前进，左转，右移，前进"]:
+                     "坐下两秒", "前进一米", "右转再复位", "停再走", "左移，前进，左转，右移，前进"]:
             with self.subTest(text=text), self.assertRaises(ValueError):
                 parse(text)
 
@@ -85,6 +86,30 @@ class Simulation(unittest.TestCase):
         self.advance(1)
         d.submit("前进")
         self.assertGreater(self.advance(2)["x"], .3)
+
+    def test_walk_sit_and_stand_in_place(self):
+        d = self.duck
+        d.submit("前进两秒，再坐下")
+        self.assertEqual(self.advance(2.2)["status"], "站稳")
+        self.assertEqual(self.advance(4)["status"], "已坐下")
+        self.assertTrue(d.seated())
+        self.assertGreater(d.state()["x"], .35)
+        d.submit("站起")
+        self.assertEqual(self.advance(3)["status"], "站立")
+        self.assertTrue(d.standing() and d.both_feet())
+        self.assertGreater(d.state()["x"], .30)
+
+    def test_stop_mid_sit_then_auto_stand(self):
+        d = self.duck
+        d.submit("向左看，再坐下，再右转")
+        self.assertEqual(self.advance(3)["status"], "坐下")
+        d.submit("停止")
+        self.assertFalse(d.plan)
+        self.assertEqual(self.advance(2)["status"], "已坐下")
+        self.assertTrue(d.seated())
+        d.submit("前进")
+        self.assertEqual(d.status, "站起")
+        self.assertGreater(self.advance(5)["x"], .3)
 
     def test_stalled_reverse(self):
         self.duck.submit("后退两秒")

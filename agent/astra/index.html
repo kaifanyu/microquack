@@ -43,11 +43,12 @@ form button{background:var(--teal);color:white;border-color:var(--teal)}
 form button:hover{background:#095652}
 #message{display:block;color:#ab3910;font-size:14px;margin-top:8px}
 #message:empty{display:none}
-.pad,.eyes{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-.pad button,.eyes button{background-color:#f2f5f1;padding:13px 0}
-.pad button:hover,.eyes button:hover{background-color:#e0efea}
+.pad,.eyes,.pose{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.pose{grid-template-columns:1fr 1fr}
+.pad button,.eyes button,.pose button{background-color:#f2f5f1;padding:13px 0}
+.pad button:hover,.eyes button:hover,.pose button:hover{background-color:#e0efea}
 .pad i{display:block;font:24px/1.25 "Segoe UI Symbol",sans-serif;color:var(--teal);margin-bottom:5px}
-.pad button.on,.eyes button.on{background-color:#d6efe8;border-color:var(--teal)}
+.pad button.on,.eyes button.on,.pose button.on{background-color:#d6efe8;border-color:var(--teal)}
 #stop{display:flex;align-items:center;justify-content:center;gap:10px;background:#c34026;border-color:#b6351d;color:white;font-size:18px;padding:13px}
 #stop:before{content:"";width:13px;height:13px;border-radius:2px;background:currentColor}
 #stop:hover{background:#af3219}
@@ -102,7 +103,7 @@ form button:hover{background:#095652}
     <div>
       <label for="cmd">动作指令</label>
       <form>
-        <input id="cmd" placeholder="前进两秒，再左转一秒" autocomplete="off" maxlength="90" required>
+        <input id="cmd" placeholder="前进两秒，再坐下" autocomplete="off" maxlength="90" required>
         <button>执行</button>
       </form>
       <output id="message" role="status"></output>
@@ -125,6 +126,10 @@ form button:hover{background:#095652}
         <button data-cmd="看前方">看前方</button>
         <button data-cmd="向右看">向右看</button>
       </div>
+    </div>
+    <div class="pose">
+      <button data-cmd="坐下">坐下</button>
+      <button data-cmd="站起">站起</button>
     </div>
     <button id="stop" data-cmd="停止">停止</button>
   </aside>
@@ -166,10 +171,12 @@ async function refresh() {
     if (view !== requested) return;
     if (!data.active) delay = 220;
     el('scene').src = 'data:image/jpeg;base64,' + data.jpeg;
-    el('status').className = data.status === '摔倒' ? 'off' : '';
-    el('status').textContent = data.status + (data.remaining ? ' · ' + data.remaining.toFixed(1) + ' s' : '');
+    el('status').className = ['摔倒','姿态异常'].includes(data.status) ? 'off' : '';
+    const timed = data.remaining && !['坐下','站起'].includes(data.status);
+    el('status').textContent = data.status + (timed ? ' · ' + data.remaining.toFixed(1) + ' s' : '');
     el('message').textContent = error || data.message;
-    controls.forEach(b => b.classList.toggle('on', b.dataset.cmd === data.status));
+    const action = data.status === '已坐下' ? '坐下' : data.status;
+    controls.forEach(b => b.classList.toggle('on', b.dataset.cmd === action));
     for (const k of ['x', 'y']) el(k).textContent = data[k].toFixed(3) + ' m';
     for (const k of ['yaw', 'head']) el(k).textContent = data[k].toFixed(1) + '°';
   } catch {

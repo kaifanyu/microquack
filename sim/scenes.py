@@ -431,7 +431,7 @@ def load(name: str = "flat") -> tuple[mujoco.MjModel, mujoco.MjData, dict]:
     return model, data, info
 
 
-def load_self_colliding() -> tuple[mujoco.MjModel, mujoco.MjData]:
+def load_self_colliding(spec: mujoco.MjSpec | None = None) -> tuple[mujoco.MjModel, mujoco.MjData]:
     """The flat floor with the robot's legs, trunk and head also colliding with each other.
 
     The generated model leaves self-collision off, which is fine for walking. Sitting and getting up fold the
@@ -440,7 +440,8 @@ def load_self_colliding() -> tuple[mujoco.MjModel, mujoco.MjData]:
     sys.path.insert(0, str(HERE.parent / "policy" / "microquack_env"))  # motors.py alone needs no Isaac Lab
     import motors
 
-    spec, _ = flat_spec()
+    if spec is None:
+        spec, _ = flat_spec()
     model = spec.compile()
     hulls = [g for g in range(model.ngeom) if model.geom_group[g] == 3 and model.geom_bodyid[g] > 0]
     geoms = [g for g in spec.geoms]

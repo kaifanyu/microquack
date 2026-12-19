@@ -51,11 +51,12 @@ python agent/astra/serve.py
 
 Open [the local control panel](http://127.0.0.1:18743/). Select **前进** to walk for two seconds or enter
 `前进两秒，再左转一秒，然后向左看` in **动作指令** and select **执行**. Switch to **头部相机** to see through
-the simulated lens. **停止** or Escape cancels the remaining actions. **复位** returns to the start.
+the simulated lens. Use **坐下** to sit and **站起** to stand. Try `前进两秒，再坐下`.
+**停止** or Escape cancels the remaining actions. **复位** returns to the start.
 Use `--port 0` for a free port and open the URL printed by the server. Ctrl+C stops the server.
 
 With Skydive running on the same computer, ask it to type the command and press **执行**. Skydive handles
-the voice input. The page accepts short Chinese commands and controls the bundled Walk model on a flat floor.
+the voice input. The page accepts short Chinese commands and controls the bundled Walk and Sit models on a flat floor.
 It has no access to a microphone, a physical camera or the motors.
 
 ### Stand and inspect the walk cycle

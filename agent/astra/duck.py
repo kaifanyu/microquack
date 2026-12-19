@@ -12,6 +12,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "sim"))
 import play_policy as walk  # noqa: E402
+import play_posture as posture  # noqa: E402
 import scenes  # noqa: E402
 
 # Commands are expressed in the trunk frame, in m/s and rad/s.
@@ -28,6 +29,8 @@ ALIASES = {
     "向左移": "左移", "向右移": "右移", "向左横移": "左移", "向右横移": "右移",
     "左看": "向左看", "右看": "向右看", "回正": "看前方", "向前看": "看前方",
     "停下": "停止", "停": "停止", "停下来": "停止", "站住": "停止",
+    "坐": "坐下", "坐下来": "坐下", "坐好": "坐下",
+    "站起来": "站起", "起立": "站起", "起身": "站起", "站立": "站起",
 }
 NUMBERS = str.maketrans("一二两三四五", "122345")
 
@@ -47,7 +50,7 @@ def parse(text: str) -> list[tuple[str, int]]:
         name = ALIASES.get(word, word)
         if name in MOTION:
             plan.append((name, int(seconds or (1 if name.endswith("转") else 2))))
-        elif name in LOOK and seconds is None:
+        elif (name in LOOK or name in {"坐下", "站起"}) and seconds is None:
             plan.append((name, 0))
         elif name in {"停止", "复位"} and seconds is None and (len(parts) == 1 or
                 (name == "停止" and len(plan) == len(parts) - 1)):
@@ -78,24 +81,30 @@ def layout() -> mujoco.MjSpec:
     return spec
 
 
-class Duck:
-    """Only this class advances physics. Walk and the standing gaze pose never write together."""
+class Duck(posture.Duck):
+    """Advance one physical robot. Exactly one controller writes the 14 targets per tick."""
 
     def __init__(self):
-        self.model = layout().compile()
-        self.data = mujoco.MjData(self.model)
+        super().__init__(layout())
         self.policy = walk.Policy(walk.TRAINED / "Walk.onnx", self.model)
+        self.sit = walk.Policy(walk.TRAINED / "Sit.onnx", self.model)
         self.hz = int(self.policy.spec["control_hz"])
-        self.trunk = self.model.body("trunk").id
+        if self.sit.spec["control_hz"] != self.hz:
+            raise ValueError("Walk and Sit must use the same control frequency")
         self.head = self.model.actuator("head_yaw").id
-        self.home = self.model.key("home")
+        self.origin = self.model.key("home")
         self.reset()
 
+    def _handover(self, policy):
+        policy.action.fill(0)
+        policy.target[:] = self.data.ctrl[policy.acts]
+
     def reset(self):
-        mujoco.mj_resetDataKeyframe(self.model, self.data, self.home.id)
-        mujoco.mj_forward(self.model, self.data)
-        self.policy.action.fill(0)
-        self.policy.target[:] = self.policy.default
+        self.home()
+        self._handover(self.policy)
+        self._handover(self.sit)
+        self.pose = None
+        self.stable = 0
         self.plan = []
         self.remaining = 0
         self.target = np.zeros(3)
@@ -111,26 +120,53 @@ class Duck:
             self.reset()
             return
         if self.fallen:
-            raise ValueError("鸭子摔倒了，请复位")
+            raise ValueError(self.message)
         self.plan = plan
         self.message = ""
+        if self.status in {"坐下", "站起"}:
+            # Finish a weight transfer before starting another movement, even on stop.
+            if plan[0][0] == "停止":
+                self.plan.clear()
+            return
         self._next()
+
+    def _posture(self, command):
+        if self.pose is None:
+            self._handover(self.sit)
+        self.pose = command
+        self.status = "坐下" if command == posture.SIT else "站起"
+        self.remaining = 4 * self.hz
+        self.stable = 0
 
     def _next(self):
         self.target.fill(0)
+        if self.pose == posture.SIT:
+            while self.plan and self.plan[0][0] in {"坐下", "停止"}:
+                self.plan.pop(0)
+            if not self.plan:
+                self.status, self.remaining = "已坐下", 0
+                return
+            if self.plan[0][0] == "站起":
+                self.plan.pop(0)
+            self._posture(posture.STAND)
+            return
         if not self.plan:
             self.status, self.remaining = "站立", 0
             return
         name, seconds = self.plan[0]
-        if name in LOOK and self.settle:
+        if (name in LOOK or name == "坐下") and self.settle:
             self.status, self.remaining = "站稳", self.settle
             return
-        if name in MOTION and self.gaze is not None:
+        if (name in MOTION or name in {"坐下", "站起"}) and self.gaze is not None:
             self.status, self.remaining, self.gaze = "回正", self.hz, 0
             return
         self.plan.pop(0)
         self.status = name
-        if name in LOOK:
+        if name == "坐下":
+            self._posture(posture.SIT)
+        elif name == "站起":
+            self._next()
+        elif name in LOOK:
             self.gaze = np.deg2rad(LOOK[name])
             self.remaining = self.hz if self.plan else 0
         elif name == "停止":
@@ -143,35 +179,58 @@ class Duck:
             self.remaining = seconds * self.hz
             self.target[:] = MOTION[name]
 
+    def _cancel(self, status, message):
+        self.fallen, self.status = True, status
+        self.plan.clear()
+        self.remaining = 0
+        self.target.fill(0)
+        self.gaze = None
+        self.message = message
+
+    def _check_posture(self):
+        down = self.pose == posture.SIT
+        ready = self.seated() if down else self.standing() and self.both_feet()
+        self.stable = self.stable + 1 if ready and self.shake() < .2 else 0
+        self.remaining -= 1
+        if self.stable >= round(.3 * self.hz):
+            if down:
+                self._next()
+            else:
+                self.pose = None
+                self._handover(self.policy)
+                self.status, self.remaining = "站稳", self.hz // 2
+        elif not self.remaining:
+            self._cancel("姿态异常", "没有坐稳或站稳，请复位")
+
     def step(self):
         if self.fallen:
             return
         m, d, p = self.model, self.data, self.policy
         self.settle = self.hz if self.status in MOTION else max(0, self.settle - 1)
-        if self.gaze is None:
+        if self.pose is not None:
+            self.sit.act(d, self.pose)
+        elif self.gaze is None:
             p.act(d, self.target)
         else:
             # Move to a complete standing pose, including the requested head yaw, at a bounded rate.
-            target = self.home.ctrl.copy()
+            target = self.origin.ctrl.copy()
             target[self.head] = self.gaze
             d.ctrl[:] += np.clip(target - d.ctrl, -1.6 / self.hz, 1.6 / self.hz)
         mujoco.mj_step(m, d, nstep=p.substeps)
         _, tilt, height = walk.trunk_state(m, d, self.trunk)
-        if tilt > walk.FALL_TILT_DEG or height < self.home.qpos[2] - walk.FALL_DROP:
-            self.fallen, self.status = True, "摔倒"
-            self.plan.clear()
-            self.remaining = 0
-            self.target.fill(0)
-            self.gaze = None
-            self.message = "请复位后再走"
+        if tilt > walk.FALL_TILT_DEG or (self.pose is None and height < self.origin.qpos[2] - walk.FALL_DROP):
+            self._cancel("摔倒", "请复位后再走")
+            return
+        if self.pose is not None:
+            if self.remaining:
+                self._check_posture()
             return
         if self.remaining:
             self.remaining -= 1
             if not self.remaining:
                 if self.status == "回正":
                     self.gaze = None
-                    p.target[:] = p.default
-                    p.action.fill(0)
+                    self._handover(p)
                 elif self.status in MOTION and not self.status.endswith("转"):
                     if np.linalg.norm(d.xpos[self.trunk, :2] - self.start) < .02:
                         self.message = f"{self.status}位移不足 2 厘米"

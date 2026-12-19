@@ -37,8 +37,8 @@ FIRST_TRY_S = 9.0  # standing by then means the first attempt worked
 class Duck:
     """The self-colliding model on the flat floor, with randomization and the quantities the checks need."""
 
-    def __init__(self):
-        self.model, self.data = scenes.load_self_colliding()
+    def __init__(self, spec: mujoco.MjSpec | None = None):
+        self.model, self.data = scenes.load_self_colliding(spec)
         m = self.model
         self.trunk = m.body("trunk").id
         self.floor = m.geom("floor").id
