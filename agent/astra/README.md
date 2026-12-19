@@ -1,0 +1,139 @@
+# Microquack 的动作训练和 Skydive 接入
+
+先把“站稳后能起步”练好，再让鸭子模仿步态。已有的 Walk 可以在仿真里接受桌面指令。要让它边走边看人，最值得另开一个实验的是把腿和头的控制分开训练。
+
+## 试一次语音控制
+
+在仓库根目录运行，使用 Python 3.12 和支持桌面 OpenGL 的环境。
+
+```sh
+python -m pip install mujoco numpy onnxruntime zstandard pillow
+python agent/astra/serve.py
+```
+
+打开[本地控制台](http://127.0.0.1:18743/)。如果端口被占用，加 `--port 0`，打开终端打印的网址。服务和浏览器在同一台电脑上运行。
+
+给 Skydive 的第一句话可以这样说。
+
+> 在 Microquack 的动作指令框输入“前进两秒，再左转一秒，然后向左看”，点执行。等头部偏转到 25 度，切到头部相机，告诉我中间的路标是什么颜色。
+
+也可以直接输入框里的内容。页面认识前进、后退、左移、右移、左转、右转、向左看、看前方、向右看、停止和复位。平移默认两秒，转向默认一秒。移动可以指定一到五秒，一次最多四段。点击“停止”或按 Esc 取消后续动作。“复位”回到起点。右转两秒给的是角速度和时间，实际转角要看面板读数。
+
+[Skydive 的发布说明](https://openai.com/index/meet-skydive/)介绍的是通过电脑麦克风或文字操作桌面应用。12 月 14 日公布的版本先面向 macOS，Windows 在计划内。这里采用它公开的桌面操作方式。语音理解由 Skydive 完成，页面只解析短指令。面板没有连接真机、调用云端接口或读取照片。头部相机来自 MuJoCo，彩色路标只供观察方向。
+
+## 现有策略能做到什么
+
+[Claude 的 PPO](../claude/claude_policy.py) 在 [Isaac Lab 任务](../../policy/microquack_env/)里直接试动作。Walk 从随机权重学，Rough 和 Run 分别从 Walk 检查点继续。Sit 和 GetUp 先模仿搜索出的动作，再用 PPO 学受扰后的反应。现有导出规格都是 50 Hz、51 输入、14 输出，行走三个任务的动作缩放为 0.25，姿态两个任务为 0.5。Sit 的指令表示坐或站，GetUp 的指令包含起身进度和倒地方向。切换策略时要同时切换指令含义、动作缩放和时钟，清理上一段动作的状态。
+
+[控制台](serve.py) 固定读 [Walk.onnx](../../policy/trained/Walk.onnx) 和 [配套规格](../../policy/trained/Walk_spec.json)，使用原来的 [Policy.act](../../sim/play_policy.py)。Walk 同时输出两腿十个关节、颈俯仰和头部三个关节的目标。当前的独立转头动作只在站稳后执行，起步前先回正。
+
+### 一条会被常规回放漏掉的指令
+
+从根目录运行。第二条命令也能传单个新策略的 ONNX 路径或导出目录。加入观测历史或改变动作布局后，需要先适配播放器。
+
+```sh
+python sim/play_policy.py policy/trained/Walk.onnx --check
+python agent/astra/starts.py
+```
+
+常规回放里，Walk 从前行切到 −0.10 m/s 时能走出约 −0.09 m/s。单独测起步时，在 MuJoCo 平地重置到同一站姿，分别静置 2 到 4 秒，均匀取 24 个时长。每次发两秒指令，最后一秒的平均速度同向且达到目标的一半，全程没摔才算成功。下表括号里是这 24 次的速度中位数。这里只改变静置时间，不能据此推算真机成功率。
+
+| 指令 | Walk | Rough |
+|---|---:|---:|
+| 前进 0.20 m/s | 24/24（0.198） | 24/24（0.231） |
+| 后退 −0.10 m/s | 0/24（约 0） | 0/24（约 0） |
+| 左移 0.10 m/s | 24/24（0.095） | 0/24（约 0） |
+| 右移 −0.10 m/s | 24/24（−0.088） | 0/24（约 0） |
+| 左转 0.80 rad/s | 24/24（0.869） | 0/24（约 0） |
+| 右转 −0.80 rad/s | 24/24（−0.845） | 0/24（−0.002） |
+
+288 次都没有摔倒。[线速度奖励](../../policy/microquack_env/env.py)是 `exp(−误差² / 0.05)`。要求走 0.10 m/s 时，保持静止也能拿到这项满分的 81.9%。抬脚还要付出动作变化、打滑等代价。这解释了为什么值得先做奖励对照实验。Rough 转向失败还需单独检查角速度奖励和静止到运动的采样比例。
+
+## 哪些模型值得试
+
+按对这只鸭子的用途排序。项目和代码查看日期为 2026 年 12 月 19 日。论文里的 G1、A3、数据集、硬件和成功标准不同，训练用时只作各自实验的背景。
+
+| 优先级和方法 | 适合解决的问题 | 实现和迁移成本 |
+|---|---|---|
+| 先跑鸭子自己的参考步态 + PPO | [Open Duck Playground](https://github.com/apirrone/Open_Duck_Playground) 已有摇杆指令和模仿奖励。[Placo 生成器](https://github.com/apirrone/Open_Duck_reference_motion_generator)提供参数化步态思路。[AWD](https://github.com/rimim/AWD) 在 Open Duck 上把速度任务和 AMP 风格奖励结合，能学一类步态，无须每步跟固定帧。 | 成本最低。先复用现有 Isaac Lab 和导出器，只在训练期计算参考奖励。AWD 是 2025 年的 Isaac Gym 路线，采用 [NVIDIA License](https://github.com/rimim/AWD/blob/main/LICENSE.txt)。前两个项目未见明确的仓库许可，用作设计参考。 |
+| 长期主线选 [SuperMimic](https://arxiv.org/abs/2610.28480) | 想让走、跑、停、转头、坐下和恢复共享身体动力学时优先。动作编码器和速度编码器共享动作解码器。论文第 4.5 节的 672 组速度阶跃里，直接用速度奖励训练的编码器有 650 组稳态误差更低。 | [官方实现](https://github.com/HybridRobotics/supermimic)与 [mjlab_research](https://github.com/HybridRobotics/mjlab_research) 都为 Apache-2.0。12 月仍有更新。开箱任务是 G1 平地的广义坐标版和最大坐标版。论文单 H100 三小时是其基准结果，鸭子的训练时间要重测。 |
+| 先验证一张消费卡能否快速迭代，选 [BlinkMimic](https://arxiv.org/abs/2611.16422) | 对部署条件下反复失败的片段增加起点采样。可借来反复练刚站稳、换脚和刚起身的时刻。论文用一张 RTX 4090 训练 G1 跟踪 40 条 LAFAN1 片段，连续三次检查达到回报阈值且无失败约 3.4 分钟。 | [研究代码](https://github.com/fuyichen0725/blinkmimic)为 MIT，PyTorch 路线。要换骨架、接触体、动作库和评估器。先借采样办法，减少整套重写。 |
+| 专攻 Rough，用 [XSoma](https://github.com/nico-bohlinger/xsoma) 对照 [XMimic](https://github.com/nico-bohlinger/xmimic) | [同一篇论文](https://arxiv.org/abs/2611.20452)里，XMimic 做动作跟踪，XSoma 做崎岖地面速度控制。后者只学身体动力学，脚下高度直接查询地形，和 Rough 更接近。 | 两套代码均为 MIT，12 月可见 v3，使用 JAX 和 MuJoCo Warp。需另建训练环境。仓库的秒级基准依赖 H100 和特定评估任务。 |
+| 做精确动作跟踪的对照，用 [BeyondMimic](https://arxiv.org/abs/2508.08241) | 把坐下、站起或一段转身先练成一个可跟踪的动作。对照组能区分收益来自动作数据还是世界模型。 | [旧仓库](https://github.com/HybridRobotics/whole_body_tracking)为 MIT，已停止维护，跟踪实现迁到 [mjlab](https://github.com/mujocolab/mjlab)（Apache-2.0）。跟踪代码只覆盖论文的一部分。 |
+
+三项近期工作更适合后续的具体问题。
+
+- [DynaMimic](https://arxiv.org/abs/2611.32944) 预测接触力与力矩及残余广义力，再用动力学方程求下一状态。若普通模型在换脚、头撑地、翻身时误差集中，优先比较这条路线。先测舵机和脚底参数，否则物理部分也会带入误差。
+- [SuperSafe](https://arxiv.org/abs/2612.22962) 在可微世界模型上优化安全约束和跟踪质量。鸭子最值得先量化的是起身时的头部撞击、关节限位和站稳后抖动。论文的安全结果不能直接转移到这套舵机上。
+- [Super Visual Mimic](https://arxiv.org/abs/2612.23596) 把地形信息加入世界模型，让有仿真特权信息的跟踪策略和读深度图的视觉策略共用动作解码器。适合看台阶、选落脚点。论文展示的是跨仿真器迁移。头部 M12 镜头没有给出深度输入，见人打招呼另走人脸识别。
+
+## 具体怎么训练
+
+### 先在现有环境隔离两个变量
+
+1. **保留基线。** 从 `policy/` 按[现有命令](../../policy/README.md)训练，保留 `.pt`、归一化参数和导出规格。仓库只随附推理模型。只有 ONNX 时可以生成示范，不能把它交给 `--init` 当训练检查点。所有新实验留在独立运行目录。
+2. **只改起步。** 在新任务配置里单列连续静置 2–4 秒再给非零指令的回合，六个方向均衡。先比较现有 0.05 和小速度段 0.01 两种分母。后者在误差 0.10 m/s 时给静止的分值降至约 37%。保留零指令站立、脚滑和限位项。再单独比较按有符号的速度进度奖励起步效果。训练和评估都包含转向。
+3. **再加动作示范。** 用同样的速度采样和种子做第三组，只增加模仿奖励。先按支撑脚和步态相位匹配，奖励躯干朝向、相对脚位、关节角速度和触地时序，惩罚支撑脚滑动。Rough 的脚底朝向参考局部地形法线。先让训练环境读取示范，保持现有 51 维部署输入。若需要严格跟随指定时间点，再给独立的跟踪策略加入相位或未来参考帧。
+4. **比较而后合并。** 每组建议三个种子。先用 `starts.py` 看每轴的起步、反向、稳态误差，再跑连续变向、停止距离、脚滑、头部角速度和摔倒率。保留成功起步的同时，对比同速正侧面视频里的步宽、换脚和头部晃动。建议每个方向至少 23/24、零指令能站住，再进公园、随机摩擦和推扰试验。原有 Sit、GetUp 单独保留，直到新策略在同一批随机摔倒和站起交接中达到基线。
+
+### 准备这只鸭子的动作数据
+
+- [网站步态](../../frontend/models/walk_cycle.json)是 50 Hz、2.84 秒的一个周期，根部前进漂移已去掉。按 `tracks[].joint` 重排，先修正站姿和脚底，不能从原地循环推回真实世界位移。鸭子没有独立踝滚转，旧动作双髋外滚约 5° 的站姿会让脚底只压外沿。
+- 从原策略在仿真里录成功的起步、制动、走跑转换、坐站和趴倒或仰倒后的起身，补上 [sit_path 和 recovery_path](../../policy/microquack_env/motors.py)。把起不来的后退、横移和转头片段用落脚点规划与逆运动学生成或手调，再用动力学回放筛选。失败记录可训练动力学和恢复能力，别当作理想步态。
+- 每条参考保留时间戳、根位置与四元数、线角速度、14 个关节角与角速度、左右脚和头的位姿、接触标志及目标速度。坐标统一成米、弧度，X 前、Y 左、Z 上。以 [Walk 规格](../../policy/trained/Walk_spec.json)的关节名做映射。按完整片段划分训练和验证，专门留出未见的切换。参考片段和训练世界模型所需的状态转移分开存。
+
+### 移植 SuperMimic
+
+当前 PPO 每轮在物理引擎里收集新轨迹，通过回报更新演员和评论家。SuperMimic 还训练一个可微的下一状态预测器，让不同动作共用。更新策略时暂时固定预测器参数，沿预测出来的多步动作反向传播，评论家估算后续回报。部署时可以只带策略。共享动力学并不要求所有指令都塞进同一个三维向量。
+
+1. **先跑通上游的一个任务。** 在独立 GPU 工作区并排放官方两个仓库。下面的命令对应上游已注册的 G1 任务，需要一份已转到 G1 骨架的有效参考文件。它用来确认训练工具链能工作。
+
+   ```sh
+   git clone https://github.com/HybridRobotics/supermimic.git
+   git clone https://github.com/HybridRobotics/mjlab_research.git
+   cd supermimic
+   uv run src/supermimic/scripts/train.py SuperMimic-GenCoord-G1 --motion-file /path/to/g1-motion.npz
+   ```
+
+2. **单独注册鸭子任务。** 从 [任务注册](https://github.com/HybridRobotics/supermimic/blob/main/src/supermimic/tasks/__init__.py)和[环境配置](https://github.com/HybridRobotics/supermimic/blob/main/src/supermimic/tasks/env_cfgs.py)分出一套配置。先用广义坐标，读取本仓库的 MJCF，以 `trunk` 为根，两脚、头部设为跟踪体，移除人的手臂、手腕和骨盆假设。保留 2 ms 物理步、每 10 步一次控制、位置目标和约 4.72 rad/s 的变化上限。先回放静止和一个完整步态周期，逐关节对齐左右方向、零位和限幅。
+3. **采样并拟合世界模型。** 并行采集旧策略、当前策略及带扰动的回放。记录 `状态、实际下发的目标、下一状态、终止、物理参数`。把上次限速后的目标纳入状态，覆盖摩擦、质量、力矩、延迟和不同支撑脚。跨重置边界的帧不拼接。先验证单步、8 步和 32 步的脚位、根速度、落地时刻和摔倒判断，尤其检查换脚时的误差。
+4. **训练两个入口。** 动作编码器读未来参考序列，速度编码器读机体坐标系的 `vx, vy, yaw_rate` 和观测历史，共享动作解码器。原论文用 10 帧参考和 32 步想象展开，按本项目频率分别约 0.20 秒和 0.64 秒。先从短展开试起。每轮都把新策略放回物理仿真补样，跟踪损失好看而实际脚滑时缩短展开并补接触样本。
+5. **区分速度接口和速度奖励。** 上游 [task_spec.py](https://github.com/HybridRobotics/supermimic/blob/main/src/supermimic/tasks/task_spec.py) 从参考动作投影出速度，[world_model_env.py](https://github.com/HybridRobotics/supermimic/blob/main/src/supermimic/envs/world_model_env.py) 使用动作跟踪奖励。要做论文第 4.5 节的速度强化学习对照，需要单独采样目标速度，按实际速度算回报。按附录 B，速度回报只更新速度编码器，解码器由动作跟踪训练。尤其要加入示范库缺少的静止起步和低速转向。
+6. **导出和实测。** [官方导出器](https://github.com/HybridRobotics/supermimic/blob/main/src/supermimic/runners/exporter.py) 的速度策略会打包历史观测，按观测项排列。新接口单独命名和写规格，并配套新的回放器。若要继续使用现有播放器，把教师蒸馏成相同接口的小策略，再做速度强化学习微调。先比 PyTorch 和 ONNX 的逐帧输出，再到 MuJoCo 比实际动作。Pi Zero 2 W 上要量从传感器读取到舵机写出的完整 20 ms 周期，包括相机和音频同时工作时的延迟。
+
+## 从桌面接到鸭子
+
+### 指令与抬头看人
+
+电脑端把口语变成有时限的动作。Pi 端由单一控制循环负责 BNO055、舵机反馈、策略推理和写总线。只接受速度、持续时间、看向、停止等有范围的指令。超时或失联时本地切回零速度，保留独立停机手段。网页的“停止”只取消仿真动作。真机控制循环仍需实现，[现有 runtime](../../runtime/)只有 IMU 轴向标定工具。
+
+M12 镜头随头部转动，没有独立云台。当前 Walk 会主动把颈部和头拉回默认姿势。第一版先站稳再看人。要边走边看，参考 [Open Duck Mini 10D](https://github.com/RXLiao/OpenDuckMini-MicroDuck-Locomotion-Training) 的思路。该项目有 2026 年的训练和实机示例，输入 101 维、输出十维，仓库未标明许可。在本项目另训一个腿部策略，观测里保留四个头颈关节的位置、速度和目标，在训练中随机改变注视方向与头部负载。由独立的限速控制器跟踪人脸中心，起身时交还头颈控制权给 GetUp。不能直接截断现有模型的四个输出。
+
+桌面语音用电脑麦克风。要脱离桌面说话，需要另装麦克风或麦克风阵列并处理回声。可在电脑上用 [Realtime API 的音频与工具调用](https://developers.openai.com/api/docs/guides/realtime-conversations)连接同一组动作。它是独立的服务方案，需要单独配置 API 凭据与用量。局域网相机、音频和指令通道需要单独做设备配对，保持仿真面板只监听本机。
+
+### 几张照片决定一句问候
+
+1. 让参与者自愿提供正面、侧转和不同光照下的 3–5 张照片，另留一组现场照片做验证。在电脑本地登记名字和允许播放的问候语，每张只保留一张清晰人脸。模板和原片放在仓库外，可随时删除。
+2. 用 Pi 的 CSI 摄像头取画面，电脑端用 OpenCV [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) 检测脸并找关键点，按眼鼻位置对齐，用 [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) 提取归一化特征。两者来自维护中的 OpenCV Zoo，目录许可分别为 [MIT](https://github.com/opencv/opencv_zoo/blob/main/models/face_detection_yunet/LICENSE) 和 [Apache-2.0](https://github.com/opencv/opencv_zoo/blob/main/models/face_recognition_sface/LICENSE)。几张照片就能建立模板，无须重训识别网络。
+3. 用[余弦相似度](https://docs.opencv.org/4.x/d0/dd4/tutorial_dnn_face.html)比较模板。用这台相机拍到的本人和未登记者校准阈值与前两名差距。连续多帧一致才叫名字。多人同框、低分、模糊或候选接近时只说“你好”。同一个人停留时只问候一次。照片也可能触发识别，这个结果只用于问候。
+4. 先把几句问候录成音频放在 Pi 上，让电脑只传音频编号。这样测试时不用等语音合成。先试两位登记者、一位陌生人、两人同框、逆光和遮挡。记录叫错名字、漏认和重复问候次数。安装功放和扬声器见[装配说明](../../docs/BUILD.md#optional-head-audio)。
+
+## Astra 的工作方式
+
+中文项目使用 Hypo Workflow 3.3 的 `hw status --as "名字"`、协作板、需求文件和 `hw check --as "名字"`。训练和仿真共用一份规格。每次修改前先保存同条件的基线，修改后在面板和仿真中检查实际动作，最后更新[训练](../../docs/需求/训练.md)、[仿真](../../docs/需求/仿真.md)或[接线](../../docs/需求/接线.md)里受影响的条目。
+
+Multi-Hypo 的 Agents 页面从 [Astra 的项目判断](../../.hypo/thinking/astra.md)读取四个部分。两套工具都使用命令名 `hw`。本机保留中文版做检查，查看 Agents 页面时从相邻的 `multi-hypo` 源码运行，下面的 PowerShell 命令只在本次 Python 进程中选择工具版本。
+
+```powershell
+python -B -c "import sys, runpy; sys.path.insert(0, '../multi-hypo'); runpy.run_module('hw', run_name='__main__')" ui
+```
+
+从仓库根目录复查本次入口。
+
+```sh
+python -m unittest discover -s agent/astra
+python agent/astra/starts.py
+python sim/play_policy.py policy/trained/Walk.onnx --check
+python -m pip install "trimesh>=4.6" python-fcl
+python agent/astra/check_audio.py
+```
