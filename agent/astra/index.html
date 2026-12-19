@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Microquack · 仿真控制台</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#18363d;--teal:#0c716d;--line:#d9e0dc;--paper:#fcfcf8}
+body{margin:0;background:#f3f3ed;color:var(--ink);font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1260px,94%);margin:0 auto 3em}
+header,nav,.row,form{display:flex;align-items:center;gap:10px}
+header{padding:clamp(18px,4vh,48px) 0 22px}
+h1{font-size:24px;letter-spacing:-1px;font-weight:770;margin:0}
+header img{width:42px}
+header span{font-size:.94em;color:#53686c;padding-left:15px;border-left:1px solid #c1cdca;margin-left:6px}
+button,input{font:inherit;color:inherit;min-width:0;border-radius:12px}
+button{cursor:pointer;font-weight:600;transition:background .12s,transform .12s;border:1px solid var(--line);background:var(--paper);padding:11px 15px}
+button:hover{border-color:var(--teal);background:#ebf5f1}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid #51b2aa;outline-offset:2px}
+#reset{margin-left:auto;background:none;border:0;color:#36565e}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(345px,32%,410px);gap:22px}
+.viewer,aside{border-radius:22px;overflow:hidden}
+.viewer{background:#112332;color:white;display:flex;flex-direction:column}
+nav{padding:16px 18px;justify-content:space-between;background:#112332}
+#status{display:flex;align-items:center;gap:10px;font-weight:600;color:#f4f8f8}
+#status:before{content:"";background:#76dbbd;width:9px;height:9px;border-radius:50%}
+#status.off:before{background:#ff8b6c}
+.tabs{background:#263c48;border-radius:10px;display:flex;gap:3px;padding:3px}
+.tabs button{font-size:14px;color:#cee0e7;background:none;border:0;padding:6px 14px;border-radius:8px}
+.tabs button[aria-pressed=true]{background:#f4f7f4;color:var(--ink)}
+#scene{display:block;width:100%;aspect-ratio:8/5;object-fit:contain;background:#0e1c29;flex:1;min-height:0}
+dl{display:grid;grid-template-columns:repeat(4,1fr);margin:0;padding:18px 4% 20px;gap:12px}
+dt{color:#abc3cc;font-size:14px}
+dd{font:500 clamp(16px,1.65vw,23px) / 1.45 ui-monospace,Consolas,monospace;margin:3px 0 0;font-variant-numeric:tabular-nums}
+aside{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);padding:clamp(18px,2.1vw,32px);gap:clamp(18px,3vh,34px);justify-content:space-between}
+h2,label{display:block;font-size:17px;line-height:1.3;margin:0 0 13px;font-weight:670}
+form{gap:7px;align-items:stretch}
+input{flex:1;border:1px solid #bccbc9;background:white;padding:11px;font-size:15px}
+form button{background:var(--teal);color:white;border-color:var(--teal)}
+form button:hover{background:#095652}
+#message{display:block;color:#ab3910;font-size:14px;margin-top:8px}
+#message:empty{display:none}
+.pad,.eyes{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.pad button,.eyes button{background-color:#f2f5f1;padding:13px 0}
+.pad button:hover,.eyes button:hover{background-color:#e0efea}
+.pad i{display:block;font:24px/1.25 "Segoe UI Symbol",sans-serif;color:var(--teal);margin-bottom:5px}
+.pad button.on,.eyes button.on{background-color:#d6efe8;border-color:var(--teal)}
+#stop{display:flex;align-items:center;justify-content:center;gap:10px;background:#c34026;border-color:#b6351d;color:white;font-size:18px;padding:13px}
+#stop:before{content:"";width:13px;height:13px;border-radius:2px;background:currentColor}
+#stop:hover{background:#af3219}
+@media(min-width:901px) and (max-height:820px){
+ main{margin-bottom:10px}header{padding:10px 0 12px}
+ nav{padding:10px 18px}dl{padding:10px 4%}
+ aside{padding:20px;gap:14px}
+ #scene{max-height:calc(100vh - 220px)}
+ .pad button{padding:10px 0}
+}
+@media(max-width:900px){
+ .layout{grid-template-columns:1fr;gap:14px}
+ #scene{max-height:46vh}
+ aside{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+ .drive{grid-row:1/3;grid-column:1}
+ #stop{grid-column:1/-1}
+}
+@media(max-width:620px){
+ main{width:95%}header{gap:5px;padding:14px 0}h1{font-size:20px}header img{width:34px}header span{font-size:12px;padding-left:9px}
+ #reset{padding:8px}nav{padding:10px 13px}.tabs button{padding:6px 9px}
+ dl{padding:12px;gap:3px}dt{font-size:12px}dd{font-size:14px}
+ aside{display:flex;gap:17px;padding:16px}.pad i{display:inline;font-size:17px;margin:0 5px 0 0}
+ h2,label{font-size:16px;margin-bottom:8px}.pad button,.eyes button{padding:9px 0}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img alt="" src="/favicon.svg">
+  <h1>Microquack</h1><span>MuJoCo 仿真</span>
+  <button id="reset" data-cmd="复位">↺ 复位</button>
+</header>
+<div class="layout">
+  <section class="viewer" aria-label="仿真画面">
+    <nav>
+      <div id="status" class="off">正在连接</div>
+      <div class="tabs">
+        <button data-view="frame" aria-pressed="true">全身</button>
+        <button data-view="lens" aria-pressed="false">头部相机</button>
+      </div>
+    </nav>
+    <img id="scene" alt="鸭子仿真画面" width="960" height="600" style="height:auto">
+    <dl>
+      <div><dt>X 位置</dt><dd id="x">—</dd></div>
+      <div><dt>Y 位置</dt><dd id="y">—</dd></div>
+      <div><dt>身体朝向</dt><dd id="yaw">—</dd></div>
+      <div><dt>头部偏转</dt><dd id="head">—</dd></div>
+    </dl>
+  </section>
+  <aside>
+    <div>
+      <label for="cmd">动作指令</label>
+      <form>
+        <input id="cmd" placeholder="前进两秒，再左转一秒" autocomplete="off" maxlength="90" required>
+        <button>执行</button>
+      </form>
+      <output id="message" role="status"></output>
+    </div>
+    <div class="drive">
+      <h2>行走</h2>
+      <div class="pad">
+        <button data-cmd="左转"><i aria-hidden="true">↶</i>左转</button>
+        <button data-cmd="前进"><i aria-hidden="true">↑</i>前进</button>
+        <button data-cmd="右转"><i aria-hidden="true">↷</i>右转</button>
+        <button data-cmd="左移"><i aria-hidden="true">←</i>左移</button>
+        <button data-cmd="后退"><i aria-hidden="true">↓</i>后退</button>
+        <button data-cmd="右移"><i aria-hidden="true">→</i>右移</button>
+      </div>
+    </div>
+    <div>
+      <h2>转头</h2>
+      <div class="eyes">
+        <button data-cmd="向左看">向左看</button>
+        <button data-cmd="看前方">看前方</button>
+        <button data-cmd="向右看">向右看</button>
+      </div>
+    </div>
+    <button id="stop" data-cmd="停止">停止</button>
+  </aside>
+</div>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const controls = document.querySelectorAll('[data-cmd]');
+let view = 'frame', error = '';
+async function send(text) {
+  try {
+    const response = await fetch('/command', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({text})
+    });
+    error = (await response.json()).error || '';
+  } catch { error = '指令发送失败，请检查本地仿真服务'; }
+  el('message').textContent = error;
+}
+controls.forEach(button => button.onclick = () => send(button.dataset.cmd));
+document.querySelector('form').onsubmit = event => {
+  event.preventDefault();
+  send(el('cmd').value);
+};
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !event.isComposing) send('停止');
+});
+const tabs = document.querySelectorAll('[data-view]');
+tabs.forEach(button => button.onclick = () => {
+  view = button.dataset.view;
+  tabs.forEach(tab => tab.setAttribute('aria-pressed', tab === button));
+});
+async function refresh() {
+  const requested = view;
+  let delay = 12;
+  try {
+    if (document.hidden) { delay = 400; return; }
+    const response = await fetch('/' + requested);
+    const data = await response.json();
+    if (view !== requested) return;
+    if (!data.active) delay = 220;
+    el('scene').src = 'data:image/jpeg;base64,' + data.jpeg;
+    el('status').className = data.status === '摔倒' ? 'off' : '';
+    el('status').textContent = data.status + (data.remaining ? ' · ' + data.remaining.toFixed(1) + ' s' : '');
+    el('message').textContent = error || data.message;
+    controls.forEach(b => b.classList.toggle('on', b.dataset.cmd === data.status));
+    for (const k of ['x', 'y']) el(k).textContent = data[k].toFixed(3) + ' m';
+    for (const k of ['yaw', 'head']) el(k).textContent = data[k].toFixed(1) + '°';
+  } catch {
+    el('status').className = 'off';
+    el('status').textContent = '连接中断';
+    delay = 1000;
+  } finally { setTimeout(refresh, delay); }
+}
+refresh();
+</script>
+</body>
+</html>

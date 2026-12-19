@@ -15,6 +15,7 @@ Status: designed, not yet built or tested on hardware.
 | `docs/` | Build notes, wiring and Pi setup ([BUILD.md](docs/BUILD.md)) and the [wiring diagram](docs/wiring_diagram.svg). |
 | `sim/` | The MuJoCo simulation model, generated from the website model. |
 | [`agent/claude/`](agent/claude/) | PPO trainer, Isaac Lab setup, smoke test, training queue, MP4 recording and ONNX export. |
+| [`agent/astra/`](agent/astra/) | Local MuJoCo controls for a desktop assistant, a simulated head camera and a test for starting from rest. |
 | [`policy/`](policy/) | Shared Isaac Lab tasks, trained models and their specifications, plus the original training commands. |
 | `runtime/` | `find_imu_remap.py`: run it on the Pi to find the BNO055 axis remap. |
 | `tools/` | `make_bambu_plates.py`: rebuilds the print plates. `site.py`: previews and builds the website. |
@@ -38,6 +39,26 @@ To publish, push to `main`: `.github/workflows/pages.yml` runs `python tools/sit
 The home page (`index.html`) shows the duck walking in a sim preview, photos, the 3D assembly and the bill of materials (`frontend/data/bom.json`; printed and steel parts are counted from `stl/manifest.json`). The workbench is `workbench.html`. The Roadmap page (`roadmap.html`) tracks the pipeline from the room scan to the agent. It reads `frontend/data/roadmap.json`: to record progress, set a step's `status` to `done`, `doing` or `todo` and change `updated`. Stage and overall progress are counted from the steps.
 
 ## Simulation
+
+### Drive the duck from a browser
+
+Run these commands from the repository root in a Python 3.12 environment with desktop OpenGL.
+
+```sh
+python -m pip install mujoco numpy onnxruntime zstandard pillow
+python agent/astra/serve.py
+```
+
+Open [the local control panel](http://127.0.0.1:18743/). Select **前进** to walk for two seconds or enter
+`前进两秒，再左转一秒，然后向左看` in **动作指令** and select **执行**. Switch to **头部相机** to see through
+the simulated lens. **停止** or Escape cancels the remaining actions. **复位** returns to the start.
+Use `--port 0` for a free port and open the URL printed by the server. Ctrl+C stops the server.
+
+With Skydive running on the same computer, ask it to type the command and press **执行**. Skydive handles
+the voice input. The page accepts short Chinese commands and controls the bundled Walk model on a flat floor.
+It has no access to a microphone, a physical camera or the motors.
+
+### Stand and inspect the walk cycle
 
 Needs Python 3.10+ and MuJoCo. From the repo root:
 
