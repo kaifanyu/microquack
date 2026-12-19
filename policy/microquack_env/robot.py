@@ -8,6 +8,8 @@ armature, dry friction and a torque limit, all read from the XML by :mod:`motors
 
 from __future__ import annotations
 
+import math
+
 from isaaclab_physx.sim.schemas import PhysxArticulationCfg, PhysxRigidBodyCfg
 
 import isaaclab.sim as sim_utils
@@ -30,7 +32,8 @@ MICROQUACK_CFG = ArticulationCfg(
             linear_damping=0.0,
             angular_damping=0.0,
             max_linear_velocity=100.0,
-            max_angular_velocity=100.0,
+            # In deg/s, unlike everything else here. A cap of 100 stops a falling or rolling robot at 1.7 rad/s.
+            max_angular_velocity=math.degrees(100.0),
             max_depenetration_velocity=1.0,
         ),
         articulation_props=[
