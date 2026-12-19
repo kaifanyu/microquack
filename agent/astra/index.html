@@ -67,6 +67,16 @@ form button:hover{background:#095652}
 #stop:before{content:"";width:11px;height:11px;border-radius:2px;background:currentColor}
 #stop:hover{background:#af3219}
 .cmd{order:-1}
+.look h2{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+#walker{font-size:13px;color:var(--teal);font-weight:600}
+#axes{grid-column:1/-1;order:2}
+#axes summary{cursor:pointer;color:var(--teal);font-weight:600}
+.axes-grid{display:grid;gap:10px;margin-top:10px}
+.axes-grid label{display:grid;grid-template-columns:6em 1fr 3.3em;align-items:center;gap:8px;margin:0;font-size:14px}
+.axes-grid input{accent-color:var(--teal);width:100%;padding:0;margin:0;cursor:pointer}
+.axes-grid output{font-variant-numeric:tabular-nums;text-align:right}
+.look button:disabled,.axes-grid input:disabled{cursor:default;opacity:.5}
+@media(min-width:951px){.dual .axes-grid{grid-template-columns:1fr 1fr;column-gap:32px}}
 .layout:not(.dual) .pose{margin-top:0}
 @media(min-width:951px){
  .dual aside{display:grid;grid-template-columns:1fr 1.04fr 1.1fr;grid-template-areas:"drive fine cmd" "drive look pose";gap:14px clamp(20px,2.6vw,38px);padding:20px 25px;align-items:stretch}
@@ -204,7 +214,7 @@ form button:hover{background:#095652}
       </div>
     </div>
     <div class="look">
-      <h2 data-en="Head movement">转头</h2>
+      <h2><span data-en="Head movement">转头</span><span id="walker"></span></h2>
       <div class="pad">
         <button data-cmd="向左看" data-en="Look left">向左看</button>
         <button data-cmd="看前方" data-en="Look ahead">看前方</button>
@@ -216,6 +226,15 @@ form button:hover{background:#095652}
       <button data-cmd="站起" data-en="Stand up">站起</button>
       <button id="stop" data-cmd="停止" data-en="Stop">停止</button>
     </div>
+    <details id="axes" hidden>
+      <summary data-en="Head and neck targets">头颈目标角度</summary>
+      <div class="axes-grid">
+        <label><span data-en="Head yaw">左右转头</span><input type="range" min="-35" max="35" value="0" name="head_yaw"><output>0°</output></label>
+        <label><span data-en="Head pitch">头部俯仰</span><input type="range" min="-15" max="15" value="0" name="head_pitch"><output>0°</output></label>
+        <label><span data-en="Head roll">左右歪头</span><input type="range" min="-12" max="12" value="0" name="head_roll"><output>0°</output></label>
+        <label><span data-en="Neck pitch">颈部俯仰</span><input type="range" min="-10" max="10" value="0" name="neck_pitch"><output>0°</output></label>
+      </div>
+    </details>
   </aside>
 </div>
 </main>
@@ -229,13 +248,18 @@ const commands = new Map(Object.entries({
   'slight left':'微左转', 'slight right':'微右转', 'short step':'小步前进',
   'turn slightly left':'微左转', 'turn slightly right':'微右转', 'step forward':'小步前进',
   'look left':'向左看', 'look right':'向右看', 'look ahead':'看前方', 'look forward':'看前方',
+  'look up':'抬头', 'look down':'低头', 'center head':'看前方',
   'sit':'坐下', 'sit down':'坐下', 'stand':'站起', 'stand up':'站起',
   'stop':'停止', 'reset':'复位', 'new round':'换一局'
 }));
 function commandText(input) {
   if (!/[a-z]/i.test(input)) return input;
   const text = input.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!]$/, '').replace(/^please /, '').replace(/^first /, '');
-  const parts = text.split(/[,;]?\s*\b(?:and then|then|and)\b|[,;]/);
+  const together = text.split(/,?\s+while\s+/);
+  if (together.length > 2) return input;
+  const parts = together.length === 2
+    ? [together[0], together[1].replace(/^looking /, 'look ')]
+    : text.split(/[,;]?\s*\b(?:and then|then|and)\b|[,;]/);
   const numbers = {one:1, two:2, three:3, four:4, five:5};
   const plan = [];
   for (const part of parts) {
@@ -245,12 +269,13 @@ function commandText(input) {
     if (!action) return input;
     plan.push(action + (duration ? (numbers[duration[1]] || duration[1]) + '秒' : ''));
   }
-  return plan.join('，');
+  return plan.join(together.length === 2 ? '，同时' : '，');
 }
 </script>
 <script>
 const el = id => document.getElementById(id);
 const controls = document.querySelectorAll('[data-cmd]');
+const axes = document.querySelectorAll('#axes input');
 const headOnly = location.pathname === '/head';
 const tabs = document.querySelectorAll('[data-view]');
 let view = headOnly ? 'eyes' : 'dual';
@@ -265,6 +290,12 @@ const messages = {
   '前进': 'Walking forward', '后退': 'Backing up', '左转': 'Turning left', '右转': 'Turning right',
   '左移': 'Moving left', '右移': 'Moving right', '停止': 'Stopped',
   '向左看': 'Looking left', '向右看': 'Looking right', '看前方': 'Looking ahead',
+  '抬头': 'Looking up', '低头': 'Looking down',
+  '独立转头需要加载 Walk10D': 'Load Walk10D to control the head independently.',
+  '头部关节或角度超出范围': 'Invalid head joint or angle.',
+  '需要 Walk10D 和有效的头部指令': 'Walk10D needs a valid head command.',
+  '坐站期间由 Sit 控制头部，请等站稳': 'Sit controls the head. Wait until the duck is standing.',
+  '同时指令需要一个行走动作和一个头部动作': 'Combine one movement with one head command.',
   '坐下': 'Sitting down', '站起': 'Standing up', '已坐下': 'Seated',
   '摔倒': 'Fallen', '姿态异常': 'Unstable posture',
   '已坐下，未正对近处目标': 'Seated, but not facing a nearby marker',
@@ -338,10 +369,10 @@ languages.forEach(b => b.onclick = () => {
 setLanguage(preferredLanguage());
 window.addEventListener('hashchange', () => setLanguage(preferredLanguage()));
 
-async function send(text) {
+async function send(text, head) {
   try {
     const response = await fetch('/command', {
-      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({text})
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(head ? {head} : {text})
     });
     error = (await response.json()).error || '';
     if (!error && ['复位', '换一局'].includes(text.trim())) el('cmd').value = '';
@@ -349,6 +380,10 @@ async function send(text) {
   el('message').textContent = translate(error);
 }
 controls.forEach(button => button.onclick = () => send(button.dataset.cmd));
+axes.forEach(input => {
+  input.oninput = () => { input.nextElementSibling.value = input.value + '°'; };
+  input.onchange = () => send('', {[input.name]: Number(input.value)});
+});
 document.querySelector('form').onsubmit = event => {
   event.preventDefault();
   send(commandText(el('cmd').value));
@@ -366,6 +401,25 @@ function showStatus() {
   el('message').textContent = translate(error || data.message || (failed ? '请复位后再走' : ''));
   const action = data.status === '已坐下' ? '坐下' : data.status;
   controls.forEach(b => b.classList.toggle('on', b.dataset.cmd === action));
+  const goal = data.head_goal;
+  el('walker').textContent = goal ? 'Walk 10D' : (data.jpeg ? 'Walk 14D' : '');
+  el('axes').hidden = !goal;
+  const locked = failed || ['坐下','站起','已坐下','回正'].includes(data.status);
+  document.querySelectorAll('.look button').forEach(b => {
+    b.disabled = Boolean(goal && locked);
+    if (goal) {
+      const yaw = goal.head_yaw;
+      b.classList.toggle('on', b.dataset.cmd === '看前方' ? Object.values(goal).every(v => !v)
+        : yaw === (b.dataset.cmd === '向左看' ? 25 : -25));
+    }
+  });
+  if (goal) axes.forEach(input => {
+    input.disabled = locked;
+    if (!input.matches(':active')) {
+      input.value = Math.round(goal[input.name]);
+      input.nextElementSibling.value = goal[input.name] + '°';
+    }
+  });
 }
 function display(data) {
   const jpeg = 'data:image/jpeg;base64,';

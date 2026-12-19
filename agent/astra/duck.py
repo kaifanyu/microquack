@@ -23,6 +23,11 @@ MOTION = {
     "左转": (0, 0, 0.80), "右转": (0, 0, -0.80),
 }
 LOOK = {"向左看": 25, "看前方": 0, "向右看": -25}
+HEAD_PRESETS = {
+    "向左看": {"head_yaw": 25}, "向右看": {"head_yaw": -25},
+    "抬头": {"head_pitch": -12}, "低头": {"head_pitch": 12},
+    "看前方": {"neck_pitch": 0, "head_pitch": 0, "head_yaw": 0, "head_roll": 0},
+}
 NUDGES = {"微左转": ("左转", .3), "小步前进": ("前进", .5), "微右转": ("右转", .3)}
 COLORS = {
     "红色": (.96, .045, .07), "紫色": (.52, .09, .94), "黄色": (1, .83, .01),
@@ -62,7 +67,7 @@ def parse(text: str) -> list[tuple[str, float]]:
             plan.append(NUDGES[name])
         elif name in MOTION:
             plan.append((name, int(seconds.translate(NUMBERS)) if seconds else (1 if name.endswith("转") else 2)))
-        elif (name in LOOK or name in {"坐下", "站起"}) and seconds is None:
+        elif (name in HEAD_PRESETS or name in {"坐下", "站起"}) and seconds is None:
             plan.append((name, 0))
         elif name in {"停止", "复位", "换一局"} and seconds is None and (len(parts) == 1 or
                 (name == "停止" and len(plan) == len(parts) - 1)):
@@ -103,9 +108,11 @@ def seated_at(position, forward, colors):
 class Duck(posture.Duck):
     """Advance one physical robot. Exactly one controller writes the 14 targets per tick."""
 
-    def __init__(self):
+    def __init__(self, walk10d: Path | None = None):
         super().__init__(layout())
-        self.policy = walk.Policy(walk.TRAINED / "Walk.onnx", self.model)
+        self.policy = walk.Policy(walk10d or walk.TRAINED / "Walk.onnx", self.model)
+        if (walk10d is not None) != self.policy.independent_head:
+            raise ValueError("--walk10d requires a Walk10D ONNX and its matching *_spec.json")
         self.sit = walk.Policy(walk.TRAINED / "Sit.onnx", self.model)
         self.hz = int(self.policy.spec["control_hz"])
         if self.sit.spec["control_hz"] != self.hz:
@@ -118,6 +125,8 @@ class Duck(posture.Duck):
     def _handover(self, policy):
         policy.action.fill(0)
         policy.target[:] = self.data.ctrl[policy.acts]
+        if policy.independent_head:
+            policy.head_offset.fill(0)
 
     def reset(self):
         self.home()
@@ -134,8 +143,31 @@ class Duck(posture.Duck):
         self.fallen = False
         self.message = ""
 
+    def set_head(self, offsets: dict):
+        """A separate channel. It never touches the current walking command, timer or queue."""
+        if self.fallen:
+            raise ValueError(self.message)
+        if not self.policy.independent_head:
+            raise ValueError("独立转头需要加载 Walk10D")
+        if self.pose is not None or self.status == "回正" or (
+                self.status == "站稳" and self.plan and self.plan[0][0] == "坐下"):
+            raise ValueError("坐站期间由 Sit 控制头部，请等站稳")
+        self.policy.set_head(offsets)
+
     def submit(self, text: str):
-        plan = parse(text)
+        # “再” schedules a later action. “同时” starts a motion and a head command together.
+        body, simultaneous, gaze = text.partition("同时")
+        plan = parse(body.rstrip("，, ") if simultaneous else body)
+        if simultaneous:
+            head = parse(gaze)
+            if len(plan) != 1 or plan[0][0] not in MOTION or len(head) != 1 or head[0][0] not in HEAD_PRESETS:
+                raise ValueError("同时指令需要一个行走动作和一个头部动作")
+            self.set_head(HEAD_PRESETS[head[0][0]])
+        if not self.policy.independent_head and any(n in HEAD_PRESETS and n not in LOOK for n, _ in plan):
+            raise ValueError("独立转头需要加载 Walk10D")
+        if self.policy.independent_head and len(plan) == 1 and plan[0][0] in HEAD_PRESETS:
+            self.set_head(HEAD_PRESETS[plan[0][0]])
+            return
         if plan[0][0] == "换一局":
             # Move every color so repeating a memorized sequence cannot solve the same trial.
             previous = self.colors.copy()
@@ -184,9 +216,16 @@ class Duck(posture.Duck):
             self.status, self.remaining = "站立", 0
             return
         name, seconds = self.plan[0]
-        if (name in LOOK or name == "坐下") and self.settle:
+        if (name == "坐下" or (name in LOOK and not self.policy.independent_head)) and self.settle:
             self.status, self.remaining = "站稳", self.settle
             return
+        p = self.policy
+        if name == "坐下" and p.independent_head:
+            idx = p.head_indices
+            if p.head_offset.any() or np.max(np.abs(p.target[idx] - p.default[idx])) > 1e-5:
+                p.head_offset.fill(0)
+                self.status, self.remaining = "回正", self.hz
+                return
         if (name in MOTION or name in {"坐下", "站起"}) and self.gaze is not None:
             self.status, self.remaining, self.gaze = "回正", self.hz, 0
             return
@@ -196,12 +235,19 @@ class Duck(posture.Duck):
             self._posture(posture.SIT)
         elif name == "站起":
             self._next()
+        elif name in HEAD_PRESETS and p.independent_head:
+            p.set_head(HEAD_PRESETS[name])
+            self.status = "站立"
+            self.remaining = self.hz if self.plan else 0
         elif name in LOOK:
             self.gaze = np.deg2rad(LOOK[name])
             self.remaining = self.hz if self.plan else 0
         elif name == "停止":
             self.remaining = 0
             self.plan.clear()
+            if p.independent_head:
+                idx = p.head_indices
+                p.head_offset[:] = p.target[idx] - p.default[idx]
             if self.gaze is not None:
                 self.gaze = float(self.data.ctrl[self.head])
         else:
@@ -258,7 +304,7 @@ class Duck(posture.Duck):
         if self.remaining:
             self.remaining -= 1
             if not self.remaining:
-                if self.status == "回正":
+                if self.status == "回正" and not p.independent_head:
                     self.gaze = None
                     self._handover(p)
                 elif self.status in MOTION and not self.status.endswith("转"):
@@ -275,7 +321,11 @@ class Duck(posture.Duck):
             forward = R[:2, 0] / np.linalg.norm(R[:2, 0])
             color = seated_at(np.array([x, y]), forward, self.colors)
             result = f"已坐在{color}目标前" if color else "已坐下，未正对近处目标"
-        return dict(status=self.status, message=self.message, result=result, remaining=round(self.remaining / self.hz, 1),
+        state = dict(status=self.status, message=self.message, result=result, remaining=round(self.remaining / self.hz, 1),
                     x=round(float(x), 3), y=round(float(y), 3),
                     yaw=round(float(np.degrees(np.arctan2(R[1, 0], R[0, 0]))), 1),
                     head=round(float(np.degrees(d.joint("head_yaw").qpos[0])), 1))
+        if self.policy.independent_head:
+            state["head_goal"] = dict(zip(self.policy.spec["head_joint_names"],
+                                          np.rad2deg(self.policy.head_offset).round(1).tolist()))
+        return state

@@ -75,7 +75,8 @@ def render_camera(renderer, data, lens):
 
 def snapshot(path, state, images):
     if path == "/eyes":
-        state = {k: state[k] for k in ("active", "status", "remaining", "result")}
+        # Requested offsets are user controls. Never expose measured pose or steering hints.
+        state = {k: state[k] for k in ("active", "status", "remaining", "result", "head_goal") if k in state}
     frame = dict(state, jpeg=images[path in {"/eyes", "/lens"}])
     if path == "/dual":
         frame["lens"] = images[True]
@@ -131,10 +132,14 @@ class Panel(BaseHTTPRequestHandler):
             if not 0 < size <= 512:
                 raise ValueError("指令过长或为空")
             message = json.loads(self.rfile.read(size))
-            if not isinstance(message, dict) or not isinstance(message.get("text"), str):
+            if not isinstance(message, dict) or not (message.keys() == {"head"} or
+                    (message.keys() == {"text"} and isinstance(message["text"], str))):
                 raise ValueError("请填写动作")
             with self.server.ready:
-                self.server.duck.submit(message["text"])
+                if "head" in message:
+                    self.server.duck.set_head(message["head"])
+                else:
+                    self.server.duck.submit(message["text"])
                 self.server.active = self.server.duck.hz
                 self.server.version += 1
                 self.server.ready.notify_all()
@@ -160,8 +165,8 @@ def advance(server):
         time.sleep(max(0, deadline - time.monotonic()))
 
 
-def run(port):
-    duck = Duck()
+def run(port, walk10d=None):
+    duck = Duck(walk10d)
     display = display_model(duck.model)
     data = mujoco.MjData(display)
     with ThreadingHTTPServer(("127.0.0.1", port), Panel) as server, \
@@ -175,7 +180,7 @@ def run(port):
         server.active = duck.hz
         threading.Thread(target=server.serve_forever, daemon=True).start()
         threading.Thread(target=advance, args=(server,), daemon=True).start()
-        print(f"Microquack   http://127.0.0.1:{server.server_port}/", flush=True)
+        print(f"{duck.policy.spec['task']}   http://127.0.0.1:{server.server_port}/", flush=True)
         try:
             while True:
                 with server.ready:
@@ -208,7 +213,13 @@ def run(port):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=18743)
+    parser.add_argument("--walk10d", type=Path, metavar="MODEL.onnx",
+                        help="Use a trained ten-leg actor with its matching *_spec.json. Default: bundled Walk 14D.")
+    args = parser.parse_args()
+    if args.walk10d and (not args.walk10d.is_file() or args.walk10d.suffix != ".onnx" or
+                         not args.walk10d.with_name(args.walk10d.stem + "_spec.json").is_file()):
+        parser.error("--walk10d needs a .onnx file and a matching *_spec.json next to it")
     try:
-        run(parser.parse_args().port)
+        run(args.port, args.walk10d)
     except KeyboardInterrupt:
         pass

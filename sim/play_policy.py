@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -68,6 +69,11 @@ class Policy:
         self.session = ort.InferenceSession(str(onnx), providers=["CPUExecutionProvider"])
         self.input = self.session.get_inputs()[0].name
         names = self.spec["joint_names"]
+        self.independent_head = self.spec.get("task") == "Microquack-Walk10D-v0"
+        if self.independent_head:
+            self._configure_head()
+        elif self.spec.get("action_dim", len(names)) != len(names):
+            raise ValueError("This task needs one output per motor. Check the ONNX and spec pair.")
         joints = [model.joint(n) for n in names]
         self.qadr = np.array([model.jnt_qposadr[j.id] for j in joints])
         self.vadr = np.array([model.jnt_dofadr[j.id] for j in joints])
@@ -80,8 +86,40 @@ class Policy:
         self.gyro = model.sensor("gyro").adr[0]
         self.substeps = round(1.0 / self.spec["control_hz"] / model.opt.timestep)
         self.max_step = self.spec["target_rate_limit_rad_s"] / self.spec["control_hz"]
-        self.action = np.zeros(len(names))
+        self.action = np.zeros(len(self.legs) if self.independent_head else len(names))
         self.target = self.default.copy()
+
+    def _configure_head(self):
+        # motors.py reads the same MJCF as the trainer without importing Gymnasium or Isaac Lab.
+        motor_dir = str(HERE.parent / "policy" / "microquack_env")
+        if motor_dir not in sys.path:
+            sys.path.insert(0, motor_dir)
+        import motors
+
+        expected = motors.walk10d_spec()
+        for field, value in expected.items():
+            if self.spec.get(field) != value:
+                raise ValueError(f"Walk10D spec mismatch: {field}")
+        if (self.spec["control_hz"] != 50 or self.session.get_inputs()[0].shape[-1] != expected["obs_dim"]
+                or self.session.get_outputs()[0].shape[-1] != expected["action_dim"]):
+            raise ValueError("Walk10D needs a 51-input, 10-output ONNX at 50 Hz")
+        names = self.spec["joint_names"]
+        self.legs = np.array([names.index(n) for n in self.spec["action_joint_names"]])
+        self.head_indices = np.array([names.index(n) for n in self.spec["head_joint_names"]])
+        self.head_offset = np.zeros(len(self.head_indices))
+        self.head_step = self.spec["head_rate_limit_rad_s"] / self.spec["control_hz"]
+
+    def set_head(self, degrees: dict):
+        """Patch only the specified axes. Reject an invalid command before changing any axis."""
+        if not self.independent_head or not isinstance(degrees, dict) or not degrees:
+            raise ValueError("需要 Walk10D 和有效的头部指令")
+        names = self.spec["head_joint_names"]
+        limits = self.spec["head_offset_limits_deg"]
+        for key, value in degrees.items():
+            if key not in names or type(value) not in (float, int) or not abs(value) <= limits[names.index(key)]:
+                raise ValueError("头部关节或角度超出范围")
+        for key, value in degrees.items():
+            self.head_offset[names.index(key)] = np.deg2rad(value)
 
     def observe(self, data: mujoco.MjData, command) -> np.ndarray:
         s = self.spec["obs_scales"]
@@ -89,14 +127,26 @@ class Policy:
         gravity = data.site_xmat[self.imu].reshape(3, 3).T @ np.array([0.0, 0.0, -1.0])
         q = data.qpos[self.qadr] - self.default
         dq = data.qvel[self.vadr]
-        return np.concatenate([gyro * s["gyro"], gravity, command, q, dq * s["joint_vel"], self.action])
+        terms = [gyro * s["gyro"], gravity, command, q, dq * s["joint_vel"], self.action]
+        if self.independent_head:
+            terms.append(self.head_offset)
+        return np.concatenate(terms)
 
     def act(self, data: mujoco.MjData, command) -> None:
         obs = self.observe(data, np.asarray(command, dtype=float)).astype(np.float32)[None]
         out = self.session.run(None, {self.input: obs})[0][0]
         clip = self.spec["action_clip"]
         self.action = np.clip(out, -clip, clip)
-        target = np.clip(self.default + self.spec["action_scale"] * self.action, self.lo, self.hi)
+        offsets = self.spec["action_scale"] * self.action
+        if self.independent_head:
+            idx = self.head_indices
+            target = self.default.copy()
+            target[self.legs] += offsets
+            error = self.default[idx] + self.head_offset - self.target[idx]
+            target[idx] = self.target[idx] + np.clip(error, -self.head_step, self.head_step)
+        else:
+            target = self.default + offsets
+        target = np.clip(target, self.lo, self.hi)
         self.target = np.clip(target, self.target - self.max_step, self.target + self.max_step)
         data.ctrl[self.acts] = self.target
 

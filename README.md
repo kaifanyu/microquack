@@ -66,8 +66,13 @@ Open the [head-only test](http://127.0.0.1:18743/head#en) and hide other simulat
 without coordinates or an outside view. Both pages control the same duck. **New round** restarts with shuffled colors.
 **Reset** keeps the layout. [Example prompts](agent/astra/README.md) explain how to run both trials.
 
-Skydive handles voice input on the same computer. The page runs the Walk and Sit models.
+Skydive handles voice input on the same computer. The page defaults to the bundled Walk and Sit models.
 It has no access to a microphone, a physical camera or the motors.
+
+For independent head control, [train and export Walk10D](policy/README.md#walk10d-with-independent-head-control)
+and pass the resulting file to `python agent/astra/serve.py --walk10d PATH_TO_MODEL.onnx`.
+No Walk10D weights are bundled. In **Walk 10D**, try `Forward 5s while looking left` and click
+**Look right** while walking. The original timer keeps counting down.
 
 ### Stand and inspect the walk cycle
 

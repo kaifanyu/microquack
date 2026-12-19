@@ -53,6 +53,11 @@ class Commands(unittest.TestCase):
                 self.assertEqual(parse(translated), parse(chinese))
 
     @unittest.skipUnless(shutil.which("node"), "The browser script test requires Node.js")
+    def test_parallel_english(self):
+        self.assertEqual(translate_inputs(["Forward 5s while looking left", "Look up", "Look down"]),
+                         ["前进5秒，同时向左看", "抬头", "低头"])
+
+    @unittest.skipUnless(shutil.which("node"), "The browser script test requires Node.js")
     def test_invalid_english_rejects_the_whole_plan(self):
         examples = ["do not walk forward", "forward and fly", "walk forward for 6 seconds",
                     "turn left 0s", "sit down for 2s", "turn left, reset", "new round and sit",

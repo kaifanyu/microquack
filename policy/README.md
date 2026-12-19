@@ -142,6 +142,20 @@ RUN="runs/Microquack-Walk10D-v0_<date>"
 To resume, pass `--task Microquack-Walk10D-v0 --resume "$RUN/model_1500.pt" --iterations 500`.
 Keep the new files in their own run directory. The normal Walk checkpoint cannot initialize this actor.
 
+After export, compare head still versus turning, then open the [web controls](../agent/astra/README.md#walk10d).
+Run these commands from the **repository root** using the MuJoCo Python environment. Replace the date
+with the exact run directory. Keep the matching `model_1500_spec.json` next to the ONNX.
+
+```sh
+MODEL="policy/runs/Microquack-Walk10D-v0_<date>/model_1500.onnx"
+python agent/astra/starts.py "$MODEL"
+python agent/astra/starts.py "$MODEL" --sweep-head
+python agent/astra/serve.py --walk10d "$MODEL"
+```
+
+The second test commands yaw +25° at movement onset and −25° after one second. Compare successful
+starts, signed speed and falls in each direction before trying independent head controls on the web.
+
 ## 3. Train one task with the reference PPO
 
 ```sh
