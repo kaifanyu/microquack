@@ -276,13 +276,13 @@ large one-time penalty; without it the policy learns hasty jumps that often end 
 ## Before trusting a policy on the robot
 
 - **Run so far on one Windows PC (RTX 3080 Ti) only, not yet on a Linux server.** The smoke test
-  passes there and all three tasks train. On a new machine run the smoke test first; if something
+  passes there and all five tasks train. On a new machine run the smoke test first; if something
   breaks, `report.json` and the traceback show where.
 - Play it in MuJoCo first: `python sim/play_policy.py policy/runs/<run folder> --check` from the repo root uses only
   the ONNX file and `*_spec.json`, as the robot will. The Walk policy matches its Isaac Lab speeds there.
   Use Rough, not Walk, on uneven ground: Walk falls in the park scene.
 - Soles that resist twisting still matter. Without any twisting friction in MuJoCo (the model uses 0.02, an
-  estimate), Walk does 0.17 for a 0.2 m/s command, Rough 0.09 with a drift to one side, and Run 0.26 for 0.6.
+  estimate), Walk does 0.18 for a 0.2 m/s command, Rough 0.19 and Run 0.44 for 0.6.
   Measure the printed soles.
 - For Sit and GetUp: `python sim/play_posture.py --check` drops and shoves the duck hundreds of times with random friction,
   masses, servo strength and sensor noise, and compares each policy with replaying its motion without feedback.
@@ -290,7 +290,9 @@ large one-time penalty; without it the policy learns hasty jumps that often end 
   72 % with 1.9. Its head also hits the floor with about 40 N, and over 120 N in the worst 5 %.
 - The sitting and recovery motions depend on estimated masses and on placeholder ranges for the ankles and neck. Once those
   are measured, run the check again before using either policy on the robot.
-- Rough mostly stands still when told to walk backward at 0.1 m/s.
+- Walk and Rough often ignore a small command given while the duck is standing still. After 2-4 s of standing, Rough starts
+  only for forward commands; Walk also misses backward, most left turns and half of the steps to the right. Rough does not
+  step sideways or backward at all. Standing still already earns most of the speed reward for such commands.
 - Reward weights are starting points, not tuned values.
 - Masses, servo gains and several joint ranges are estimates (see the comments in
   `sim/microquack.xml`). Measure them, regenerate the sim, and the env follows.
