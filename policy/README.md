@@ -10,13 +10,14 @@ the same servo parameters.
 | `setup_server.sh` | One-time setup on a server or PC: checks the machine, installs uv, Isaac Lab 3.0 and Isaac Sim 6.2. |
 | `run.sh` | Runs any Python script inside Isaac Lab's environment, headless. Use it for everything. |
 | `smoke_test.py` | Checks the robot in Isaac Lab (motors, contacts, standing, random actions) and can record an MP4. |
-| `train_queue.sh` | Trains every policy from scratch in one unattended run: smoke test, walk, rough ground, run, exports, videos. |
+| `train_queue.sh` | Trains every policy from scratch in one unattended run: smoke test, walk, rough ground, run, sit, get up, exports, videos. |
 | `claude_policy.py` | Reference PPO trainer, player and ONNX exporter: how I would train this robot. |
-| `microquack_env/` | The Isaac Lab tasks `Microquack-Walk-v0`, `Microquack-Rough-v0` and `Microquack-Run-v0`. Your trainer imports this. |
-| `microquack_env/motors.py` | Motor order, standing pose, joint ranges and STS3215 values, read from the MJCF. No Isaac Lab needed. |
+| `microquack_env/` | The Isaac Lab tasks `Microquack-Walk-v0`, `-Rough-v0`, `-Run-v0`, `-Sit-v0` and `-GetUp-v0`. Your trainer imports this. |
+| `microquack_env/motors.py` | Motor order, standing pose, joint ranges and STS3215 values, read from the MJCF; the sitting and recovery motions. No Isaac Lab needed. |
 | `microquack_env/robot.py` | The Isaac Lab articulation: MJCF spawn and the servo model. |
 | `microquack_env/env_cfg.py` | Task settings: observations, commands, reward weights, randomization, terminations. |
-| `microquack_env/env.py` | The environment itself (Isaac Lab direct workflow). |
+| `microquack_env/env.py` | The walking environment (Isaac Lab direct workflow). |
+| `microquack_env/posture_env.py` | Sitting and getting up, built on `env.py`. |
 | `microquack_env/launch.py` | Shared CLI flags and headless MP4 recording. |
 
 Generated on the server and ignored by git: `assets/usd/` (the converted robot), `runs/` (checkpoints,
@@ -73,14 +74,14 @@ scp server:microquack/policy/runs/smoke/videos/*.mp4 .
 ## 2. Train everything in one go
 
 ```sh
-./train_queue.sh                     # smoke test, walk, rough ground, run: exports and videos for each
+./train_queue.sh                     # smoke test, walk, rough ground, run, sit, get up: exports and videos for each
 NUM_ENVS=2048 ./train_queue.sh       # GPUs with less than 12 GB
-WALK_ITERS=300 ROUGH_ITERS=0 RUN_ITERS=0 ./train_queue.sh    # a quick walk only; 0 skips a job
+WALK_ITERS=0 ROUGH_ITERS=0 RUN_ITERS=0 ./train_queue.sh      # sitting and getting up only; 0 skips a job
 ```
 
 The walker trains from random weights. The rough-ground and run jobs then each start a new run from the
 finished walker's weights (`--init`), so they learn their ground or speed instead of learning to stand
-again. Each job writes its usual `runs/<task>_<date>/` folder, and the whole queue logs to
+again. Sit and GetUp train from random weights and need no walker. Each job writes its usual `runs/<task>_<date>/` folder, and the whole queue logs to
 `runs/queue_<date>.log`. Start it inside `tmux` (server) or leave the Git Bash window open (Windows).
 
 How long it takes, measured on a Windows PC with an RTX 3080 Ti (12 GB), 4096 robots per job:
@@ -91,8 +92,13 @@ How long it takes, measured on a Windows PC with an RTX 3080 Ti (12 GB), 4096 ro
 | Walk | 1500 | 120,000-140,000 steps/s | 19 min |
 | Rough | 1500 | 100,000 steps/s (terrain contacts cost more) | 25 min |
 | Run | 1000 | 125,000 steps/s | 14 min |
+| Sit | 150 imitation + 1500 | 105,000 steps/s | 26 min |
+| GetUp | 300 imitation + 1500 | 92,000 steps/s | 32 min |
 | export + video | | | under 1 min per job |
-| whole queue | | | 61 min |
+| whole queue | | | about 2 h |
+
+The Sit and GetUp times are worked out from 60 iterations of each with nothing else running. Other work on the CPU can
+slow them to a third.
 
 Each job used about 5-6 GB of GPU memory. Time scales with the `fps` column the trainer prints every
 iteration, so on another GPU, read it from the first iterations: a server GPU twice as fast halves
@@ -185,7 +191,7 @@ The policy runs at 50 Hz. Everything is in motor order:
 |---|---|---|
 | 0–2 | gyro × 0.25 | BNO055 angular velocity [rad/s] in the IMU frame: x forward, y left, z up |
 | 3–5 | gravity direction | the accelerometer reading at rest, normalized and negated: (0, 0, −1) upright |
-| 6–8 | command | vx, vy [m/s], yaw rate [rad/s] |
+| 6–8 | command | walking tasks: vx, vy [m/s], yaw rate [rad/s]; Sit and GetUp: see below |
 | 9–22 | joint position − standing pose | servo positions [rad] |
 | 23–36 | joint velocity × 0.05 | servo speeds [rad/s] |
 | 37–50 | last action | the previous network output, clipped |
@@ -193,7 +199,25 @@ The policy runs at 50 Hz. Everything is in motor order:
 The critic also gets the trunk's linear velocity (3), its height (1) and two foot-contact flags
 (57 values in all). Training adds noise to the policy observation only.
 
-**Action (14 values):** `target = standing pose + 0.25 × clip(action, −4, 4)`, clipped to the
+The three command values mean something else in the posture tasks:
+
+| Task | Command |
+|---|---|
+| Sit | (1, 0, 0) sit down and stay seated, (0, 0, 0) stand up and stay standing |
+| GetUp | (progress, side, 0) from a clock the robot keeps itself |
+
+The GetUp clock starts at 0 when the policy takes over. `progress` is the time divided by the duration for that
+side (front 6.31 s, back 7.15 s) and stays at 1 afterwards. `side` is 0 until 0.7 s; then it becomes −1 if the duck lies on
+its front (gravity x > 0) or +1 if it lies on its back, which also picks the duration. If the duck is still tilted
+more than 30° half a second after the end, the clock starts again from 0. The numbers are under `clock` in
+`*_spec.json`, and `RecoveryClock` in `sim/play_posture.py` is a working version.
+
+Switch from GetUp to Sit or Walk once the duck has been within 20° of upright, with every joint within 0.3 rad of the standing
+pose, for half a second. Switching as soon as it is upright makes it fall again: it may still be in a wide stance.
+Switch back to GetUp, with the clock at 0, when the tilt passes 50°. `Show` in the same file does this.
+
+**Action (14 values):** `target = standing pose + scale × clip(action, −4, 4)`, with a scale of 0.25 for Walk, Rough
+and Run and 0.5 for Sit and GetUp (sitting turns the hips by about 1.9 rad). The target is clipped to the
 joint limits, and moved at most 4.7 rad/s (the STS3215's no-load speed at 7.4 V) from the previous
 target. The robot runtime must apply exactly this; `*_spec.json` holds the numbers.
 
@@ -226,6 +250,29 @@ PhysX lets any part of a foot within the contact offset of the ground grip, so a
 behave like a whole sole. The ground's offset is therefore 0.1 mm, and each foot gets its own offset between
 0.1 mm (pivots freely) and 3 mm (full grip). Keep this when changing the terrain.
 
+### Sit and GetUp
+
+| | Sit | GetUp |
+|---|---|---|
+| what it does | sits down, stays seated and stands up again, on command | gets up from any fall and stays standing |
+| an episode starts | standing (60 %) or seated (40 %) | in one of 8192 fallen poses (40 %), part-way through a recovery (50 %) or standing (10 %) |
+| pushes | up to 0.3 m/s every 1.5–4 s | up to 0.6 m/s and 2 rad/s every 4–8 s |
+| an episode ends | after 20 s, or on a fall | after 12 s |
+
+Both follow a motion found by search in MuJoCo and stored in `motors.py`: `sit_path` (2 s each way, trunk from 166 to
+61 mm, resting on the hips and trunk) and `recovery_path` (one for the front, one for the back; both reach the seat and then
+stand up along `sit_path`). Training first copies the motion (`imitate` in `claude_policy.py`), then learns only the critic for 30
+iterations, then runs PPO, which adds the reactions the fixed motion lacks. A task takes part in this by having
+`expert_actions()`. For its first 600 iterations, imitation included, Sit uses lighter pushes and smoothness penalties (`gentle_*` in its
+config); with the full ones from the start it never learns the motion.
+
+The fallen poses are made at startup, by dropping the robots at random angles and letting them come to rest. Their
+body parts collide with each other, unlike in the walking tasks, because the legs fold against the trunk. Leaning on the head
+is stable but a dead end, so in GetUp height and uprightness earn nothing while the head touches the floor. Standing counts
+only with every joint within 0.3 rad of the standing pose, so that another policy can take over, and falling after having stood costs a
+large one-time penalty; without it the policy learns hasty jumps that often end in another fall. Weights are in
+`SitRewardCfg` and `GetUpRewardCfg`.
+
 ## Before trusting a policy on the robot
 
 - **Run so far on one Windows PC (RTX 3080 Ti) only, not yet on a Linux server.** The smoke test
@@ -237,6 +284,12 @@ behave like a whole sole. The ground's offset is therefore 0.1 mm, and each foot
 - Soles that resist twisting still matter. Without any twisting friction in MuJoCo (the model uses 0.02, an
   estimate), Walk does 0.17 for a 0.2 m/s command, Rough 0.09 with a drift to one side, and Run 0.26 for 0.6.
   Measure the printed soles.
+- For Sit and GetUp: `python sim/play_posture.py --check` drops and shoves the duck hundreds of times with random friction,
+  masses, servo strength and sensor noise, and compares each policy with replaying its motion without feedback.
+- GetUp needs strong servos: in MuJoCo it got up in 100 % of falls with the 3.23 N m the model assumes, 95 % with 2.5 and
+  72 % with 1.9. Its head also hits the floor with about 40 N, and over 120 N in the worst 5 %.
+- The sitting and recovery motions depend on estimated masses and on placeholder ranges for the ankles and neck. Once those
+  are measured, run the check again before using either policy on the robot.
 - Rough mostly stands still when told to walk backward at 0.1 m/s.
 - Reward weights are starting points, not tuned values.
 - Masses, servo gains and several joint ranges are estimates (see the comments in

@@ -20,13 +20,19 @@ TASKS = {
     "Microquack-Walk-v0": f"{__name__}.env_cfg:MicroquackWalkEnvCfg",
     "Microquack-Run-v0": f"{__name__}.env_cfg:MicroquackRunEnvCfg",
     "Microquack-Rough-v0": f"{__name__}.env_cfg:MicroquackRoughEnvCfg",
+    "Microquack-Sit-v0": f"{__name__}.env_cfg:MicroquackSitEnvCfg",
+    "Microquack-GetUp-v0": f"{__name__}.env_cfg:MicroquackGetUpEnvCfg",
 }
+_ENVS = {
+    "Microquack-Sit-v0": f"{__name__}.posture_env:MicroquackSitEnv",
+    "Microquack-GetUp-v0": f"{__name__}.posture_env:MicroquackGetUpEnv",
+}  # every other task is the velocity-tracking environment
 
 for _task, _cfg in TASKS.items():
     if _task not in gym.registry:
         gym.register(
             id=_task,
-            entry_point=f"{__name__}.env:MicroquackEnv",
+            entry_point=_ENVS.get(_task, f"{__name__}.env:MicroquackEnv"),
             disable_env_checker=True,
             kwargs={"env_cfg_entry_point": _cfg},
         )

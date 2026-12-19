@@ -66,6 +66,20 @@ class PPOConfig:
     entropy_coef: float = 0.005
     max_grad_norm: float = 1.0
     save_every: int = 100
+    imitation_iterations: int = 0  # first copy env.expert_actions(), if the task has one, then run PPO
+    critic_iterations: int = 0  # PPO iterations after that in which only the critic learns
+
+
+# Both posture tasks start by copying a known motion and then improve on it. From random weights they settle in
+# poses that lead nowhere, such as leaning on the head. The low noise keeps PPO from forgetting the motion at once.
+TASK_PPO = {
+    "Microquack-Sit-v0": {
+        "init_std": 0.2, "entropy_coef": 0.001, "imitation_iterations": 150, "critic_iterations": 30
+    },
+    "Microquack-GetUp-v0": {
+        "init_std": 0.2, "entropy_coef": 0.001, "imitation_iterations": 300, "critic_iterations": 30
+    },
+}  # fmt: skip
 
 
 # ==================================================================================================
@@ -240,6 +254,38 @@ class PPO:
         b["returns"] = b["advantages"] + b["values"]
         return {k: sum(v) / len(v) for k, v in env_logs.items()}
 
+    def imitate(self, iterations: int) -> None:
+        """Copy the task's expert (DAgger): the policy drives more and more robots, the expert labels every step."""
+        m, cfg, env = self.model, self.cfg, self.env.unwrapped
+        opt = torch.optim.Adam(m.actor.parameters(), lr=1e-3)
+        noise = cfg.init_std
+        for it in range(iterations):
+            by_expert = torch.rand(self.num_envs, 1, device=self.device) >= it / (0.7 * iterations)
+            seen, labels, ended, resets = [], [], 0, 0
+            with torch.no_grad():
+                for _ in range(cfg.steps_per_env):
+                    obs = self.obs["policy"]
+                    m.actor_norm.update(obs)
+                    m.critic_norm.update(self.obs["critic"])
+                    expert = env.expert_actions()
+                    seen.append(obs)
+                    labels.append(expert)
+                    act = torch.where(by_expert, expert, m.act_inference(obs))
+                    self.obs, _, terminated, truncated, _ = self.env.step(act + noise * torch.randn_like(act))
+                    ended += int(terminated.sum())
+                    resets += int((terminated | truncated).sum())
+            x, y = m.actor_norm(torch.cat(seen)), torch.cat(labels)
+            total = 0.0
+            for idx in torch.randperm(len(x), device=self.device).chunk(8):
+                loss = (m.actor(x[idx]) - y[idx]).square().mean()
+                opt.zero_grad()
+                loss.backward()
+                opt.step()
+                total += loss.item() / 8
+            if it % 10 == 0 or it == iterations - 1:
+                print(f"imitate {it:4d} | error {total ** 0.5:.3f} | policy drives {1 - by_expert.float().mean():4.0%}"
+                      f" | falls {ended} of {resets} ended episodes", flush=True)  # fmt: skip
+
     def update(self) -> dict[str, float]:
         cfg, m = self.cfg, self.model
         flat = {k: v.flatten(0, 1) for k, v in self.buf.items()}
@@ -279,6 +325,8 @@ class PPO:
                 value_loss = torch.max((v - ret).square(), (v_clipped - ret).square()).mean()
 
                 loss = policy_loss + cfg.value_coef * value_loss - cfg.entropy_coef * entropy
+                if self.iteration < cfg.critic_iterations:
+                    loss = value_loss
                 self.opt.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(m.parameters(), cfg.max_grad_norm)
@@ -369,12 +417,25 @@ def _mean(values) -> float:
 # ==================================================================================================
 
 
+COMMAND_MEANING = {
+    "Microquack-Sit-v0": "(1, 0, 0) sit, (0, 0, 0) stand; nothing in between",
+    "Microquack-GetUp-v0": "(progress 0..1 on the recovery clock, side: 0 undecided, -1 front, +1 back, 0); see clock",
+}
+
+
+def command_meaning(task: str) -> str:
+    """What the three command values in the observation are, for the robot runtime."""
+    return COMMAND_MEANING.get(task, "desired vx [m/s], vy [m/s], yaw rate [rad/s]")
+
+
 def policy_spec(env_cfg, task: str) -> dict:
     """Everything the robot needs to build the observation and turn the output into servo targets."""
     from microquack_env import motors
     from microquack_env.env_cfg import POLICY_OBS_TERMS
 
+    clock = {"clock": motors.recovery_clock()} if task == "Microquack-GetUp-v0" else {}
     return {
+        **clock,
         "task": task,
         "control_hz": 1.0 / (env_cfg.sim.dt * env_cfg.decimation),
         "joint_names": motors.JOINT_NAMES,
@@ -387,7 +448,7 @@ def policy_spec(env_cfg, task: str) -> dict:
         "how_to_build_obs": {
             "gyro": "BNO055 gyro [rad/s] in the imu site frame (x forward, y left, z up), times obs_scales.gyro",
             "gravity": "unit vector of gravity in that frame: -accel/|accel| at rest, (0, 0, -1) upright",
-            "command": "desired vx [m/s], vy [m/s], yaw rate [rad/s]",
+            "command": command_meaning(task),
             "joint_pos": "servo position minus default_joint_pos [rad], joint_names order",
             "joint_vel": "servo velocity [rad/s] times obs_scales.joint_vel",
             "last_action": "previous network output after clipping to +-action_clip",
@@ -425,7 +486,7 @@ def train(args, launcher) -> None:
         import gymnasium as gym
 
         env = gym.make(args.task, cfg=env_cfg)
-        ppo = PPO(env, PPOConfig(), env.unwrapped.device, log_dir=run_dir)
+        ppo = PPO(env, PPOConfig(**TASK_PPO.get(args.task, {})), env.unwrapped.device, log_dir=run_dir)
         ppo.spec = policy_spec(env_cfg, args.task)
         with open(os.path.join(run_dir, "policy_spec.json"), "w") as f:
             json.dump(ppo.spec, f, indent=2)
@@ -433,7 +494,11 @@ def train(args, launcher) -> None:
             ppo.load(resume)
         elif args.init:
             ppo.load(os.path.abspath(args.init), with_optimizer=False)  # weights + normalizer, iteration 0
+        if resume:  # tasks that get harder with time go on where they were
+            env.unwrapped.common_step_counter = (ppo.cfg.imitation_iterations + ppo.iteration) * ppo.cfg.steps_per_env
         print(f"[train] {args.task}, {ppo.num_envs} envs, run dir {run_dir}")
+        if ppo.cfg.imitation_iterations and not resume and not args.init:
+            ppo.imitate(ppo.cfg.imitation_iterations)
         try:
             ppo.learn(args.iterations)
         except KeyboardInterrupt:
@@ -520,7 +585,10 @@ def export(checkpoint: str, out_dir: str | None = None) -> str:
         print(f"[export] legacy ONNX exporter failed ({legacy_error}); trying dynamo=True")
         torch.onnx.export(policy, (example,), onnx_path, dynamo=True, **kwargs)
     torch.jit.trace(policy, example).save(os.path.join(out_dir, f"{stem}_jit.pt"))
-    spec = dict(ckpt.get("spec", {}), onnx=os.path.basename(onnx_path), obs_dim=dims["obs"], action_dim=dims["act"])
+    spec = dict(ckpt.get("spec", {}))
+    if "how_to_build_obs" in spec:
+        spec["how_to_build_obs"] = dict(spec["how_to_build_obs"], command=command_meaning(spec["task"]))
+    spec = dict(spec, onnx=os.path.basename(onnx_path), obs_dim=dims["obs"], action_dim=dims["act"])
     with open(os.path.join(out_dir, f"{stem}_spec.json"), "w") as f:
         json.dump(spec, f, indent=2)
 

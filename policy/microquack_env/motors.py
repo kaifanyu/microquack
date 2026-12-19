@@ -119,6 +119,101 @@ FOOT_BODIES = ["left_ankle", "right_ankle"]
 SOLE_NORMALS: list[tuple[float, float, float]] = [_M["soles"][n] for n in FOOT_BODIES]
 """Unit vector across each sole (up or down), in the frame of its ankle body."""
 
+# Standing to sitting: (progress, trunk height [m], (hip pitch, knee, ankle, neck pitch, head pitch) [rad]) for
+# the left leg; the right leg mirrors it. Found by search in MuJoCo with self-collision on. The knees fold until
+# the feet are flat beside the hip servos, then the feet slide back and the robot comes to rest on those servos
+# and the bottom of the trunk. The head leans back on the way: without that the robot tips forward on the last
+# 2 cm. It stays 5 mm clear of the trunk; leaning further would brace the head against the trunk.
+_SIT_KNOTS = (
+    (0.20, 0.141, (0.10, 0.55, 0.45, 0.565, 0.405)),
+    (0.45, 0.108, (0.80, 0.95, 0.15, 0.782, 0.462)),
+    (0.70, 0.081, (1.36, 1.17, -0.18, 0.89, 0.49)),
+    (0.85, 0.063, (1.36, 0.61, -0.74, 1.09, -0.01)),
+    (1.00, 0.061, (1.33, 0.36, -1.12, 0.67, 0.64)),
+)
+
+
+# Getting from the floor to the seated pose: (seconds, (hip pitch, knee, ankle, neck pitch, head pitch) [rad]),
+# starting in the home pose on the front or on the back. Found by search in MuJoCo with self-collision on; each
+# ended seated in 400 of 400 runs with random friction, masses, servo strength and starting angle.
+_RECOVERY_KNOTS = {
+    "front": (
+        (0.88, (-0.164, 0.508, 0.119, -0.098, -1.149)),
+        (0.55, (-0.397, 0.129, 0.581, 0.367, 0.455)),
+        (0.76, (-1.492, -0.400, 1.016, 0.793, 0.754)),
+        (0.34, (0.655, -0.454, 1.492, 1.492, -0.225)),
+        (0.58, _SIT_KNOTS[-1][2]),
+    ),
+    "back": (
+        (0.58, (-1.492, -0.776, 0.895, 0.058, 0.940)),
+        (0.91, (-0.431, -0.730, 0.116, 0.806, 0.612)),
+        (0.51, (1.492, -1.492, 0.921, 0.964, 0.038)),
+        (0.69, (1.492, -0.818, 0.896, 0.851, 0.150)),
+        (1.26, _SIT_KNOTS[-1][2]),
+    ),
+}
+
+
+def _symmetric_pose(hip: float, knee: float, ankle: float, neck: float, head: float) -> list[float]:
+    """Joint positions in motor order; the right leg mirrors the left."""
+    pose = dict(DEFAULT_JOINT_POS, neck_pitch=neck, head_pitch=head)
+    for side, sign in (("left", 1.0), ("right", -1.0)):
+        pose[f"{side}_hip_pitch"] = sign * hip
+        pose[f"{side}_knee"] = sign * knee
+        pose[f"{side}_ankle"] = sign * ankle
+    return [pose[n] for n in JOINT_NAMES]
+
+
+def recovery_path(side: str, home_s: float = 0.8, seat_s: float = 0.4, rise_s: float = 2.0):
+    """Scripted recovery from lying on the "front" or "back": times [s] and joint positions (motor order).
+
+    Home pose, up to the seat, then the sit path backwards to standing.
+    """
+    home = [DEFAULT_JOINT_POS[n] for n in JOINT_NAMES]
+    times, poses = [0.0, home_s], [home, home]
+    for seconds, knot in _RECOVERY_KNOTS[side]:
+        times.append(times[-1] + seconds)
+        poses.append(_symmetric_pose(*knot))
+    times.append(times[-1] + seat_s)
+    poses.append(poses[-1])
+    progress, _, path = sit_path()
+    start = times[-1]
+    for at, pose in list(zip(progress, path))[-2::-1]:
+        times.append(start + (1.0 - at) * rise_s)
+        poses.append(pose)
+    return times, poses
+
+
+def recovery_clock() -> dict:
+    """The timeline GetUp follows. The policy sees it in its command slot: (progress 0..1, side, 0).
+
+    It needs only time and the gravity direction, so the robot keeps it the same way.
+    """
+    return {
+        "choose_side_at_s": 0.7,  # side 0 before; then -1 lying on the front, +1 on the back
+        "duration_s": {side: recovery_path(side)[0][-1] for side in ("front", "back")},
+        "restart_after_s": 0.5,  # past the end and still tilted: start again from 0
+        "restart_tilt_deg": 30.0,
+    }
+
+
+def sit_path() -> tuple[list[float], list[float], list[list[float]]]:
+    """Standing-to-sitting path: progress (0 standing, 1 sitting), trunk height [m], joint positions (motor order)."""
+    progress, heights = [0.0], [HOME_TRUNK_HEIGHT]
+    poses = [[DEFAULT_JOINT_POS[n] for n in JOINT_NAMES]]
+    for at, height, knot in _SIT_KNOTS:
+        progress.append(at)
+        heights.append(height)
+        poses.append(_symmetric_pose(*knot))
+    return progress, heights, poses
+
+
+# Bodies that are neither parent and child nor apart in the home pose: their collision hulls overlap by design,
+# so self-collision must skip them. Every other pair of hulls is at least 9 mm apart when standing.
+OVERLAPPING_BODIES = (("trunk", "left_hip_roll"), ("trunk", "right_hip_roll"), ("head_pitch", "head_roll"))
+SEAT_BODIES = ["left_hip_yaw", "right_hip_yaw", "trunk"]
+"""What the robot sits on."""
+
 
 def name_regex(name: str) -> str:
     """Regex for a joint or body name after USD conversion.

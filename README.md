@@ -14,7 +14,7 @@ Status: designed, not yet built or tested on hardware.
 | `frontend/` | The interactive 3D assembly website and the project roadmap. |
 | `docs/` | Build notes, wiring and Pi setup ([BUILD.md](docs/BUILD.md)) and the [wiring diagram](docs/wiring_diagram.svg). |
 | `sim/` | The MuJoCo simulation model, generated from the website model. |
-| `policy/` | Isaac Lab training for a GPU server or Windows PC: walk, rough-ground and run tasks, a reference PPO trainer, a training queue, MP4 recording. |
+| `policy/` | Isaac Lab training for a GPU server or Windows PC: walking, rough-ground, running, sitting and fall-recovery tasks, a reference PPO trainer, a training queue, MP4 recording. |
 | `runtime/` | `find_imu_remap.py`: run it on the Pi to find the BNO055 axis remap. |
 | `tools/` | `make_bambu_plates.py`: rebuilds the print plates. `site.py`: previews and builds the website. |
 
@@ -75,6 +75,7 @@ Files the simulation uses:
 | `sim/run.py` | The launcher above. |
 | `sim/scenes.py` | Downloads the rooms, builds the park and puts the duck into any scene. |
 | `sim/play_policy.py` | Runs a policy trained in `policy/` from its ONNX file and `*_spec.json`. |
+| `sim/play_posture.py` | Runs the sitting and fall-recovery policies, with self-collision on. |
 | `frontend/models/walk_cycle.json` | The walk cycle `--walk` plays (14 joints, 50 Hz). |
 | `sim/glb_to_mjcf.py` | Regenerates the three model files from `frontend/models/microquack.glb`. |
 
@@ -87,16 +88,16 @@ python sim/glb_to_mjcf.py
 
 ## Training
 
-[policy/README.md](policy/README.md) sets up Isaac Lab 3.0 and trains walking, rough-ground and running policies on the same model as `sim/`. It runs the same way on a headless Linux GPU server (over SSH) and on a Windows PC with an NVIDIA GPU (in Git Bash):
+[policy/README.md](policy/README.md) sets up Isaac Lab 3.0 and trains walking, rough-ground, running, sitting and fall-recovery policies on the same model as `sim/`. It runs the same way on a headless Linux GPU server (over SSH) and on a Windows PC with an NVIDIA GPU (in Git Bash):
 
 ```sh
 cd policy
 bash setup_server.sh               # once: Isaac Lab 3.0 + Isaac Sim 6.2
 ./run.sh smoke_test.py --video     # checks the robot, writes an MP4
-./train_queue.sh                   # walk, rough ground and run from scratch, with ONNX exports and videos
+./train_queue.sh                   # all five policies from scratch, with ONNX exports and videos
 ```
 
-On an RTX 3080 Ti the whole queue takes about 66 minutes.
+On an RTX 3080 Ti the whole queue takes about 2 hours.
 
 To run a trained policy in MuJoCo, with only the inputs the robot itself will have:
 
@@ -105,6 +106,14 @@ pip install mujoco zstandard onnxruntime imageio imageio-ffmpeg
 python sim/play_policy.py                        # newest Walk policy in a window; arrow keys steer, space stops
 python sim/play_policy.py --check --video walk.mp4   # no window: a fixed list of commands, prints how it tracks
 python sim/play_policy.py policy/runs/<run folder> --scene park --check
+```
+
+To watch it fall, get up and sit down:
+
+```sh
+python sim/play_posture.py                       # a window: S sits or stands, P shoves, F drops the duck
+python sim/play_posture.py --check               # no window: 200 random falls and 200 rounds of sitting with shoves
+python sim/play_posture.py --video getup.mp4     # fall, get up, sit, stand, shove, get up again
 ```
 
 ## Build

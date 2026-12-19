@@ -431,6 +431,38 @@ def load(name: str = "flat") -> tuple[mujoco.MjModel, mujoco.MjData, dict]:
     return model, data, info
 
 
+def load_self_colliding() -> tuple[mujoco.MjModel, mujoco.MjData]:
+    """The flat floor with the robot's legs, trunk and head also colliding with each other.
+
+    The generated model leaves self-collision off, which is fine for walking. Sitting and getting up fold the
+    body, so they need it. The body pairs to skip are the ones the training environment skips.
+    """
+    sys.path.insert(0, str(HERE.parent / "policy" / "microquack_env"))  # motors.py alone needs no Isaac Lab
+    import motors
+
+    spec, _ = flat_spec()
+    model = spec.compile()
+    hulls = [g for g in range(model.ngeom) if model.geom_group[g] == 3 and model.geom_bodyid[g] > 0]
+    geoms = [g for g in spec.geoms]
+    for g in hulls:
+        if not geoms[g].name:
+            geoms[g].name = f"hull_{model.body(model.geom_bodyid[g]).name}"
+    skip = {frozenset(pair) for pair in motors.OVERLAPPING_BODIES}
+    for i, a in enumerate(hulls):
+        for b in hulls[i + 1 :]:
+            ba, bb = model.geom_bodyid[a], model.geom_bodyid[b]
+            related = ba == bb or model.body_parentid[ba] == bb or model.body_parentid[bb] == ba
+            if related or frozenset((model.body(ba).name, model.body(bb).name)) in skip:
+                continue
+            pair = spec.add_pair()
+            pair.geomname1, pair.geomname2 = geoms[a].name, geoms[b].name
+    model = spec.compile()
+    data = mujoco.MjData(model)
+    mujoco.mj_resetDataKeyframe(model, data, model.key("home").id)
+    mujoco.mj_forward(model, data)
+    return model, data
+
+
 # ----------------------------------------------------------------------------------------------
 # Checks
 # ----------------------------------------------------------------------------------------------

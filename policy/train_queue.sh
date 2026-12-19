@@ -4,11 +4,13 @@
 #   1. smoke_test.py: the robot loads, stands and moves in Isaac Lab (stops the queue if not)
 #   2. Microquack-Walk-v0 from random weights
 #   3. Microquack-Rough-v0 and Microquack-Run-v0, each a new run starting from the finished walker
-#   4. ONNX export and a play video of each final checkpoint
+#   4. Microquack-Sit-v0 and Microquack-GetUp-v0 from random weights
+#   5. ONNX export and a play video of each final checkpoint
 #
 #   ./train_queue.sh                         # the whole queue, 4096 robots per job
 #   NUM_ENVS=2048 ./train_queue.sh           # less GPU memory
-#   WALK_ITERS=300 ROUGH_ITERS=0 RUN_ITERS=0 ./train_queue.sh   # a short walk only; 0 skips a job
+#   WALK_ITERS=300 ROUGH_ITERS=0 RUN_ITERS=0 SIT_ITERS=0 GETUP_ITERS=0 ./train_queue.sh   # a short walk only; 0 skips a job
+#   WALK_ITERS=0 ROUGH_ITERS=0 RUN_ITERS=0 ./train_queue.sh     # sitting and getting up only
 #   VIDEO=0 ./train_queue.sh                 # no MP4s (GPUs without RT cores)
 #
 # Same on the GPU server (bash, after setup_server.sh) and on a Windows PC (Git Bash, after the
@@ -22,6 +24,8 @@ NUM_ENVS="${NUM_ENVS:-4096}"
 WALK_ITERS="${WALK_ITERS:-1500}"
 ROUGH_ITERS="${ROUGH_ITERS:-1500}"
 RUN_ITERS="${RUN_ITERS:-1000}"
+SIT_ITERS="${SIT_ITERS:-1500}"
+GETUP_ITERS="${GETUP_ITERS:-1500}"
 VIDEO="${VIDEO:-1}"
 mkdir -p runs
 LOG="runs/queue_$(date +%Y-%m-%d_%H-%M-%S).log"
@@ -50,7 +54,7 @@ train() {  # task iterations [init checkpoint]
     LAST="$final"
 }
 
-stamp "queue start: walk $WALK_ITERS, rough $ROUGH_ITERS, run $RUN_ITERS iterations; log $LOG"
+stamp "queue start: walk $WALK_ITERS, rough $ROUGH_ITERS, run $RUN_ITERS, sit $SIT_ITERS, getup $GETUP_ITERS iterations; log $LOG"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader || true
 stamp "smoke test"
 ./run.sh smoke_test.py $(video_flag)
@@ -58,7 +62,9 @@ stamp "smoke test"
 LAST=""
 train Microquack-Walk-v0 "$WALK_ITERS"
 WALK="$LAST"
-[ -n "$WALK" ] || { echo "no walking policy to start the other jobs from" >&2; exit 1; }
+[ -n "$WALK" ] || [ $((ROUGH_ITERS + RUN_ITERS)) -eq 0 ] || { echo "no walking policy to start the other jobs from" >&2; exit 1; }
 train Microquack-Rough-v0 "$ROUGH_ITERS" "$WALK"
 train Microquack-Run-v0 "$RUN_ITERS" "$WALK"
+train Microquack-Sit-v0 "$SIT_ITERS"
+train Microquack-GetUp-v0 "$GETUP_ITERS"
 stamp "queue finished"

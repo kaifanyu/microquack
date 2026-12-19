@@ -46,6 +46,10 @@ def main() -> None:
     env_cfg.events.push = None  # no pushes while checking that it stands
     env_cfg.reset_random_yaw = False
     env_cfg.obs_noise.enable = False
+    for share, value in (("start_standing_fraction", 1.0), ("start_on_path_fraction", 0.0),
+                         ("start_on_script_fraction", 0.0), ("start_seated_fraction", 0.0)):
+        if hasattr(env_cfg, share):  # Sit and GetUp: the standing check needs every robot to start on its feet
+            setattr(env_cfg, share, value)
     if args.video:
         args.video_length = int((args.stand_seconds + args.random_seconds) * 50)
     launch.prepare(env_cfg, args, run_dir, video_prefix="smoke")

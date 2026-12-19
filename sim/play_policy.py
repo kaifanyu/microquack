@@ -46,12 +46,12 @@ CHECK = [
 ]
 
 
-def find_policy(path: str | None) -> Path:
+def find_policy(path: str | None, task: str = "Walk") -> Path:
     if path is None:
-        runs = sorted(RUNS.glob("Microquack-Walk-v0_*"), key=lambda p: p.stat().st_mtime)
+        runs = sorted(RUNS.glob(f"Microquack-{task}-v0_*"), key=lambda p: p.stat().st_mtime)
         runs = [r for r in runs if list(r.glob("model_*.onnx"))]
         if not runs:
-            raise SystemExit(f"no trained Walk policy in {RUNS}; run policy/train_queue.sh first")
+            raise SystemExit(f"no trained {task} policy in {RUNS}; run policy/train_queue.sh first")
         path = str(runs[-1])
     p = Path(path)
     if p.is_dir():

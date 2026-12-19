@@ -15,6 +15,7 @@ from isaaclab_physx.sim.schemas import PhysxArticulationCfg, PhysxRigidBodyCfg
 import isaaclab.sim as sim_utils
 from isaaclab.actuators import ImplicitActuatorCfg
 from isaaclab.assets.articulation import ArticulationCfg
+from isaaclab.utils import replace
 
 from . import motors
 
@@ -63,3 +64,31 @@ MICROQUACK_CFG = ArticulationCfg(
     soft_joint_pos_limit_factor=0.95,
 )
 """Microquack, 14 STS3215 position servos. Use ``replace(MICROQUACK_CFG, prim_path=...)`` in a scene."""
+
+
+def spawn_self_colliding(prim_path, cfg, translation=None, orientation=None, **kwargs):
+    """Spawn the robot, then exempt the body pairs whose hulls overlap by design from self-collision."""
+    from pxr import Usd, UsdPhysics
+
+    from isaaclab.sim.spawners.from_files import spawn_from_mjcf
+
+    robot = spawn_from_mjcf(prim_path, cfg, translation, orientation, **kwargs)
+    bodies = {p.GetName(): p for p in Usd.PrimRange(robot) if p.HasAPI(UsdPhysics.RigidBodyAPI)}
+    for a, b in motors.OVERLAPPING_BODIES:
+        UsdPhysics.FilteredPairsAPI.Apply(bodies[a]).CreateFilteredPairsRel().AddTarget(bodies[b].GetPath())
+    return robot
+
+
+MICROQUACK_SELF_COLLIDING_CFG = replace(
+    MICROQUACK_CFG,
+    spawn=replace(
+        MICROQUACK_CFG.spawn,
+        func=spawn_self_colliding,
+        articulation_props=[
+            PhysxArticulationCfg(
+                enabled_self_collisions=True, solver_position_iteration_count=4, solver_velocity_iteration_count=0
+            ),
+        ],
+    ),
+)
+"""The same robot with legs, trunk and head colliding with each other, for tasks that fold the body."""

@@ -1,6 +1,6 @@
-"""Configs for the Microquack locomotion tasks (Isaac Lab 3.0, direct workflow).
+"""Configs for the Microquack tasks (Isaac Lab 3.0, direct workflow).
 
-Two tasks share one environment class and differ only in commands and a few reward weights:
+Three walking tasks share one environment class and differ in commands, ground and a few reward weights:
 
 * ``Microquack-Walk-v0``: omnidirectional walking, standing still included.
 * ``Microquack-Run-v0``: fast forward gaits. The speed range is a guess for a 17 cm robot on
@@ -8,6 +8,11 @@ Two tasks share one environment class and differ only in commands and a few rewa
 * ``Microquack-Rough-v0``: the walk task on outdoor-like ground (bumps, slopes, low steps and blocks,
   scaled to a 17 cm robot), for the park and real floors with rugs and thresholds. Same observation
   and action as walking: the duck feels the ground, it does not see it.
+
+Two posture tasks (posture_env.py) use the same observation layout, a larger action scale and self-collision:
+
+* ``Microquack-Sit-v0``: sit down on command, stay seated, stand up again.
+* ``Microquack-GetUp-v0``: stand up from any fallen position, then keep standing.
 
 Timing: physics at 200 Hz, policy at 50 Hz (decimation 4), the same rate as the walk-cycle capture
 and Open Duck's runtime loop.
@@ -31,7 +36,7 @@ from isaaclab.terrains import TerrainGeneratorCfg, TerrainImporterCfg
 from isaaclab.utils import configclass, replace
 
 from . import motors
-from .robot import MICROQUACK_CFG
+from .robot import MICROQUACK_CFG, MICROQUACK_SELF_COLLIDING_CFG
 
 # Observation layout, in order. The policy sees only what the robot can measure; the critic also
 # gets privileged simulator state (asymmetric actor-critic). Keep claude_policy.py's export in sync.
@@ -332,3 +337,131 @@ class MicroquackRoughEnvCfg(MicroquackWalkEnvCfg):
         feet_slide=-0.1,
         feet_flat=0.0,  # slopes tilt the soles too; even -1 made the duck stand still at 0.1 m/s sideways
     )
+
+
+@configclass
+class PostureSceneCfg(MicroquackSceneCfg):
+    robot = replace(MICROQUACK_SELF_COLLIDING_CFG, prim_path="{ENV_REGEX_NS}/Robot")
+
+
+@configclass
+class SitRewardCfg:
+    """Weights for Microquack-Sit-v0, per second. The reference is motors.sit_path()."""
+
+    track_height: float = 2.0
+    height_sigma: float = 6e-4  # m^2; 2.4 cm off the reference height gives 37 %
+    track_pose: float = 2.0
+    pose_sigma: float = 0.5  # rad^2, summed over all joints
+    flat_orientation: float = -5.0
+    lin_vel_xy: float = -2.0
+    ang_vel: float = -0.1
+    fast_descent: float = -20.0  # squared vertical speed beyond fast_descent_limit
+    fast_descent_limit: float = 0.12  # m/s; the reference moves at up to 0.07
+    hard_landing: float = -1.0  # seat force beyond hard_landing_limit, in units of that limit
+    hard_landing_limit: float = 12.0  # N on one body; the whole robot weighs 14.7 N
+    feet_slide: float = -0.25
+    feet_flat: float = -2.0
+    joint_torque: float = -2e-3
+    seated_torque: float = -0.02  # extra while seated, so the servos rest
+    joint_acc: float = -1e-6
+    holding_still: float = -0.08  # squared joint speed while sitting or standing, not on the way
+    action_rate: float = -0.2
+    joint_limits: float = -2.0
+    undesired_contacts: float = -1.0  # seat on the floor while told to stand; knees and shins at any time
+    termination: float = -200.0
+
+
+@configclass
+class SitEventCfg(EventCfg):
+    # Often enough that most sits and stands are disturbed somewhere on the way.
+    push = EventTerm(
+        func=mdp.push_by_setting_velocity,
+        mode="interval",
+        interval_range_s=(1.5, 4.0),
+        params={"velocity_range": {"x": (-0.3, 0.3), "y": (-0.3, 0.3)}},
+    )
+
+
+@configclass
+class MicroquackSitEnvCfg(MicroquackWalkEnvCfg):
+    state_space = CRITIC_OBS_DIM + 1  # the critic also sees where the reference is on the way down
+    scene: PostureSceneCfg = PostureSceneCfg(num_envs=4096, env_spacing=1.0, replicate_physics=True)
+    events: SitEventCfg = SitEventCfg()
+    commands: CommandCfg = CommandCfg(resample_time_s=(3.0, 7.0))  # seconds between sit/stand commands
+    rewards: SitRewardCfg = SitRewardCfg()
+
+    action_scale = 0.5
+    """Sitting turns the hips 1.9 rad from the standing pose; the walking scale of 0.25 reaches only 1."""
+    sit_time_s = 2.0
+    """How long the reference takes from standing to sitting, and back."""
+    start_seated_fraction = 0.4
+    gentle_steps = 600 * 24
+    """Policy steps per robot before the full pushes and smoothness penalties above apply. With those from the
+    start the robot never learns the motion; without them it taps its feet while standing and falls more easily."""
+    gentle_rewards: dict = {"joint_acc": -2.5e-7, "holding_still": 0.0, "action_rate": -0.02}
+    gentle_push_interval_s: tuple[float, float] = (5.0, 10.0)
+    gentle_push_speed = 0.2  # m/s along x and y
+    min_trunk_height = 0.0  # sitting is low on purpose; falls are caught by tilt and by head contact
+    fall_bodies = ("neck_pitch", "head_pitch", "head_yaw", "head_roll")
+
+
+@configclass
+class GetUpRewardCfg:
+    """Weights for Microquack-GetUp-v0, per second."""
+
+    upright: float = 1.0  # rises all the way from upside down to upright
+    upright_sharp: float = 1.0
+    height: float = 2.0  # trunk height above the seated height, counted only as far as the trunk is upright
+    standing: float = 2.0  # trunk up, at full height, on the feet alone, in the home pose
+    standing_pose: float = 3.0  # joints back in the home pose, counted only when nearly standing
+    pose_sigma: float = 1.0  # rad^2, summed over all joints
+    standing_motion: float = -1.0  # drift and turning once up
+    holding_still: float = -0.02  # squared joint speed once up; without it the joints shake more and more
+    feet_flat: float = -1.0
+    ang_vel: float = -0.03  # squared turn rate; without it the robot learns to flip itself upright
+    fell_again: float = -1000.0  # once, for one step, on a fall after having stood; a hasty jump costs more than it saves
+    head_support: float = -1.0  # neck or head resting on the floor
+    head_impact: float = -0.15  # N beyond head_impact_limit on the neck or head
+    head_impact_limit: float = 25.0
+    joint_torque: float = -2e-3
+    joint_vel: float = -2e-3
+    joint_acc: float = -2.5e-7
+    action_rate: float = -0.03
+    joint_limits: float = -2.0
+
+
+@configclass
+class GetUpEventCfg(EventCfg):
+    # Hard enough to knock some standing robots over, so falls also happen with the policy running.
+    push = EventTerm(
+        func=mdp.push_by_setting_velocity,
+        mode="interval",
+        interval_range_s=(4.0, 8.0),
+        params={
+            "velocity_range": {"x": (-0.6, 0.6), "y": (-0.6, 0.6), "roll": (-2.0, 2.0), "pitch": (-2.0, 2.0)}
+        },
+    )
+
+
+@configclass
+class MicroquackGetUpEnvCfg(MicroquackWalkEnvCfg):
+    episode_length_s = 12.0
+    scene: PostureSceneCfg = PostureSceneCfg(num_envs=4096, env_spacing=1.0, replicate_physics=True)
+    events: GetUpEventCfg = GetUpEventCfg()
+    rewards: GetUpRewardCfg = GetUpRewardCfg()
+
+    action_scale = 0.5
+    start_standing_fraction = 0.1
+    start_on_path_fraction = 0.1
+    """Share of episodes that start between standing and sitting (motors.sit_path)."""
+    start_on_script_fraction = 0.4
+    """Share that start at a random moment of a scripted recovery that worked (motors.recovery_path). Without such
+    starts the robot learns to prop itself up on its head and never finds out that a way to standing exists."""
+    fallen_states = 8192
+    """Size of the library of fallen poses, made at startup by dropping limp and stiff robots at random angles."""
+    fall_settle_s = 2.0
+    standing_height = 0.15  # m; with standing_tilt_cos and no body but the feet on the floor this is "standing"
+    standing_tilt_cos = 0.94  # 20 degrees
+    standing_joint_tolerance = 0.3
+    """Furthest any joint may be from the home pose to count as standing [rad]. Without this limit the robot learns to
+    jump up into a staggered stance, from which the next policy cannot take over."""

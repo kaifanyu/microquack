@@ -259,6 +259,10 @@ class MicroquackEnv(DirectRLEnv):
             "undesired_contacts": undesired * w.undesired_contacts,
             "termination": self.reset_terminated.float() * w.termination,
         }
+        return self._sum_rewards(terms)
+
+    def _sum_rewards(self, terms: dict[str, torch.Tensor]) -> torch.Tensor:
+        """Add up the weighted terms over one policy step and keep the per-episode totals for the log."""
         reward = torch.zeros(self.num_envs, device=self.device)
         for name, value in terms.items():
             value = value * self.step_dt
@@ -293,10 +297,23 @@ class MicroquackEnv(DirectRLEnv):
         index_fill_(self._actions, env_ids, 0.0)
         index_fill_(self._prev_actions, env_ids, 0.0)
         self._resample_commands(env_ids)
+        self._reset_pose(env_ids)
 
+        # logging: mean per-second reward of each term over the finished episodes
+        log = {}
+        for key, total in self._episode_sums.items():
+            log["Episode_Reward/" + key] = (torch.mean(total[env_ids]) / self.max_episode_length_s).item()
+            index_fill_(total, env_ids, 0.0)
+        if hasattr(self, "_fell_contact"):
+            log["Episode_Termination/body_contact"] = torch.count_nonzero(self._fell_contact[env_ids]).item()
+            log["Episode_Termination/too_low"] = torch.count_nonzero(self._fell_low[env_ids]).item()
+            log["Episode_Termination/tilted"] = torch.count_nonzero(self._fell_tilt[env_ids]).item()
+        log["Episode_Termination/time_out"] = torch.count_nonzero(self.reset_time_outs[env_ids]).item()
+        self.extras["log"] = log
+
+    def _reset_pose(self, env_ids: torch.Tensor):
+        """Put the robots back in the standing pose with a random heading."""
         data = self._robot.data
-        n = len(env_ids)
-
         # joints: default pose plus a little noise, inside the soft limits
         joint_pos = data.default_joint_pos.torch[env_ids].clone()
         joint_pos += self.cfg.reset_joint_noise * (2.0 * torch.rand_like(joint_pos) - 1.0)
@@ -310,23 +327,16 @@ class MicroquackEnv(DirectRLEnv):
         root_vel = data.default_root_vel.torch[env_ids].clone()
         root_pose[:, :3] += self._terrain.env_origins[env_ids]
         if self.cfg.reset_random_yaw:
-            yaw = (2.0 * torch.rand(n, device=self.device) - 1.0) * torch.pi
-            zero = torch.zeros_like(yaw)
-            root_pose[:, 3:7] = math_utils.quat_mul(math_utils.quat_from_euler_xyz(zero, zero, yaw), root_pose[:, 3:7])
+            root_pose[:, 3:7] = math_utils.quat_mul(self._random_yaw(len(env_ids)), root_pose[:, 3:7])
+        self._write_state(env_ids, root_pose, root_vel, joint_pos, joint_vel)
 
+    def _random_yaw(self, n: int) -> torch.Tensor:
+        yaw = (2.0 * torch.rand(n, device=self.device) - 1.0) * torch.pi
+        zero = torch.zeros_like(yaw)
+        return math_utils.quat_from_euler_xyz(zero, zero, yaw)
+
+    def _write_state(self, env_ids, root_pose, root_vel, joint_pos, joint_vel):
         self._robot.write_root_pose_to_sim_index(root_pose=root_pose, env_ids=env_ids)
         self._robot.write_root_velocity_to_sim_index(root_velocity=root_vel, env_ids=env_ids)
         self._robot.write_joint_position_to_sim_index(position=joint_pos, env_ids=env_ids)
         self._robot.write_joint_velocity_to_sim_index(velocity=joint_vel, env_ids=env_ids)
-
-        # logging: mean per-second reward of each term over the finished episodes
-        log = {}
-        for key, total in self._episode_sums.items():
-            log["Episode_Reward/" + key] = (torch.mean(total[env_ids]) / self.max_episode_length_s).item()
-            index_fill_(total, env_ids, 0.0)
-        if hasattr(self, "_fell_contact"):
-            log["Episode_Termination/body_contact"] = torch.count_nonzero(self._fell_contact[env_ids]).item()
-            log["Episode_Termination/too_low"] = torch.count_nonzero(self._fell_low[env_ids]).item()
-            log["Episode_Termination/tilted"] = torch.count_nonzero(self._fell_tilt[env_ids]).item()
-        log["Episode_Termination/time_out"] = torch.count_nonzero(self.reset_time_outs[env_ids]).item()
-        self.extras["log"] = log
