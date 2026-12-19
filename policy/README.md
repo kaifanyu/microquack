@@ -78,7 +78,7 @@ standing with zero action, then 5 s of random actions. Fetch it from your comput
 scp server:microquack/policy/runs/smoke/videos/*.mp4 .
 ```
 
-## 2. Train everything in one go
+## 2. Train the five 14D policies in one go
 
 ```sh
 ./train_queue.sh                     # smoke test, walk, rough ground, run, sit, get up: exports and videos for each
@@ -110,6 +110,37 @@ slow them to a third.
 Each job used about 5-6 GB of GPU memory. Time scales with the `fps` column the trainer prints every
 iteration, so on another GPU, read it from the first iterations: a server GPU twice as fast halves
 every row.
+
+### Walk10D with independent head control
+
+This opt-in experiment starts from random weights. The default queue and the five policies in
+`trained/` keep their 14-output actors. Both walkers take 51 inputs, but the last 14 values mean
+different things. Use the matching task, checkpoint and spec at each stage.
+
+| Stage | What to review | Output |
+|---|---|---|
+| Registration | [Task ID](microquack_env/__init__.py), [Walk10D config](microquack_env/env_cfg.py) | Flat Walk physics and velocity commands, 51 actor inputs, 57 critic inputs, 10 actions |
+| Head motion | [Sampling and joint mapping](microquack_env/head_control.py), [motor order](microquack_env/motors.py) | One head goal per robot, held for 0.8–2.5 s independently of walking |
+| Physics | [MicroquackEnv](microquack_env/env.py) | Ten leg actions and four rate-limited external targets applied together at 50 Hz |
+| Check and train | [Smoke test](../agent/claude/smoke_test.py), [PPO](../agent/claude/claude_policy.py) | `runs/smoke_walk10d/report.json` and `runs/Microquack-Walk10D-v0_<date>/model_<iteration>.pt` |
+| Export | [policy_spec and export](../agent/claude/claude_policy.py) | Matching ONNX, TorchScript and `*_spec.json` in that run directory |
+
+From `policy/`, `python test_walk10d.py` checks the layout, sampling, partial resets and rate limiting
+with CPU Torch. It starts no simulator. After review, choose **either** the dedicated queue
+(`VIDEO=0 ./train_queue.sh --walk10d`, 4096 environments, `WALK10D_ITERS=1500` by default)
+**or** these individual steps. Omit `VIDEO=0` to include smoke and play videos on an RTX machine.
+
+```sh
+./run.sh smoke_test.py --task Microquack-Walk10D-v0
+./run.sh claude_policy.py --task Microquack-Walk10D-v0 --num_envs 4096 --iterations 1500
+# Set RUN to the directory printed by the trainer.
+RUN="runs/Microquack-Walk10D-v0_<date>"
+./run.sh claude_policy.py --play "$RUN/model_1500.pt" --command 0.2 0 0
+./run.sh claude_policy.py --export "$RUN/model_1500.pt"
+```
+
+To resume, pass `--task Microquack-Walk10D-v0 --resume "$RUN/model_1500.pt" --iterations 500`.
+Keep the new files in their own run directory. The normal Walk checkpoint cannot initialize this actor.
 
 ## 3. Train one task with the reference PPO
 
@@ -165,7 +196,7 @@ with launch_simulation(env_cfg, args):
     env = gym.make(args.task, cfg=env_cfg)
     obs, _ = env.reset()                               # {"policy": (N, 51), "critic": (N, 57)}
     for _ in range(1000):
-        actions = torch.zeros(env.unwrapped.num_envs, 14, device=env.unwrapped.device)
+        actions = torch.zeros(env.unwrapped.num_envs, env_cfg.action_space, device=env.unwrapped.device)
         obs, reward, terminated, truncated, extras = env.step(actions)   # all torch tensors on the GPU
     env.close()
     sys.exit(0)        # closing Isaac Sim ends the process, so finish everything inside the block
@@ -201,7 +232,17 @@ The policy runs at 50 Hz. Everything is in motor order:
 | 6–8 | command | walking tasks: vx, vy [m/s], yaw rate [rad/s]; Sit and GetUp: see below |
 | 9–22 | joint position − standing pose | servo positions [rad] |
 | 23–36 | joint velocity × 0.05 | servo speeds [rad/s] |
-| 37–50 | last action | the previous network output, clipped |
+| 37–50 (14D tasks) | last action | the previous network output, clipped |
+| 37–46 (Walk10D) | last action | ten clipped outputs for motors 0–4, then 9–13 |
+| 47–50 (Walk10D) | head target | requested offsets from home in radians for motors 5–8, before rate limiting |
+
+**Walk10D outputs** are ten leg values in `action_joint_names` order. Use the Walk scale of 0.25
+and clip each output to ±4. The four head offsets are ordered neck pitch, head pitch, yaw and roll,
+bounded by ±10°, ±15°, ±35° and ±12°. Each draw is 20% home, 30% yaw only, 50% all four axes
+with uniform offsets. The head controller advances each target by at most 1.6 rad/s (0.032 rad
+per tick). Both paths share the soft joint limits and the motor speed cap. Stand-still, torque
+and acceleration costs use the legs, with the head-home penalty disabled. Contact and fall checks
+still cover the whole robot. The other five policies keep the 14D layout below.
 
 The critic also gets the trunk's linear velocity (3), its height (1) and two foot-contact flags
 (57 values in all). Training adds noise to the policy observation only.

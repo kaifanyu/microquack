@@ -2,7 +2,7 @@
 
 One step at 50 Hz:
 
-1. The action (14 numbers, motor order) becomes a position target: ``default + action_scale * a``,
+1. The action (14 motors or ten legs plus external head targets) becomes a position target: ``default + action_scale * a``,
    clipped to the joint limits and rate-limited to the servo's top speed.
 2. Four 200 Hz physics steps track that target with the STS3215 model from robot.py.
 3. Rewards, terminations and resets are computed; then observations.
@@ -24,6 +24,7 @@ from isaaclab.utils import index_fill_
 
 from . import motors
 from .env_cfg import MicroquackWalkEnvCfg
+from .head_control import HeadCommands, merge_targets
 
 
 class MicroquackEnv(DirectRLEnv):
@@ -75,6 +76,14 @@ class MicroquackEnv(DirectRLEnv):
         self._targets = self._default_q.clone()
         self._commands = torch.zeros(self.num_envs, 3, device=self.device)
         self._cmd_time_left = torch.zeros(self.num_envs, device=self.device)
+        self.head_commands = None
+        if hasattr(cfg, "head_commands"):
+            self._legs = motor_index(motors.LEG_JOINTS)
+            self._leg_ids = self._motor_ids[self._legs]
+            self.head_commands = HeadCommands(
+                self.num_envs, self.device, [motors.HEAD_LIMITS_DEG[n] for n in motors.HEAD_JOINTS],
+                motors.HEAD_JOINTS.index("head_yaw"), cfg.head_commands,
+            )
 
         self._reward_names = [
             "track_lin_vel_xy", "track_ang_vel_z", "feet_air_time", "feet_slide", "feet_flat", "stand_still",
@@ -117,7 +126,14 @@ class MicroquackEnv(DirectRLEnv):
     def _pre_physics_step(self, actions: torch.Tensor):
         self._prev_actions.copy_(self._actions)
         self._actions = actions.clamp(-self.cfg.action_clip, self.cfg.action_clip)
-        target = self._default_q + self.cfg.action_scale * self._actions
+        offsets = self.cfg.action_scale * self._actions
+        if self.head_commands is None:
+            target = self._default_q + offsets
+        else:
+            target = merge_targets(
+                self._default_q, self._targets, self._legs, self._head_idx, offsets,
+                self.head_commands.offset, motors.HEAD_TARGET_RATE * self.step_dt,
+            )
         target = torch.clamp(target, self._q_lo, self._q_hi)
         if self.cfg.target_rate_limit:
             step = self.cfg.target_rate_limit * self.step_dt
@@ -163,6 +179,12 @@ class MicroquackEnv(DirectRLEnv):
             policy = self._assemble(noisy, s)
         else:
             policy = clean
+
+        if self.head_commands is not None:
+            # Both networks see the same requested offset that the next physics step will track.
+            self.head_commands.update(self.step_dt)
+            policy = torch.cat([policy, self.head_commands.offset], dim=-1)
+            clean = torch.cat([clean, self.head_commands.offset], dim=-1)
 
         privileged = torch.cat(
             [data.root_lin_vel_b.torch, self._trunk_height().unsqueeze(1), self._foot_contact().float()], dim=-1
@@ -237,6 +259,14 @@ class MicroquackEnv(DirectRLEnv):
 
         out_low = (self._q_lo - q).clamp(min=0.0)
         out_high = (q - self._q_hi).clamp(min=0.0)
+        stand_error = deviation
+        effort = self._robot.actuators.applied_effort.torch
+        acceleration = data.joint_acc.torch
+        if self.head_commands is not None:
+            # The actor cannot choose the head motion. Keep whole-body fall/contact checks.
+            stand_error = deviation[:, self._legs]
+            effort = effort[:, self._leg_ids]
+            acceleration = acceleration[:, self._leg_ids]
 
         terms = {
             "track_lin_vel_xy": torch.exp(-lin_err / w.lin_vel_sigma) * w.track_lin_vel_xy,
@@ -244,14 +274,14 @@ class MicroquackEnv(DirectRLEnv):
             "feet_air_time": air_time * w.feet_air_time,
             "feet_slide": feet_slide * w.feet_slide,
             "feet_flat": feet_flat * w.feet_flat,
-            "stand_still": torch.sum(deviation, dim=1) * (1.0 - moving) * w.stand_still,
+            "stand_still": torch.sum(stand_error, dim=1) * (1.0 - moving) * w.stand_still,
             "lin_vel_z": torch.square(v[:, 2]) * w.lin_vel_z,
             "ang_vel_xy": torch.sum(torch.square(omega[:, :2]), dim=1) * w.ang_vel_xy,
             "flat_orientation": torch.sum(torch.square(data.projected_gravity_b.torch[:, :2]), dim=1)
             * w.flat_orientation,
             "trunk_height": torch.square(self._trunk_height() - motors.HOME_TRUNK_HEIGHT) * w.trunk_height,
-            "joint_torque": torch.sum(torch.square(self._robot.actuators.applied_effort.torch), dim=1) * w.joint_torque,
-            "joint_acc": torch.sum(torch.square(data.joint_acc.torch), dim=1) * w.joint_acc,
+            "joint_torque": torch.sum(torch.square(effort), dim=1) * w.joint_torque,
+            "joint_acc": torch.sum(torch.square(acceleration), dim=1) * w.joint_acc,
             "action_rate": torch.sum(torch.square(self._actions - self._prev_actions), dim=1) * w.action_rate,
             "joint_limits": torch.sum(out_low + out_high, dim=1) * w.joint_limits,
             "hip_deviation": torch.sum(deviation[:, self._hip_idx], dim=1) * w.hip_deviation,
@@ -296,6 +326,8 @@ class MicroquackEnv(DirectRLEnv):
 
         index_fill_(self._actions, env_ids, 0.0)
         index_fill_(self._prev_actions, env_ids, 0.0)
+        if self.head_commands is not None:
+            self.head_commands.reset(env_ids)
         self._resample_commands(env_ids)
         self._reset_pose(env_ids)
 

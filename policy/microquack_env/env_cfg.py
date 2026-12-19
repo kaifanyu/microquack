@@ -1,8 +1,9 @@
 """Configs for the Microquack tasks (Isaac Lab 3.0, direct workflow).
 
-Three walking tasks share one environment class and differ in commands, ground and a few reward weights:
+Four locomotion tasks share one environment class:
 
 * ``Microquack-Walk-v0``: omnidirectional walking, standing still included.
+* ``Microquack-Walk10D-v0``: ten leg actions with an independent head controller.
 * ``Microquack-Run-v0``: fast forward gaits. The speed range is a guess for a 17 cm robot on
   STS3215 servos; tune it once walking works.
 * ``Microquack-Rough-v0``: the walk task on outdoor-like ground (bumps, slopes, low steps and blocks,
@@ -290,6 +291,24 @@ class MicroquackWalkEnvCfg(DirectRLEnvCfg):
     fall_bodies = ("trunk", "neck_pitch", "head_pitch", "head_yaw", "head_roll")
     """Bodies whose contact with the floor ends the episode."""
     contact_force_threshold = 1.0  # N
+
+
+@configclass
+class HeadCommandCfg:
+    """Each robot changes its head goal independently of the velocity command."""
+
+    resample_time_s: tuple[float, float] = (0.8, 2.5)
+    neutral_fraction: float = 0.2
+    yaw_only_fraction: float = 0.3
+
+
+@configclass
+class MicroquackWalk10DEnvCfg(MicroquackWalkEnvCfg):
+    action_space = len(motors.LEG_JOINTS)
+    observation_space = sum(n for _, n in motors.WALK10D_OBS_TERMS)
+    state_space = observation_space + sum(n for _, n in PRIVILEGED_OBS_TERMS)
+    head_commands: HeadCommandCfg = HeadCommandCfg()
+    rewards: RewardCfg = RewardCfg(head_deviation=0.0)
 
 
 @configclass

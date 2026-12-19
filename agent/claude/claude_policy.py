@@ -13,6 +13,7 @@ This file shows one complete, single-file way to do it, with the choices that ma
 Modes (from policy/, using the wrappers for these scripts):
 
     ./run.sh claude_policy.py --task Microquack-Walk-v0 --iterations 1500       # train
+    ./run.sh claude_policy.py --task Microquack-Walk10D-v0 --iterations 1500    # independent head, new weights
     ./run.sh claude_policy.py --task Microquack-Walk-v0 --video --video_interval 10000   # train + clips
     ./run.sh claude_policy.py --resume runs/<run>/model_1000.pt --iterations 500
     ./run.sh claude_policy.py --task Microquack-Rough-v0 --init runs/<walk run>/model_1500.pt   # new run, walk weights
@@ -434,7 +435,7 @@ def policy_spec(env_cfg, task: str) -> dict:
     from microquack_env.env_cfg import POLICY_OBS_TERMS
 
     clock = {"clock": motors.recovery_clock()} if task == "Microquack-GetUp-v0" else {}
-    return {
+    spec = {
         **clock,
         "task": task,
         "control_hz": 1.0 / (env_cfg.sim.dt * env_cfg.decimation),
@@ -458,6 +459,18 @@ def policy_spec(env_cfg, task: str) -> dict:
             "clip target to the joint limits; limit |target - previous_target| to target_rate_limit_rad_s / control_hz"
         ),
     }
+    if task == motors.WALK10D_TASK:
+        spec.update(motors.walk10d_spec())
+        spec["how_to_build_obs"].update(
+            last_action="10 clipped previous outputs in action_joint_names order",
+            head_target="4 requested offsets from home [rad] in head_joint_names order, before rate limiting",
+        )
+        spec["how_to_apply_action"] = (
+            "Legs in action_joint_names order: home + action_scale * clipped output. "
+            "Head in head_joint_names order: home + head_target, limited to head_rate_limit_rad_s. "
+            "Clamp all 14 targets to soft joint limits and limit changes to target_rate_limit_rad_s / control_hz."
+        )
+    return spec
 
 
 # ==================================================================================================
@@ -471,9 +484,19 @@ def _run_dir(task: str) -> str:
 
 def train(args, launcher) -> None:
     import microquack_env
-    from microquack_env import launch
+    from microquack_env import launch, motors
 
     resume = os.path.abspath(args.resume) if args.resume else None
+    if resume or args.init:
+        # Validate before writing policy_spec.json in an existing run. Both actors take 51 inputs.
+        checkpoint = torch.load(resume or args.init, map_location="cpu", weights_only=False)
+        stored = checkpoint.get("spec", {})
+        if (args.task == motors.WALK10D_TASK or stored.get("task") == motors.WALK10D_TASK
+                or checkpoint["dims"]["act"] == 10):
+            if (args.task != motors.WALK10D_TASK or checkpoint["dims"]["act"] != 10
+                    or any(stored.get(k) != v for k, v in motors.walk10d_spec().items())):
+                raise ValueError("Walk10D requires --task Microquack-Walk10D-v0 and a matching 10D checkpoint")
+        del checkpoint
     run_dir = os.path.dirname(resume) if resume else _run_dir(args.task)
     os.makedirs(run_dir, exist_ok=True)
     env_cfg = microquack_env.load_env_cfg(args.task)

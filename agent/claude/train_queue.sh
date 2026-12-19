@@ -8,6 +8,7 @@
 #   5. ONNX export and a play video of each final checkpoint
 #
 #   ./train_queue.sh                         # the whole queue, 4096 robots per job
+#   ./train_queue.sh --walk10d               # only the independent-head experiment, no 14D warm start
 #   NUM_ENVS=2048 ./train_queue.sh           # less GPU memory
 #   WALK_ITERS=300 ROUGH_ITERS=0 RUN_ITERS=0 SIT_ITERS=0 GETUP_ITERS=0 ./train_queue.sh   # a short walk only; 0 skips a job
 #   WALK_ITERS=0 ROUGH_ITERS=0 RUN_ITERS=0 ./train_queue.sh     # sitting and getting up only
@@ -17,6 +18,10 @@
 # same script). Keep it running after logout with tmux or nohup. Everything is logged to
 # runs/queue_<date>.log; each job writes its usual runs/<task>_<date>/ folder.
 set -euo pipefail
+if (( $# > 1 )) || [[ $# == 1 && "$1" != "--walk10d" ]]; then
+    echo "usage: ./train_queue.sh [--walk10d]" >&2
+    exit 2
+fi
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 POLICY_DIR="$(cd "$HERE/../../policy" && pwd)"
@@ -54,6 +59,14 @@ train() {  # task iterations [init checkpoint]
     fi
     LAST="$final"
 }
+
+if [[ ${1:-} == "--walk10d" ]]; then
+    stamp "Walk10D smoke test"
+    "$HERE/run.sh" smoke_test.py --task Microquack-Walk10D-v0 $(video_flag)
+    train Microquack-Walk10D-v0 "${WALK10D_ITERS:-1500}"
+    stamp "Walk10D finished"
+    exit 0
+fi
 
 stamp "queue start: walk $WALK_ITERS, rough $ROUGH_ITERS, run $RUN_ITERS, sit $SIT_ITERS, getup $GETUP_ITERS iterations; log $LOG"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader || true

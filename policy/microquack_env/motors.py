@@ -113,10 +113,39 @@ MAX_TORQUE: float = _M["max_torque"]
 """Stall torque limit [N*m]."""
 
 HEAD_JOINTS = [n for n in JOINT_NAMES if n.startswith(("neck", "head"))]
+LEG_JOINTS = [n for n in JOINT_NAMES if n not in HEAD_JOINTS]
 FOOT_BODIES = ["left_ankle", "right_ankle"]
 """The foot boxes are geoms of the ankle bodies."""
 SOLE_NORMALS: list[tuple[float, float, float]] = [_M["soles"][n] for n in FOOT_BODIES]
 """Unit vector across each sole (up or down), in the frame of its ankle body."""
+
+# Walk10D observes every joint. The actor controls only the legs, in MJCF order.
+WALK10D_TASK = "Microquack-Walk10D-v0"
+HEAD_LIMITS_DEG = {"neck_pitch": 10, "head_pitch": 15, "head_yaw": 35, "head_roll": 12}
+HEAD_TARGET_RATE = 1.6  # rad/s, separate from the motor's no-load limit
+WALK10D_OBS_TERMS = (
+    ("gyro", 3), ("gravity", 3), ("command", 3),
+    ("joint_pos", NUM_MOTORS), ("joint_vel", NUM_MOTORS),
+    ("last_action", len(LEG_JOINTS)), ("head_target", len(HEAD_JOINTS)),
+)
+
+
+def walk10d_spec() -> dict:
+    """Shared training/export/player contract. All head commands are offsets from home."""
+    if len(LEG_JOINTS) != 10 or set(HEAD_JOINTS) != set(HEAD_LIMITS_DEG):
+        raise ValueError("Walk10D needs ten leg motors and four named head motors")
+    return {
+        "task": WALK10D_TASK,
+        "joint_names": JOINT_NAMES,
+        "default_joint_pos": [DEFAULT_JOINT_POS[n] for n in JOINT_NAMES],
+        "action_joint_names": LEG_JOINTS,
+        "head_joint_names": HEAD_JOINTS,
+        "head_offset_limits_deg": [HEAD_LIMITS_DEG[n] for n in HEAD_JOINTS],
+        "head_rate_limit_rad_s": HEAD_TARGET_RATE,
+        "obs_terms": [[name, n] for name, n in WALK10D_OBS_TERMS],
+        "obs_dim": sum(n for _, n in WALK10D_OBS_TERMS),
+        "action_dim": len(LEG_JOINTS),
+    }
 
 # Standing to sitting: (progress, trunk height [m], (hip pitch, knee, ankle, neck pitch, head pitch) [rad]) for
 # the left leg; the right leg mirrors it. Found by search in MuJoCo with self-collision on. The knees fold until

@@ -40,7 +40,7 @@ def main() -> None:
     add_launcher_args(parser)
     args = parser.parse_args()
 
-    run_dir = os.path.join(POLICY_DIR, "runs", "smoke")
+    run_dir = os.path.join(POLICY_DIR, "runs", "smoke_walk10d" if args.task == motors.WALK10D_TASK else "smoke")
     os.makedirs(run_dir, exist_ok=True)
     env_cfg = microquack_env.load_env_cfg(args.task)
     env_cfg.events.push = None  # no pushes while checking that it stands
@@ -95,6 +95,11 @@ def main() -> None:
         check("feet in contact sensor", len(u._feet_sensor_ids) == 2, str([contact.body_names[i] for i in u._feet_sensor_ids]))
         check("fall bodies in contact sensor", len(u._fall_sensor_ids) == len(env_cfg.fall_bodies))
 
+        head = u.head_commands
+        if head is not None:
+            # Isolate the home-pose test from external head motion.
+            neutral = head.cfg.neutral_fraction
+            head.cfg.neutral_fraction = 1.0
         obs, _ = env.reset(seed=args.seed)
         check(
             "observation sizes",
@@ -103,7 +108,7 @@ def main() -> None:
         )
 
         # 1) stand with zero actions
-        zeros = torch.zeros(args.num_envs, motors.NUM_MOTORS, device=u.device)
+        zeros = torch.zeros(args.num_envs, u.single_action_space.shape[-1], device=u.device)
         heights, finite, resets = [], True, 0
         for _ in range(int(args.stand_seconds * 50)):
             obs, rew, term, trunc, _ = env.step(zeros)
@@ -120,14 +125,25 @@ def main() -> None:
         report["stand_height_m"] = [round(h, 4) for h in heights[::10]]
 
         # 2) random actions: must keep stepping and resetting without NaNs
+        if head is not None:
+            head.cfg.neutral_fraction = neutral
+            head.time_left.zero_()
+            check("ten leg actions", zeros.shape[1] == 10)
+            head_ok, head_moved = True, False
         steps, falls, rew_sum = int(args.random_seconds * 50), 0, 0.0
         for _ in range(steps):
-            actions = torch.randn(args.num_envs, motors.NUM_MOTORS, device=u.device)
+            actions = torch.randn_like(zeros)
             obs, rew, term, trunc, extras = env.step(actions)
+            if head is not None:
+                head_ok &= torch.equal(obs["policy"][:, -4:], head.offset)
+                head_ok &= bool((head.offset.abs() <= head.limits).all())
+                head_moved |= bool(head.offset.any())
             finite &= bool(torch.isfinite(obs["policy"]).all() and torch.isfinite(rew).all())
             falls += int(term.sum().item())
             rew_sum += rew.mean().item()
         check("observations and rewards finite", finite)
+        if head is not None:
+            check("random head commands visible and bounded", head_ok and head_moved)
         check("random actions run", True, f"{falls} falls over {steps} steps, mean reward/step {rew_sum / steps:.4f}")
 
         env.close()  # flushes the video recorder

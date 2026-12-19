@@ -18,6 +18,7 @@ import gymnasium as gym
 
 TASKS = {
     "Microquack-Walk-v0": f"{__name__}.env_cfg:MicroquackWalkEnvCfg",
+    "Microquack-Walk10D-v0": f"{__name__}.env_cfg:MicroquackWalk10DEnvCfg",
     "Microquack-Run-v0": f"{__name__}.env_cfg:MicroquackRunEnvCfg",
     "Microquack-Rough-v0": f"{__name__}.env_cfg:MicroquackRoughEnvCfg",
     "Microquack-Sit-v0": f"{__name__}.env_cfg:MicroquackSitEnvCfg",
