@@ -56,6 +56,36 @@ Allowance boxes (translucent in the viewer) for parts you still have to choose o
 | Servo bus hub (perfboard, three 3-pin servo sockets) | between the two hip-yaw servos | 18 × 18 × 8 mm |
 | UBEC (yours from Open Duck; HENGE 8A listings give 39 × 21 × 6 mm) | flat on the torso deck, under the top opening (ventilated) | 40 × 24 × 8 mm |
 
+## Optional head audio
+
+V5 lists a speaker and MAX98357A in the [bill of materials](../frontend/data/bom.json).
+The [placement data](../frontend/data/placement.json) reserves two boxes in the back of the head.
+There is no speaker or amplifier mesh, dedicated mount or microphone in this build.
+At the original box centres the speaker intersects `part__head_case_clamp_cap` and the
+amplifier intersects `part__top_head_shell`. The smaller parts below also intersect at those centres.
+
+For speech, reuse the Open Duck amp if it fits. Try an [Adafruit 3923](https://www.adafruit.com/product/3923)
+oval 8 Ω, 1 W speaker. The following layout uses the dimensions of an
+[Adafruit 3006 MAX98357A](https://www.adafruit.com/product/3006) without a header or screw terminal.
+Current boards ship with the terminal soldered on. Measure the populated board including solder
+joints and leads before using these positions. A board with the terminal still fitted needs a new fit check.
+
+All numbers are millimetres in the GLB's rest pose. X points forward, Y up and Z to the duck's right.
+
+| Part | Size X × Y × Z | Suggested centre (X, Y, Z) | Nearest original mesh |
+|---|---|---|---|
+| 3923 | 20 × 5 × 30 | (−14, 302, 0) | Upper shell, 2.31 mm |
+| 3006, low profile | 19.4 × 3 × 17.8 | (−13, 308, 0) | Head carrier, 1.80 mm |
+
+1. Disconnect the battery. Dry-fit the speaker horizontally behind the carrier with its long edge across the head. Support the rim on a removable thin gasket. Keep the diaphragm clear and give its front face an open sound path toward the rear of the shell. Test with the shell closed before deciding on a grille.
+2. Place the amp above it on an insulated support. The nominal gap between the boxes is 2 mm. Route the leads alongside them, allow for strain relief and check the shell, clamp and neck travel before fastening. Tape, brackets, wire bends and moving clearances are outside the box test.
+3. Use the regulated 5 V supply at the Pi for VIN and a common GND. Wire GPIO18 to BCLK, GPIO19 to LRCLK and GPIO21 to DIN. The two speaker leads go only to the two amplifier outputs. Both outputs are driven. Keep them isolated from ground and the servo supply. See the [Pi wiring guide](https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp/raspberry-pi-wiring).
+4. Configure I²S playback, mute the output and start with a quiet speech clip. Limit playback to the speaker's 1 W rating. The amplifier can deliver 1.8 W into 8 Ω at 5 V and 10% distortion. Check for rattling and Pi supply drops under load, then weigh the added parts before retesting fall recovery. For desktop speech commands use the computer's microphone.
+
+To repeat the geometry check from the repository root, install `trimesh>=4.6` and `python-fcl`, then run
+`python agent/astra/check_audio.py`. To try a different board, enter its measured dimensions in `PARTS`.
+The script reads the original GLB and prints intersections and nearest clearances.
+
 ## Wiring diagram
 [![Wiring diagram](wiring_diagram.svg)](wiring_diagram.svg)
 
