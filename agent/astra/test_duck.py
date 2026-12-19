@@ -69,6 +69,23 @@ class Simulation(unittest.TestCase):
         self.assertEqual(d.state()["x"], 0)
         self.assertIsNone(d.gaze)
 
+    def test_fall_cancels_motion_until_reset(self):
+        d = self.duck
+        d.submit("前进五秒，再右转")
+        self.advance(.8)
+        d.data.qpos[3:7] = [np.sqrt(.5), np.sqrt(.5), 0, 0]  # Tip the trunk 90°.
+        d.step()
+        self.assertTrue(d.fallen)
+        self.assertEqual(d.state()["remaining"], 0)
+        self.assertFalse(d.target.any())
+        self.assertFalse(d.plan)
+        with self.assertRaisesRegex(ValueError, "复位"):
+            d.submit("前进")
+        d.submit("复位")
+        self.advance(1)
+        d.submit("前进")
+        self.assertGreater(self.advance(2)["x"], .3)
+
     def test_stalled_reverse(self):
         self.duck.submit("后退两秒")
         state = self.advance(3)

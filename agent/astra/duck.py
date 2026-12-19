@@ -160,6 +160,9 @@ class Duck:
         if tilt > walk.FALL_TILT_DEG or height < self.home.qpos[2] - walk.FALL_DROP:
             self.fallen, self.status = True, "摔倒"
             self.plan.clear()
+            self.remaining = 0
+            self.target.fill(0)
+            self.gaze = None
             self.message = "请复位后再走"
             return
         if self.remaining:
