@@ -20,13 +20,17 @@ from duck import Duck, ROOT, layout
 HERE = Path(__file__).resolve().parent
 FILES = {
     "/": ("text/html; charset=utf-8", HERE / "index.html"),
+    "/head": ("text/html; charset=utf-8", HERE / "index.html"),
     "/favicon.svg": ("image/svg+xml", ROOT / "frontend/assets/favicon.svg"),
 }
+VIEWS = {"/frame", "/lens", "/dual", "/eyes"}
 
 
 def display_model(model):
     """Cluster nearby vertices for display only. Physics keeps the original 2.3 million faces."""
     spec = layout()
+    spec.add_texture(type=mujoco.mjtTexture.mjTEXTURE_SKYBOX, builtin=mujoco.mjtBuiltin.mjBUILTIN_GRADIENT,
+                     rgb1=[.035, .075, .14], rgb2=[.23, .33, .43], width=256, height=1536)
     for mesh in spec.meshes:
         i = model.mesh(mesh.name).id
         va, fa = model.mesh_vertadr[i], model.mesh_faceadr[i]
@@ -46,22 +50,36 @@ def display_model(model):
         mesh.uservert = (points[indices] @ rotation.reshape(3, 3).T + model.mesh_pos[i]).ravel()
         mesh.userface = faces.ravel()
     display = spec.compile()
+    display.vis.rgba.haze[:] = [.16, .23, .31, 1]
     display.vis.global_.offwidth, display.vis.global_.offheight = 960, 600
     display.vis.quality.offsamples = 2
     return display
 
 
-def snapshot(renderer, data, lens, state):
+def render_camera(renderer, data, lens):
     if lens:
         camera = "lens"
     else:
+        # Frame both the duck and the ground in front of it as it turns.
         camera = mujoco.MjvCamera()
-        camera.lookat[:] = data.body("trunk").xpos
-        camera.distance, camera.azimuth, camera.elevation = .72, 143, -14
+        trunk = data.body("trunk")
+        x, y = trunk.xmat.reshape(3, 3)[:2, 0]
+        camera.lookat[:] = trunk.xpos + [.24*x, .24*y, .02]
+        camera.distance, camera.elevation = 1.02, -22
+        camera.azimuth = np.degrees(np.arctan2(y, x)) + 46
     renderer.update_scene(data, camera)
     output = io.BytesIO()
     Image.fromarray(renderer.render()).save(output, format="JPEG", quality=87)
-    return json.dumps({**state, "jpeg": base64.b64encode(output.getvalue()).decode()}).encode()
+    return base64.b64encode(output.getvalue()).decode()
+
+
+def snapshot(path, state, images):
+    if path == "/eyes":
+        state = {k: state[k] for k in ("active", "status", "remaining", "result")}
+    frame = dict(state, jpeg=images[path in {"/eyes", "/lens"}])
+    if path == "/dual":
+        frame["lens"] = images[True]
+    return json.dumps(frame).encode()
 
 
 class Panel(BaseHTTPRequestHandler):
@@ -84,7 +102,7 @@ class Panel(BaseHTTPRequestHandler):
         if self.path in FILES:
             mime, path = FILES[self.path]
             return self.reply(path.read_bytes(), mime)
-        if self.path not in {"/frame", "/lens"}:
+        if self.path not in VIEWS:
             return self.send_error(404)
         server = self.server
         with server.ready:
@@ -168,11 +186,17 @@ def run(port):
                     version = server.version
                     state = duck.state()
                     data.qpos[:] = duck.data.qpos
+                    display.geom_rgba[:] = duck.model.geom_rgba
                     state["active"] = bool(server.active)
                 # Rendering uses its own data on the main thread, outside the command lock.
                 mujoco.mj_forward(display, data)
+                images = {}
+                if paths.intersection({"/frame", "/dual"}):
+                    images[False] = render_camera(renderer, data, False)
+                if paths != {"/frame"}:
+                    images[True] = render_camera(renderer, data, True)
                 for path in paths:
-                    frame = snapshot(renderer, data, path == "/lens", state)
+                    frame = snapshot(path, state, images)
                     with server.ready:
                         server.frames[path] = frame, version
                         server.pending.discard(path)

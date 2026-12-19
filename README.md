@@ -55,8 +55,15 @@ the simulated lens. Use **坐下** to sit and **站起** to stand. Try `前进�
 **停止** or Escape cancels the remaining actions. **复位** returns to the start.
 Use `--port 0` for a free port and open the URL printed by the server. Ctrl+C stops the server.
 
-With Skydive running on the same computer, ask it to type the command and press **执行**. Skydive handles
-the voice input. The page accepts short Chinese commands and controls the bundled Walk and Sit models on a flat floor.
+**双视角** shows the outside and head cameras together. Ask Skydive to find a color, walk up to the matching
+marker and sit facing it. The panel names the marker only after the duck sits 30–65 cm away and faces within
+20° of it. Try **微左转**, **微右转** and **小步前进** for small corrections.
+
+Open the [head camera test](http://127.0.0.1:18743/head) and hide other simulator windows to test visual search
+without coordinates or an outside view. Both pages control the same duck. **换一局** restarts with shuffled colors.
+**复位** keeps the layout. [Example prompts](agent/astra/README.md) explain how to run both trials.
+
+Skydive handles voice input on the same computer. The page accepts short Chinese commands and runs the Walk and Sit models.
 It has no access to a microphone, a physical camera or the motors.
 
 ### Stand and inspect the walk cycle

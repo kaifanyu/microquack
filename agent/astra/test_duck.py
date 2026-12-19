@@ -1,10 +1,12 @@
 """Run from the repository root: python -m unittest discover -s agent/astra."""
 
+import json
 import unittest
 
 import numpy as np
 
-from duck import Duck, parse
+from duck import COLORS, MARKERS, Duck, parse, seated_at
+from serve import snapshot
 
 
 class Commands(unittest.TestCase):
@@ -13,12 +15,36 @@ class Commands(unittest.TestCase):
                          [("前进", 2), ("左转", 1), ("向右看", 0)])
         self.assertEqual(parse("前进再停止"), [("前进", 2), ("停止", 0)])
         self.assertEqual(parse("坐下来，然后站起来"), [("坐下", 0), ("站起", 0)])
+        self.assertEqual(parse("换一局"), [("换一局", 0)])
+        self.assertEqual(parse("微左转，再小步前进，再微右转"), [("左转", .3), ("前进", .5), ("右转", .3)])
 
     def test_reject_whole_command(self):
         for text in ["", "不要前进", "前进，飞起来", "后退0秒", "向前走6秒",
-                     "坐下两秒", "前进一米", "右转再复位", "停再走", "左移，前进，左转，右移，前进"]:
+                     "坐下两秒", "前进一米", "右转再复位", "换一局再坐下", "走到红色目标前",
+                     "停再走", "左移，前进，左转，右移，前进"]:
             with self.subTest(text=text), self.assertRaises(ValueError):
                 parse(text)
+
+    def test_only_score_in_front_and_within_range(self):
+        colors = list(COLORS)
+        for i, marker in enumerate(MARKERS):
+            direction = marker / np.linalg.norm(marker)
+            position = marker - .45 * direction
+            self.assertEqual(seated_at(position, direction, colors), colors[i])
+            self.assertIsNone(seated_at(position, -direction, colors))
+            for distance in (.29, .66):
+                self.assertIsNone(seated_at(marker - distance * direction, direction, colors))
+        for degrees, hit in [(19, colors[0]), (21, None)]:
+            rad = np.radians(degrees)
+            self.assertEqual(seated_at([1, 0], [np.cos(rad), np.sin(rad)], colors), hit)
+
+    def test_head_only_has_no_pose_or_external_camera(self):
+        images = {True: "head", False: "external"}
+        state = dict(status="站立", active=False, remaining=0, result="", x=1, y=2, yaw=3, head=4, message="debug")
+        head = json.loads(snapshot("/eyes", state, images))
+        self.assertEqual(head, dict(status="站立", active=False, remaining=0, result="", jpeg="head"))
+        dual = json.loads(snapshot("/dual", state, images))
+        self.assertEqual((dual["jpeg"], dual["lens"]), ("external", "head"))
 
 
 class Simulation(unittest.TestCase):
@@ -110,6 +136,26 @@ class Simulation(unittest.TestCase):
         d.submit("前进")
         self.assertEqual(d.status, "站起")
         self.assertGreater(self.advance(5)["x"], .3)
+
+    def test_shuffle_reset_and_report_only_after_sitting(self):
+        d = self.duck
+        before = d.colors.copy()
+        d.submit("换一局")
+        after = d.colors.copy()
+        self.assertCountEqual(after, COLORS)
+        self.assertTrue(all(a != b for a, b in zip(before, after)))
+        for i, name in enumerate(after):
+            np.testing.assert_allclose(d.model.geom(f"ball_{i}").rgba[:3], COLORS[name])
+        d.submit("复位")
+        self.assertEqual(d.colors, after)
+        self.advance(1)
+        d.submit("前进五秒，再坐下")
+        self.assertEqual(self.advance(7)["result"], "")
+        self.assertEqual(self.advance(2)["result"], f"已坐在{after[0]}目标前")
+        d.submit("复位")
+        self.assertEqual(d.state()["result"], "")
+        d.submit("坐下")
+        self.assertIn("未正对", self.advance(3)["result"])
 
     def test_stalled_reverse(self):
         self.duck.submit("后退两秒")

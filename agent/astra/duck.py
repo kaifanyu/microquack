@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 import re
 import sys
 from pathlib import Path
@@ -22,6 +23,13 @@ MOTION = {
     "左转": (0, 0, 0.80), "右转": (0, 0, -0.80),
 }
 LOOK = {"向左看": 25, "看前方": 0, "向右看": -25}
+NUDGES = {"微左转": ("左转", .3), "小步前进": ("前进", .5), "微右转": ("右转", .3)}
+COLORS = {
+    "红色": (.96, .045, .07), "紫色": (.52, .09, .94), "黄色": (1, .83, .01),
+    "绿色": (.04, .80, .28), "蓝色": (.035, .32, 1), "橙色": (1, .33, .025),
+}
+ANGLES = np.arange(len(COLORS)) * (2 * np.pi / len(COLORS))
+MARKERS = 1.45 * np.column_stack([np.cos(ANGLES), np.sin(ANGLES)])
 ALIASES = {
     "向前走": "前进", "往前走": "前进", "前走": "前进", "向前": "前进", "直走": "前进",
     "往后走": "后退", "向后走": "后退", "倒退": "后退",
@@ -31,11 +39,13 @@ ALIASES = {
     "停下": "停止", "停": "停止", "停下来": "停止", "站住": "停止",
     "坐": "坐下", "坐下来": "坐下", "坐好": "坐下",
     "站起来": "站起", "起立": "站起", "起身": "站起", "站立": "站起",
+    "向左微调": "微左转", "向右微调": "微右转", "前进一步": "小步前进",
+    "左转一点": "微左转", "右转一点": "微右转", "前进一点": "小步前进",
 }
 NUMBERS = str.maketrans("一二两三四五", "122345")
 
 
-def parse(text: str) -> list[tuple[str, int]]:
+def parse(text: str) -> list[tuple[str, float]]:
     """Accept complete, bounded commands only. Reject the entire sequence on an unknown clause."""
     text = re.sub(r"\s+", "", text).strip("。！!").removeprefix("请").removeprefix("先")
     parts = re.split(r"[，,、。]?(?:然后再?|再|接着)|[，,、。]", text)
@@ -43,16 +53,18 @@ def parse(text: str) -> list[tuple[str, int]]:
         raise ValueError("一次最多执行四个动作")
     plan = []
     for part in parts:
-        match = re.fullmatch(r"(.+?)(?:([1-5])秒钟?)?", part.translate(NUMBERS))
+        match = re.fullmatch(r"(.+?)(?:([1-5一二两三四五])秒钟?)?", part)
         if not match:
             raise ValueError("请填写动作")
         word, seconds = match.groups()
         name = ALIASES.get(word, word)
-        if name in MOTION:
-            plan.append((name, int(seconds or (1 if name.endswith("转") else 2))))
+        if name in NUDGES and seconds is None:
+            plan.append(NUDGES[name])
+        elif name in MOTION:
+            plan.append((name, int(seconds.translate(NUMBERS)) if seconds else (1 if name.endswith("转") else 2)))
         elif (name in LOOK or name in {"坐下", "站起"}) and seconds is None:
             plan.append((name, 0))
-        elif name in {"停止", "复位"} and seconds is None and (len(parts) == 1 or
+        elif name in {"停止", "复位", "换一局"} and seconds is None and (len(parts) == 1 or
                 (name == "停止" and len(plan) == len(parts) - 1)):
             plan.append((name, 0))
         else:
@@ -66,19 +78,26 @@ def layout() -> mujoco.MjSpec:
     # Local X points up, -Y forward, Z right. Place the lens just outside the visual mesh.
     spec.body("head_roll").add_camera(name="lens", pos=[.02092, -.10207, 0],
                                       xyaxes=[0, 0, 1, 1, 0, 0], fovy=64)
-    # Visual landmarks outside the starting area. No contacts or new sensor inputs.
-    palette = ((1, .47, .18), (.13, .80, .68), (.96, .76, .25), (.52, .54, .97))
-    for i in range(4):
-        for j in range(3):
-            color = palette[(i * 3 + j) % len(palette)]
-            angle = (i * 3 + j - 1) * np.pi / 6
-            x, y = 2.2 * np.cos(angle), 2.2 * np.sin(angle)
-            options = dict(contype=0, conaffinity=0, rgba=[*color, 1])
-            spec.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_CYLINDER,
-                                    pos=[x, y, .15], size=[.025, .15, 0], **options)
-            spec.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_SPHERE,
-                                    pos=[x, y, .34], size=[.075, 0, 0], **options)
+    # Visual targets only. Geometry and scoring never enter the policies' observations.
+    for i, ((x, y), color) in enumerate(zip(MARKERS, COLORS.values())):
+        for name, kind, z, size in (
+            ("base", mujoco.mjtGeom.mjGEOM_CYLINDER, .012, [.095, .012, 0]),
+            ("post", mujoco.mjtGeom.mjGEOM_CYLINDER, .15, [.022, .15, 0]),
+            ("ball", mujoco.mjtGeom.mjGEOM_SPHERE, .30, [.089, 0, 0]),
+        ):
+            spec.worldbody.add_geom(name=f"{name}_{i}", type=kind, pos=[x, y, z], size=size,
+                                    contype=0, conaffinity=0, rgba=[*color, 1])
     return spec
+
+
+def seated_at(position, forward, colors):
+    """Identify a nearby marker in front of the seated duck. Never provide steering cues."""
+    delta = MARKERS - position
+    distances = np.linalg.norm(delta, axis=1)
+    i = int(np.argmin(distances))
+    if .30 <= distances[i] <= .65 and delta[i] @ forward >= distances[i] * np.cos(np.deg2rad(20)):
+        return colors[i]
+    return None
 
 
 class Duck(posture.Duck):
@@ -93,6 +112,7 @@ class Duck(posture.Duck):
             raise ValueError("Walk and Sit must use the same control frequency")
         self.head = self.model.actuator("head_yaw").id
         self.origin = self.model.key("home")
+        self.colors = list(COLORS)
         self.reset()
 
     def _handover(self, policy):
@@ -116,6 +136,16 @@ class Duck(posture.Duck):
 
     def submit(self, text: str):
         plan = parse(text)
+        if plan[0][0] == "换一局":
+            # Move every color so repeating a memorized sequence cannot solve the same trial.
+            previous = self.colors.copy()
+            while any(a == b for a, b in zip(previous, self.colors)):
+                random.shuffle(self.colors)
+            for i, color in enumerate(self.colors):
+                for part in ("base", "post", "ball"):
+                    self.model.geom(f"{part}_{i}").rgba[:3] = COLORS[color]
+            self.reset()
+            return
         if plan[0][0] == "复位":
             self.reset()
             return
@@ -176,7 +206,7 @@ class Duck(posture.Duck):
                 self.gaze = float(self.data.ctrl[self.head])
         else:
             self.start = self.data.xpos[self.trunk, :2].copy()
-            self.remaining = seconds * self.hz
+            self.remaining = round(seconds * self.hz)
             self.target[:] = MOTION[name]
 
     def _cancel(self, status, message):
@@ -240,7 +270,12 @@ class Duck(posture.Duck):
         d = self.data
         x, y = d.xpos[self.trunk, :2]
         R = d.xmat[self.trunk].reshape(3, 3)
-        return dict(status=self.status, message=self.message, remaining=round(self.remaining / self.hz, 1),
+        result = ""
+        if self.status == "已坐下" and self.seated():
+            forward = R[:2, 0] / np.linalg.norm(R[:2, 0])
+            color = seated_at(np.array([x, y]), forward, self.colors)
+            result = f"已坐在{color}目标前" if color else "已坐下，未正对近处目标"
+        return dict(status=self.status, message=self.message, result=result, remaining=round(self.remaining / self.hz, 1),
                     x=round(float(x), 3), y=round(float(y), 3),
                     yaw=round(float(np.degrees(np.arctan2(R[1, 0], R[0, 0]))), 1),
                     head=round(float(np.degrees(d.joint("head_yaw").qpos[0])), 1))
