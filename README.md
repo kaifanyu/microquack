@@ -14,7 +14,8 @@ Status: designed, not yet built or tested on hardware.
 | `frontend/` | The interactive 3D assembly website and the project roadmap. |
 | `docs/` | Build notes, wiring and Pi setup ([BUILD.md](docs/BUILD.md)) and the [wiring diagram](docs/wiring_diagram.svg). |
 | `sim/` | The MuJoCo simulation model, generated from the website model. |
-| `policy/` | The trained policies (`trained/`) and the Isaac Lab training for a GPU server or Windows PC: walking, rough-ground, running, sitting and fall-recovery tasks, a reference PPO trainer, a training queue, MP4 recording. |
+| [`agent/claude/`](agent/claude/) | PPO trainer, Isaac Lab setup, smoke test, training queue, MP4 recording and ONNX export. |
+| [`policy/`](policy/) | Shared Isaac Lab tasks, trained models and their specifications, plus the original training commands. |
 | `runtime/` | `find_imu_remap.py`: run it on the Pi to find the BNO055 axis remap. |
 | `tools/` | `make_bambu_plates.py`: rebuilds the print plates. `site.py`: previews and builds the website. |
 
@@ -91,13 +92,12 @@ python sim/glb_to_mjcf.py
 [policy/README.md](policy/README.md) sets up Isaac Lab 3.0 and trains walking, rough-ground, running, sitting and fall-recovery policies on the same model as `sim/`. It runs the same way on a headless Linux GPU server (over SSH) and on a Windows PC with an NVIDIA GPU (in Git Bash):
 
 ```sh
-cd policy
-bash setup_server.sh               # once: Isaac Lab 3.0 + Isaac Sim 6.2
-./run.sh smoke_test.py --video     # checks the robot, writes an MP4
-./train_queue.sh                   # all five policies from scratch, with ONNX exports and videos
+bash agent/claude/setup_server.sh
+agent/claude/run.sh smoke_test.py --video
+agent/claude/train_queue.sh
 ```
 
-On an RTX 3080 Ti the whole queue takes about 2 hours.
+The original commands from `policy/` still work. Both entry points use `policy/.server_env` and write to `policy/runs/`. On an RTX 3080 Ti the whole queue takes about 2 hours.
 
 [`policy/trained/`](policy/trained) holds the best policy of each task, ready to run: `Walk`, `Rough`, `Run`, `Sit` and `GetUp`. To play one in MuJoCo, with only the inputs the robot itself will have:
 

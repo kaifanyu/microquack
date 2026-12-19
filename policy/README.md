@@ -5,6 +5,12 @@ Everything here runs either on a Linux GPU server over SSH or on a Windows PC wi
 comes straight from `sim/microquack.xml`, so the MuJoCo sim and Isaac Lab always use the same model and
 the same servo parameters.
 
+Claude's trainer and four companion scripts live in [agent/claude](../agent/claude/).
+The five files of the same name here forward to them. Run the examples below from `policy/`.
+From the repository root you can also run `agent/claude/run.sh claude_policy.py --task Microquack-Walk-v0`.
+Paths passed to `--resume`, `--play`, `--init` and `--export` are relative to your working directory.
+Both routes share this folder's environments, runs and settings.
+
 | File | What it is |
 |---|---|
 | `setup_server.sh` | One-time setup on a server or PC: checks the machine, installs uv, Isaac Lab 3.0 and Isaac Sim 6.2. |

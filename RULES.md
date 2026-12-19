@@ -30,6 +30,9 @@ Microquack 是一只用 14 个 STS3215 舵机的小型双足鸭子机器人：�
 | 给用户看的说明 | `README.md` | 是什么、怎么打印、怎么跑网站和仿真 |
 | 装配、电源、接线和 Pi 设置 | `docs/BUILD.md` | 照着能装起来的步骤和尺寸 |
 | 接线图 | `docs/wiring_diagram.svg` | 每根线接哪个端子 |
+| Claude 训练脚本和 Astra 仿真入口 | `agent/AGENTS.md` | 共享目录、兼容入口和各自的测试方法 |
+| Astra 的项目判断 | `.hypo/thinking/astra.md` | Multi-Hypo 的四个小标题，写当前判断、顾虑、下一步和待确认的事 |
+| 模仿学习与 Skydive 接入方案 | `agent/astra/README.md` | 方案、依据、复现实验和验收条件 |
 | 训练说明 | `policy/README.md` | 服务器要求、命令、观测和动作布局 |
 | 钢件切割清单 | `stl/steel/README.md` | 零件、厚度、数量 |
 | 产品现在的样子 | `docs/需求/<功能>.md` | 见 `docs/需求/AGENTS.md` |
