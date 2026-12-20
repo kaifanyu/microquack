@@ -4,13 +4,13 @@
 
 ## 现在
 
-[新会话和安装入口](README.md#新电脑和新会话)区分中文 Workflow 与 Multi-Hypo。当前可从同级源码进入讨论工具。新电脑可用同级源码或已发布的分支。多 Agent 讨论按需发起。
+[新电脑安装](README.md#新电脑和新会话)提供三套共 40 项工程技能。
 
 [新 Agent 接手入口](agent/context/README.md)列出目录、各环境和分工。实物打印、钢件、物料、接线和装配说明集中在 [hardware/](hardware/BUILD.md)。静态站保持原下载地址。桌面助手和不同模型共用同一仿真任务的方案在 [Skydive 实验设计](agent/skydive/README.md)。
 
 V5 设计完成，打印文件、排版、接线图和网站都齐了，还没打印、没上机。MuJoCo 仿真能站立和播放步态，有平地、公园和 120 个 iTHOR 房间可选，鸭子在全部 122 个场景里都能站住（[仿真](docs/需求/仿真.md)）。Isaac Lab 在 RTX 3080 Ti 的 Windows 训练机上通过了冒烟测试。Walk、Rough、Run 用“脚底放平着地”的奖励和随机的脚底抓地力从零训练，回放 8 秒都没摔；Walk 在 MuJoCo 里走出的速度和 Isaac Lab 一致，脚底打滑时也基本不偏，但站稳后不肯后退；Sit 和 GetUp 能按指令坐下、站起，摔倒后自己起来，在 MuJoCo 里各 1000 次随机试验全部成功（[训练](docs/需求/训练.md)）；五个任务最好的策略都在 `policy/trained/`；从零训练一遍约 2 小时；服务器上照同一套步骤跑。网站有主页（仿真预览、照片占位、3D 装配、物料清单）、装配工作台和路线图页，已发布在 `https://kaifanyu.github.io/microquack/`，每次推到 `main` 由 GitHub Actions 重新发布；路线图分 8 个阶段，59 步里完成 11 步，逐步进度在 `frontend/data/roadmap.json`。
 
-[本地仿真控制台](agent/astra/README.md)和仅头部测试页都能切换中英文。用中文或英文指令控制 Walk 行走、转头和 Sit 坐站。已在双视角和仅头部相机两种模式下走到指定颜色前坐下。Claude 训练脚本在 `agent/claude/`，共享环境、模型和运行记录仍在 `policy/`。下一次用 Skydive 操作这个页面，换一局后只看头部镜头找颜色。实物摄像头、按人问候和真机控制仍在方案阶段。[Astra 的项目判断](.hypo/thinking/astra.md)由 Multi-Hypo 读取。
+[本地仿真控制台](agent/astra/README.md)和仅头部测试页都能切换中英文。用中文或英文指令控制 Walk 行走、转头和 Sit 坐站。已在双视角和仅头部相机两种模式下走到指定颜色前坐下。Claude 训练脚本在 `agent/claude/`，共享环境、模型和运行记录仍在 `policy/`。下一次用 Skydive 操作这个页面，换一局后只看头部镜头找颜色。实物摄像头、按人问候和真机控制仍在方案阶段。
 
 [Walk10D 训练流程](policy/README.md#walk10d-with-independent-head-control)和[网页独立头控](agent/astra/README.md#walk10d)已写入仓库，等核对后再训练。当前没有 Walk10D 权重，网页默认使用原来的 14 维 Walk。
 

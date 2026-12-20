@@ -4,9 +4,9 @@
 
 ## 先找负责人和事实来源
 
-1. 读根目录的 [AGENTS.md](../../AGENTS.md)、[RULES.md](../../RULES.md)、[STATUS.md](../../STATUS.md)、[BOARD.md](../../BOARD.md)，再读 [agent/AGENTS.md](../AGENTS.md) 和要改的分区规则。开工用 `hw status --as "工具名 月-日 时:分"`。动文件前在协作板认领目录，提交前用 `hw check --as "工具名 月-日 时:分"` 核对，提交后释放目录。
+1. 读根目录的 [RULES.md](../../RULES.md)和 [STATUS.md](../../STATUS.md)，再读 [agent/AGENTS.md](../AGENTS.md) 和要改的分区规则。先检查 Git 工作区，保留已有改动。
 2. 按任务选下面一份上下文。目录名表示维护范围。仓库里没有常驻的 Claude 或 Skydive 服务自动分发任务。训练器也不调用 Claude API。
-3. 对照[需求](../../docs/需求/)查现在的行为，按 [roadmap.json](../../frontend/data/roadmap.json) 查项目进度。Multi-Hypo 继续从 [.hypo/thinking/astra.md](../../.hypo/thinking/astra.md) 读 Astra 的判断。根目录的流程文件各保留一份。
+3. 对照[需求](../../docs/需求/)查现在的行为，按 [roadmap.json](../../frontend/data/roadmap.json) 查项目进度。
 
 | 工作 | 入口 | 交给下一环的内容 |
 | --- | --- | --- |
@@ -20,12 +20,12 @@
 ```text
 microquack/
 ├─ README.md · PRODUCT.md                 使用说明和网站定位
-├─ AGENTS.md · RULES.md · STATUS.md · BOARD.md
-├─ .hypo/thinking/astra.md               Multi-Hypo 读取的项目判断
+├─ RULES.md · STATUS.md                     项目规则与进度
 ├─ .github/workflows/pages.yml           推送 main 后构建、发布静态站
 ├─ .gitattributes · .gitignore           脚本换行、模型和本地文件约定
 ├─ agent/
 │  ├─ AGENTS.md · context/README.md      分工和接手入口
+│  ├─ setup.py · skills.json             工程技能安装与版本清单
 │  ├─ claude/                            PPO、安装、启动、冒烟测试、队列和导出
 │  ├─ astra/                             serve.py、duck.py、index.html、起步与控制台测试
 │  └─ skydive/                           操作任务、工具接口和并行控制设计

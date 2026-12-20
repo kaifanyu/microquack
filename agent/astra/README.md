@@ -173,13 +173,7 @@ M12 镜头随头部转动，没有独立云台。当前 Walk 会主动把颈部�
 
 ## Astra 的工作方式
 
-中文项目使用 Hypo Workflow 3.3 的 `hw status --as "名字"`、协作板、需求文件和 `hw check --as "名字"`。训练和仿真共用一份规格。每次修改前先保存同条件的基线，修改后在面板和仿真中检查实际动作，最后更新[训练](../../docs/需求/训练.md)、[仿真](../../docs/需求/仿真.md)或[接线](../../docs/需求/接线.md)里受影响的条目。
-
-Multi-Hypo 的 Agents 页面从 [Astra 的项目判断](../../.hypo/thinking/astra.md)读取四个部分。两套工具都使用命令名 `hw`。本机保留中文版做检查，查看 Agents 页面时从相邻的 `multi-hypo` 源码运行，下面的 PowerShell 命令只在本次 Python 进程中选择工具版本。
-
-```powershell
-python -B -c "import sys, runpy; sys.path.insert(0, '../multi-hypo'); runpy.run_module('hw', run_name='__main__')" ui
-```
+训练和仿真共用一份规格。每次修改前先保存同条件的基线，修改后在面板和仿真中检查实际动作，最后更新[训练](../../docs/需求/训练.md)、[仿真](../../docs/需求/仿真.md)或[接线](../../docs/需求/接线.md)里受影响的条目。
 
 从仓库根目录复查本次入口。
 

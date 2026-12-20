@@ -1,7 +1,5 @@
 # 项目规则：给本项目的 Agent 和用户看
 
-只写这个项目自己的事，通用的干活方式在 AGENTS.md。
-
 ## 项目一句话
 
 Microquack 是一只用 14 个 STS3215 舵机的小型双足鸭子机器人：仓库里有打印件、装配与接线网站、MuJoCo 仿真和 Isaac Lab 训练环境，目标是在扫描重建的房间里训练它自主导航，再回到真实房间。
@@ -38,7 +36,6 @@ Microquack 是一只用 14 个 STS3215 舵机的小型双足鸭子机器人：�
 | 项目技能来源 | `agent/skills.json` | 工具版本、技能清单和可选客户端能力 |
 | Claude 训练入口 | `agent/claude/README.md` | 环境、队列、产物与交接 |
 | Skydive 与多模型实验 | `agent/skydive/README.md` | 区分现有网页操作和拟议的工具调用、并行动作与验收场景 |
-| Astra 的项目判断 | `.hypo/thinking/astra.md` | Multi-Hypo 的四个小标题，写当前判断、顾虑、下一步和疑问 |
 | Astra 仿真控制台和模仿学习 | `agent/astra/README.md` | 当前操作、复现实验和验收条件 |
 | 训练说明 | `policy/README.md` | 服务器要求、命令、观测和动作布局 |
 | 钢件切割清单 | `hardware/stl/steel/README.md` | 零件、厚度、数量 |
