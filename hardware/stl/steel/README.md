@@ -10,4 +10,4 @@ Cut these from flat steel; they are not printed. The DXF profiles have no kerf c
 
 STEP models, in this folder: `ankle_bearing_inner_cap_left_r3p1_steel.step`, `ankle_bearing_inner_cap_right_r3p1_steel.step`, `hip_yaw_bearing_inner_cap_left.step`, `hip_yaw_bearing_inner_cap_right.step`, `ankle_keeper_contact_shim_0p10_steel.step`.
 
-Build notes: [docs/BUILD.md](../../docs/BUILD.md#print-files).
+See the [build notes](../../BUILD.md#print-files).

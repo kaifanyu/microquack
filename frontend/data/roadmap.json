@@ -15,7 +15,7 @@
       "summary": "The V5 design is finished. Everything after the simulator needs a real robot to test on.",
       "doneWhen": "The printed duck stands and walks a few steps on the floor with its own policy.",
       "tools": [
-        { "name": "Build notes", "url": "https://github.com/kaifanyu/microquack/blob/main/docs/BUILD.md" },
+        { "name": "Build notes", "url": "https://github.com/kaifanyu/microquack/blob/main/hardware/BUILD.md" },
         { "name": "Wiring diagram", "url": "docs/wiring_diagram.svg" },
         { "name": "Open Duck Mini v2", "url": "https://github.com/apirrone/Open_Duck_Mini" }
       ],

@@ -8,27 +8,28 @@ Status: designed, not yet built or tested on hardware.
 
 | Folder | Contents |
 |---|---|
-| `stl/` | Every part to print: 42 files as STL and 3MF (43 pieces). `manifest.json` lists each one with its material, count and size. |
-| `stl/print_plate/` | `microquack_plates.3mf`: all 43 pieces on 7 Bambu Studio plates. |
-| `stl/steel/` | DXF and STEP files for the 4 steel bearing caps and 2 shims, with a cut list. |
+| [`hardware/`](hardware/BUILD.md) | Assembly, power, Pi setup, [wiring diagram](hardware/wiring_diagram.svg), [bill of materials](hardware/data/bom.json), placement data, print layout and audio clearance tools. |
+| `hardware/stl/` | Every part to print: 42 files as STL and 3MF (43 pieces). `manifest.json` lists each one with its material, count and size. |
+| `hardware/stl/print_plate/` | `microquack_plates.3mf`: all 43 pieces on 7 Bambu Studio plates. |
+| `hardware/stl/steel/` | DXF and STEP files for the 4 steel bearing caps and 2 shims, with a cut list. |
 | `frontend/` | The interactive 3D assembly website and the project roadmap. |
-| `docs/` | Build notes, wiring and Pi setup ([BUILD.md](docs/BUILD.md)) and the [wiring diagram](docs/wiring_diagram.svg). |
+| [`docs/需求/`](docs/需求/) | Current behavior and checks for each feature. |
 | `sim/` | The MuJoCo simulation model, generated from the website model. |
 | [`agent/claude/`](agent/claude/) | PPO trainer, Isaac Lab setup, smoke test, training queue, MP4 recording and ONNX export. |
 | [`agent/astra/`](agent/astra/) | Local MuJoCo controls for a desktop assistant, a simulated head camera and a test for starting from rest. |
 | [`policy/`](policy/) | Shared Isaac Lab tasks, trained models and their specifications, plus the original training commands. |
 | `runtime/` | `find_imu_remap.py`: run it on the Pi to find the BNO055 axis remap. |
-| `tools/` | `make_bambu_plates.py`: rebuilds the print plates. `site.py`: previews and builds the website. |
+| `tools/` | Site preview and build tools. The original `make_bambu_plates.py` command forwards to `hardware/`. |
 
 ## Print
 
-Open `stl/print_plate/microquack_plates.3mf` in Bambu Studio. Plates 1–6 are PLA; plate 7 is TPU (soles and mouth). It is set up for a P2S; change the printer in Bambu Studio if you have another one. All seven plates take about 31 hours.
+Open `hardware/stl/print_plate/microquack_plates.3mf` in Bambu Studio. Plates 1–6 are PLA; plate 7 is TPU (soles and mouth). It is set up for a P2S; change the printer in Bambu Studio if you have another one. All seven plates take about 31 hours.
 
-To rebuild the plates (needs Bambu Studio and numpy): `python tools/make_bambu_plates.py`.
+To rebuild the plates (needs Bambu Studio and numpy): `python hardware/make_bambu_plates.py`.
 
 ## Website
 
-The site is published at <https://kaifanyu.github.io/microquack/>. Its pages are in `frontend/`; the print files in `stl/` and `docs/wiring_diagram.svg` are served alongside them. To preview it, from the repo root (standard library only):
+The site is published at <https://kaifanyu.github.io/microquack/>. Its pages are in `frontend/`. The site tool mounts print files, the wiring diagram and four hardware data files from `hardware/` at their original URLs. To preview it, use the Python standard library from the repo root.
 
 ```sh
 python tools/site.py serve      # http://localhost:8742/
@@ -36,7 +37,7 @@ python tools/site.py serve      # http://localhost:8742/
 
 To publish, push to `main`: `.github/workflows/pages.yml` runs `python tools/site.py build`, which assembles the site in `_site/`, checks every local link, and deploys it. Before the first deploy, set the repo's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. Links to Markdown and code open the files on GitHub.
 
-The home page (`index.html`) shows the duck walking in a sim preview, photos, the 3D assembly and the bill of materials (`frontend/data/bom.json`; printed and steel parts are counted from `stl/manifest.json`). The workbench is `workbench.html`. The Roadmap page (`roadmap.html`) tracks the pipeline from the room scan to the agent. It reads `frontend/data/roadmap.json`: to record progress, set a step's `status` to `done`, `doing` or `todo` and change `updated`. Stage and overall progress are counted from the steps.
+The home page (`index.html`) shows the duck walking in a sim preview, photos, the 3D assembly and the bill of materials (`hardware/data/bom.json`; printed and steel parts are counted from `hardware/stl/manifest.json`). The workbench is `workbench.html`. The Roadmap page (`roadmap.html`) tracks the pipeline from the room scan to the agent. It reads `frontend/data/roadmap.json`: to record progress, set a step's `status` to `done`, `doing` or `todo` and change `updated`. Stage and overall progress are counted from the steps.
 
 ## Simulation
 
@@ -157,7 +158,7 @@ python sim/play_posture.py --video getup.mp4     # fall, get up, sit, stand, sho
 
 ## Build
 
-[docs/BUILD.md](docs/BUILD.md) covers the Open Duck Mini v2 parts to reuse, the parts to buy, power and wiring, Pi setup and the runtime changes.
+[hardware/BUILD.md](hardware/BUILD.md) covers the Open Duck Mini v2 parts to reuse, the parts to buy, power and wiring, Pi setup and the runtime changes.
 
 ## Credits
 

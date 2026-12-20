@@ -167,7 +167,7 @@ M12 镜头随头部转动，没有独立云台。当前 Walk 会主动把颈部�
 1. 让参与者自愿提供正面、侧转和不同光照下的 3–5 张照片，另留一组现场照片做验证。在电脑本地登记名字和允许播放的问候语，每张只保留一张清晰人脸。模板和原片放在仓库外，可随时删除。
 2. 用 Pi 的 CSI 摄像头取画面，电脑端用 OpenCV [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) 检测脸并找关键点，按眼鼻位置对齐，用 [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) 提取归一化特征。两者来自维护中的 OpenCV Zoo，目录许可分别为 [MIT](https://github.com/opencv/opencv_zoo/blob/main/models/face_detection_yunet/LICENSE) 和 [Apache-2.0](https://github.com/opencv/opencv_zoo/blob/main/models/face_recognition_sface/LICENSE)。几张照片就能建立模板，无须重训识别网络。
 3. 用[余弦相似度](https://docs.opencv.org/4.x/d0/dd4/tutorial_dnn_face.html)比较模板。用这台相机拍到的本人和未登记者校准阈值与前两名差距。连续多帧一致才叫名字。多人同框、低分、模糊或候选接近时只说“你好”。同一个人停留时只问候一次。照片也可能触发识别，这个结果只用于问候。
-4. 先把几句问候录成音频放在 Pi 上，让电脑只传音频编号。这样测试时不用等语音合成。先试两位登记者、一位陌生人、两人同框、逆光和遮挡。记录叫错名字、漏认和重复问候次数。安装功放和扬声器见[装配说明](../../docs/BUILD.md#optional-head-audio)。
+4. 先把几句问候录成音频放在 Pi 上，让电脑只传音频编号。这样测试时不用等语音合成。先试两位登记者、一位陌生人、两人同框、逆光和遮挡。记录叫错名字、漏认和重复问候次数。安装功放和扬声器见[装配说明](../../hardware/BUILD.md#optional-head-audio)。
 
 ## Astra 的工作方式
 
@@ -186,5 +186,5 @@ python -m unittest discover -s agent/astra
 python agent/astra/starts.py
 python sim/play_policy.py policy/trained/Walk.onnx --check
 python -m pip install "trimesh>=4.6" python-fcl
-python agent/astra/check_audio.py
+python hardware/check_audio.py
 ```

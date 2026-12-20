@@ -1,12 +1,12 @@
 """Serve or build the Microquack website.
 
-The site root is frontend/. The print files in stl/ and the wiring diagram in docs/ are
-mounted into it, so the local server and the published site have the same layout:
+The site root is frontend/. Hardware files keep the same URLs in preview and on Pages:
 
-    /                       frontend/index.html (workbench)
+    /                       frontend/index.html
     /roadmap.html           frontend/roadmap.html
-    /stl/...                stl/...
-    /docs/wiring_diagram.svg
+    /stl/...                hardware/stl/...
+    /docs/wiring_diagram.svg hardware/wiring_diagram.svg
+    /data/<hardware>.json   hardware/data/<hardware>.json
 
 Usage, from the repo root (standard library only):
     python tools/site.py serve [--port 8742]   # preview at http://localhost:8742/
@@ -29,10 +29,13 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "frontend"
+HARDWARE = ROOT / "hardware"
 # URL path inside the site -> path in the repo.
 MOUNTS = {
-    "stl": ROOT / "stl",
-    "docs/wiring_diagram.svg": ROOT / "docs" / "wiring_diagram.svg",
+    "stl": HARDWARE / "stl",
+    "docs/wiring_diagram.svg": HARDWARE / "wiring_diagram.svg",
+    **{f"data/{name}.json": HARDWARE / "data" / f"{name}.json"
+       for name in ("bom", "electronics", "motor_routes", "placement")},
 }
 SKIP = {"AGENTS.md"}  # notes for agents in frontend/, not part of the site
 BASE = "/microquack/"  # where GitHub Pages serves the site; 404.html links from here
@@ -106,6 +109,7 @@ def local_links(out: Path):
             if not urlsplit(tool["url"]).scheme:
                 yield out / "roadmap.html", out / urlsplit(tool["url"]).path
     manifest = json.loads((out / "stl" / "manifest.json").read_text(encoding="utf-8"))
+    yield out / "stl" / "manifest.json", out / manifest["summary"]["print_plate"]
     for part in manifest["parts"]:
         for paths in (part.get("files") or {}).values():
             for path in [paths] if isinstance(paths, str) else paths:
