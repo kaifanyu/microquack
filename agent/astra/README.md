@@ -1,5 +1,7 @@
 # Microquack 的动作训练和 Skydive 接入
 
+这个目录维护本地 MuJoCo 控制台、动作交接和起步测试。先看[仓库与环境](../context/README.md)。训练入口见 [Claude](../claude/README.md)，桌面操作和模型接口的分工见 [Skydive 实验方案](../skydive/README.md)。
+
 默认的 Walk 控制全身。要边走边转头，先核对 [Walk10D](#walk10d) 的输入、输出和训练步骤。两种模式共用一个网页。
 
 ## 试一次语音控制

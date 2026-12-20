@@ -15,8 +15,10 @@ Status: designed, not yet built or tested on hardware.
 | `frontend/` | The interactive 3D assembly website and the project roadmap. |
 | [`docs/需求/`](docs/需求/) | Current behavior and checks for each feature. |
 | `sim/` | The MuJoCo simulation model, generated from the website model. |
+| [`agent/context/`](agent/context/README.md) | Start here for the repository map, setup, agent roles and milestone criteria. |
 | [`agent/claude/`](agent/claude/) | PPO trainer, Isaac Lab setup, smoke test, training queue, MP4 recording and ONNX export. |
 | [`agent/astra/`](agent/astra/) | Local MuJoCo controls for a desktop assistant, a simulated head camera and a test for starting from rest. |
+| [`agent/skydive/`](agent/skydive/README.md) | Desktop test tasks and the proposed multi-model tool interface. |
 | [`policy/`](policy/) | Shared Isaac Lab tasks, trained models and their specifications, plus the original training commands. |
 | `runtime/` | `find_imu_remap.py`: run it on the Pi to find the BNO055 axis remap. |
 | `tools/` | Site preview and build tools. The original `make_bambu_plates.py` command forwards to `hardware/`. |

@@ -30,10 +30,15 @@ Microquack 是一只用 14 个 STS3215 舵机的小型双足鸭子机器人：�
 | 给用户看的说明 | `README.md` | 是什么、怎么打印、怎么跑网站和仿真 |
 | 硬件目录和网站路径约定 | `hardware/AGENTS.md` | 实物源文件、单位、发布路径和旧命令 |
 | 装配、电源、接线和 Pi 设置 | `hardware/BUILD.md` | 照着能装起来的步骤和尺寸 |
-| 接线图与电子件布局 | `hardware/wiring_diagram.svg`、`hardware/data/` | 接线端子、板件坐标和电机走线 |
-| Claude 训练脚本和 Astra 仿真入口 | `agent/AGENTS.md` | 共享目录、兼容入口和各自的测试方法 |
+| 装配旧链接 | `docs/BUILD.md` | 仅指向硬件目录里的现行说明 |
+| 接线图 | `hardware/wiring_diagram.svg` | 线缆两端的接线端子 |
+| 电子件布局与走线 | `hardware/data/` | 板件坐标、接线和电机走线 |
+| Agent 分工 | `agent/AGENTS.md` | 上下文位置、共享目录和兼容入口 |
+| 新 Agent 接手 | `agent/context/README.md` | 仓库树、搭建顺序、任务分工和里程碑来源 |
+| Claude 训练入口 | `agent/claude/README.md` | 环境、队列、产物与交接 |
+| Skydive 与多模型实验 | `agent/skydive/README.md` | 区分现有网页操作和拟议的工具调用、并行动作与验收场景 |
 | Astra 的项目判断 | `.hypo/thinking/astra.md` | Multi-Hypo 的四个小标题，写当前判断、顾虑、下一步和疑问 |
-| 模仿学习与 Skydive 接入方案 | `agent/astra/README.md` | 方案、依据、复现实验和验收条件 |
+| Astra 仿真控制台和模仿学习 | `agent/astra/README.md` | 当前操作、复现实验和验收条件 |
 | 训练说明 | `policy/README.md` | 服务器要求、命令、观测和动作布局 |
 | 钢件切割清单 | `hardware/stl/steel/README.md` | 零件、厚度、数量 |
 | 产品现在的样子 | `docs/需求/<功能>.md` | 见 `docs/需求/AGENTS.md` |
