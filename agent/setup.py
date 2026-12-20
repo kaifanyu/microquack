@@ -28,8 +28,27 @@ def checkout(key, ref):
     return dest
 
 
+def bind_tool_paths(key, src, target):
+    """Keep the bundled tools in the pinned checkout when installing a standalone skill."""
+    if key not in ("cadsmith", "physical-engineering"):
+        return
+    path = target / "SKILL.md"
+    text = path.read_text(encoding="utf-8")
+    if key == "cadsmith":
+        note = (f"Run CADSmith commands from `{src.relative_to(ROOT).as_posix()}` relative to "
+                "the Microquack root. Resolve project input and output paths before changing directories.")
+        text = text.replace("\n---\n", f"\n---\n\n{note}\n", 1)
+    else:
+        plugin = (src / CONFIG[key]["skills_dir"]).parent
+        relative = Path(os.path.relpath(plugin, target)).as_posix()
+        text = text.replace("../../references/", f"{relative}/references/")
+        text = text.replace("the installed root, two directories above this skill directory",
+                            f"the absolute path of `{plugin.relative_to(ROOT).as_posix()}` in Microquack")
+    path.write_text(text, encoding="utf-8")
+
+
 def install_skills(key, src):
-    folder = src / "hw/skills" if key == "multi" else src / "skills"
+    folder = src / CONFIG[key].get("skills_dir", "skills")
     for name in CONFIG[key]["skills"]:
         source = folder / name
         if not (source / "SKILL.md").is_file():
@@ -41,6 +60,7 @@ def install_skills(key, src):
                 print("Keeping existing", target)
             else:
                 shutil.copytree(source, target)
+                bind_tool_paths(key, src, target)
                 print("Installed", target)
 
 
@@ -61,7 +81,7 @@ def multi_source():
 
 
 def install(sim):
-    for key in ("workflow", "expression"):
+    for key in ("workflow", "expression", "cadsmith", "baratilab", "physical-engineering"):
         install_skills(key, checkout(key, CONFIG[key]["ref"]))
     if sim:
         env = ROOT / ".venv"

@@ -12,7 +12,69 @@
   "multi": {
     "repo": "https://github.com/kaifanyu/Hypo-Workflow.git",
     "ref": "multi-hypo",
+    "skills_dir": "hw/skills",
     "skills": ["hypo-init", "hypo-cleanup", "hypo-rebuttal", "hypo-tryout"]
+  },
+  "cadsmith": {
+    "repo": "https://github.com/JonFermin/cadsmith.git",
+    "ref": "00c334dd4202116091e2cca75296333757947366",
+    "skills_dir": ".claude/skills",
+    "skills": [
+      "edit-model",
+      "export-model",
+      "make-mechanism",
+      "make-model"
+    ]
+  },
+  "baratilab": {
+    "repo": "https://github.com/BaratiLab/mechanical-engineering-skills.git",
+    "ref": "119b1a946e2ea43784f5d045057b59757a1a7dd1",
+    "skills_dir": "skills",
+    "skills": [
+      "agentscad-fdm-dfam",
+      "am-alloy-screening",
+      "am-literature-rag",
+      "cadsmith-text-to-cad",
+      "cfd-simulation-setup",
+      "design-review-package",
+      "dfm-review",
+      "drawing-gdt-review",
+      "engineering-calc-report",
+      "equation-discovery",
+      "image2gcode",
+      "lattice-inverse-design",
+      "linkage-synthesis",
+      "llm-3d-print-monitor",
+      "llm-mechanical-designer",
+      "lpbf-defect-prediction",
+      "lpbf-superres",
+      "machine-element-sizing",
+      "material-selection",
+      "mechanical-teardown",
+      "mechanics-visuals",
+      "meltpool-geometry",
+      "parametric-part-cad",
+      "query2cad-freecad",
+      "quick-fea",
+      "rocketsmith",
+      "sketch-to-cad",
+      "sls-process-optimization",
+      "stress-field-surrogate",
+      "thermal-fluids-calc",
+      "thermal-porosity",
+      "tolerance-stackup",
+      "worked-problem-generator"
+    ]
+  },
+  "physical-engineering": {
+    "repo": "https://github.com/openai/community-plugins.git",
+    "ref": "a90599f63c069bc34bc3898c8c6ac907962a6961",
+    "skills_dir": "plugins/physical-engineering/skills",
+    "skills": [
+      "engineer-subsystem",
+      "prepare-engineering-handoff",
+      "verify-engineering-design"
+    ]
   },
   "host": {
     "visualize": "会话中的交互图，由客户端提供",

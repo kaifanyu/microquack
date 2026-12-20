@@ -28,9 +28,14 @@ python agent/setup.py
 | --- | --- | --- |
 | 文档与协作检查 | Hypo Workflow 3.3.0，附 hypo-workflow-init、hypo-workflow-cleanup、hypo-workflow-experience | 固定 Git 版本，使用 `python agent/setup.py hw status` |
 | 中文写作与汇报 | hypo-exp 1.3.0 | 自动安装 |
+| 机械设计与运动装配 | [CADSmith](https://github.com/JonFermin/cadsmith) · 4 项 | 自动安装，含 `make-model`、`make-mechanism` |
+| 尺寸、公差与工程验证 | [BaratiLab Mechanical Engineering Skills](https://github.com/BaratiLab/mechanical-engineering-skills) · 33 项 | 自动安装，含 `tolerance-stackup`、`cadsmith-text-to-cad` |
+| 电子件与机械装配 | [OpenAI Physical Engineering](https://github.com/openai/community-plugins/tree/main/plugins/physical-engineering) · 3 项 | 自动安装，含 `engineer-subsystem`、`verify-engineering-design`、`prepare-engineering-handoff` |
 | 多 Agent 讨论 | hypo-init、hypo-cleanup、hypo-rebuttal、hypo-tryout | 有 Multi-Hypo 源码时自动安装 |
 | 会话可视化 | visualize | 由聊天客户端提供 |
 | 可选工具 | computer-use、impeccable | 需要浏览器验收或网站设计时，按客户端能力另行配置 |
+
+每次运行安装器都会补齐缺少的工程技能。三套工具的源码版本固定在清单里。首次建模或检查电路板时，按所选技能的说明准备 CAD 运行环境或 KiCad。
 
 ### Multi-Hypo 讨论
 
