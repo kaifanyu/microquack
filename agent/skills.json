@@ -1,0 +1,22 @@
+{
+  "workflow": {
+    "repo": "https://github.com/HypoxanthineOvO/Hypo-Workflow.git",
+    "ref": "b01f871100918249b9e1bb68643c7a8cbb07d1ff",
+    "skills": ["cleanup", "experience", "init"]
+  },
+  "expression": {
+    "repo": "https://github.com/HypoxanthineOvO/Hypo-Expression.git",
+    "ref": "v1.3.0",
+    "skills": ["hypo-exp"]
+  },
+  "multi": {
+    "repo": "https://github.com/kaifanyu/Hypo-Workflow.git",
+    "ref": "multi-hypo",
+    "skills": ["hypo-init", "hypo-cleanup", "hypo-rebuttal", "hypo-tryout"]
+  },
+  "host": {
+    "visualize": "会话中的交互图，由客户端提供",
+    "computer-use": "可选的桌面操作和浏览器验收，由客户端提供",
+    "impeccable": "网站设计参考，按需另装"
+  }
+}

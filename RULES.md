@@ -35,6 +35,7 @@ Microquack 是一只用 14 个 STS3215 舵机的小型双足鸭子机器人：�
 | 电子件布局与走线 | `hardware/data/` | 板件坐标、接线和电机走线 |
 | Agent 分工 | `agent/AGENTS.md` | 上下文位置、共享目录和兼容入口 |
 | 新 Agent 接手 | `agent/context/README.md` | 仓库树、搭建顺序、任务分工和里程碑来源 |
+| 项目技能来源 | `agent/skills.json` | 工具版本、技能清单和可选客户端能力 |
 | Claude 训练入口 | `agent/claude/README.md` | 环境、队列、产物与交接 |
 | Skydive 与多模型实验 | `agent/skydive/README.md` | 区分现有网页操作和拟议的工具调用、并行动作与验收场景 |
 | Astra 的项目判断 | `.hypo/thinking/astra.md` | Multi-Hypo 的四个小标题，写当前判断、顾虑、下一步和疑问 |

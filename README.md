@@ -4,6 +4,56 @@ A small walking duck robot: the Microduck layout with 14 Feetech STS3215 servos,
 
 Status: designed, not yet built or tested on hardware.
 
+## 新电脑和新会话
+
+### 新会话提示词
+
+在 Microquack 仓库里打开新聊天，贴上这一段。
+
+> 请先只读接手 Microquack。按顺序读根目录 AGENTS.md、RULES.md、STATUS.md、BOARD.md，再读 agent/AGENTS.md、agent/context/README.md 和 .hypo/thinking/astra.md。看 git status、最近五次提交和 frontend/data/roadmap.json，对照需要的分区规则、需求、源码和模型规格核实进度。用 hw status 查看占用，如果没有全局中文 hw，用 python agent/setup.py hw status。分清本机、训练机和真机，分清已经验证、写好待测、还在设计的功能。用中文简短告诉我项目目标、当前可用能力、最近改了什么、未解决的问题、建议下一步和其他 Agent 在改什么。列出不一致或缺失的信息。先等我提问，不要自动接着旧任务做，不改文件，不安装、不训练、不启动服务、不调用其他 Agent。
+
+### 第一次安装
+
+准备 Git 和 Python 3.12。在仓库根目录运行一次。克隆仓库本身不会执行安装代码。
+
+```sh
+python agent/setup.py
+```
+
+需要在同一次安装中准备桌面 MuJoCo 控制台依赖时，改用 `python agent/setup.py --sim`。它把依赖装到项目的 `.venv`。GPU 训练另按 [Isaac Lab 说明](policy/README.md) 设置。安装后重新打开聊天，让客户端发现技能。
+
+[技能清单](agent/skills.json) 和 [安装器](agent/setup.py) 随仓库保存。安装器把工具放在 `.agent-tools/`，把技能分别放在项目的 `.agents/skills/` 和 `.claude/skills/`。再次运行会保留已有技能目录。全局 `hw` 保持原样。
+
+| 类型 | 名称 | 来源 |
+| --- | --- | --- |
+| 文档与协作检查 | Hypo Workflow 3.3.0，附 hypo-workflow-init、hypo-workflow-cleanup、hypo-workflow-experience | 固定 Git 版本，使用 `python agent/setup.py hw status` |
+| 中文写作与汇报 | hypo-exp 1.3.0 | 自动安装 |
+| 多 Agent 讨论 | hypo-init、hypo-cleanup、hypo-rebuttal、hypo-tryout | 有 Multi-Hypo 源码时自动安装 |
+| 会话可视化 | visualize | 由聊天客户端提供 |
+| 可选工具 | computer-use、impeccable | 需要浏览器验收或网站设计时，按客户端能力另行配置 |
+
+### Multi-Hypo 讨论
+
+安装器优先读取同级的 `../multi-hypo/`。没有这个目录时，检查 `kaifanyu/Hypo-Workflow` 的 `multi-hypo` 分支。分支尚未发布时会提示跳过讨论组件，基础工具仍可用。也可将另一份 Multi-Hypo 仓库克隆到同级目录，再执行安装。若改用其他远程仓库或分支，同步修改清单里的 `multi.repo` 和 `multi.ref`。远程源码按首次取得的版本缓存。
+
+以下命令从 Microquack 根目录运行。本机已有同级源码时可直接使用讨论入口。
+
+```sh
+python agent/setup.py multi agents
+python agent/setup.py multi ui
+python agent/setup.py multi debate
+```
+
+先用 `agents` 确认参与者可用。Astra 使用 Codex，Claude 使用 Claude Code，Gemini 使用 Antigravity CLI 或 Gemini CLI。各自安装并登录。打开页面的 **Rebuttals** 发起讨论，或在两位参与者都就绪后执行以下示例。实际讨论会使用各自账号的额度。
+
+```sh
+python agent/setup.py multi ask "Walk10D 如何验证边走边看时的稳定性？" --agents astra,claude --rounds 2
+```
+
+首轮各自回答，下一轮就分歧互相回应。在页面记录决定。无法直接调用的参与者可在自己的客户端用页面给出的参与提示，把提示中的 `hw debate` 替换成 `python agent/setup.py multi debate`。项目判断保存在 `.hypo/thinking/`，讨论保存在 `.hypo/debates/`。提交或公开前检查这些内容。
+
+中文项目保留根目录的 `AGENTS.md`、`RULES.md`、`STATUS.md` 和 `BOARD.md`。当前 Multi-Hypo 按英文标题读取文档地图和协作板，目录占用和文档检查用中文 Workflow 核对。`PRODUCT.md` 提供网站设计背景，迁移时要同步更新规则中的文档地图。
+
 ## What's here
 
 | Folder | Contents |

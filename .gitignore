@@ -2,6 +2,8 @@ __pycache__/
 *.pyc
 .venv/
 .claude/
+.agent-tools/
+.agents/skills/
 *.gcode
 *.gcode.3mf
 .DS_Store
