@@ -1,0 +1,152 @@
+1 leg (right; the left is its mirror)
+  ok    shin into the ankle  <- angled in from [20, 17, -22]
+  ok    ankle servo with its horn, slid into the shin  <- +x5 then +y0.6 then +x
+  ok      screws PA2 shin -> ankle servo, lower x2 from -z
+  ok      screws PA2 shin -> ankle servo, upper x2 from -z
+  ok      screws M3 ankle -> horn x4 from +z
+  ok    foot onto ankle  <- angled in from [-17, -30, 3]
+  ok      screws foot x1 from +y
+  ok    sole  <- -y
+  ok    ankle bearing  <- -z
+  ok    bearing inner cap  <- -z
+  ok      screws PA1.6 cap -> shin x4 from -z
+  ok    bearing outer keeper  <- -z
+  ok      screws PA2 keeper -> ankle x2 from -z
+  ok    servo leg_2 into thigh  <- -z
+  ok    servo upper_leg_right into thigh  <- -z
+  ok      screws PA2 thigh -> servos x8 from +z
+  ok    horn on servo leg_2  <- -z
+  ok      screws M3 horn centre x1 from -z
+  ok    horn on servo upper_leg_right  <- -z
+  ok      screws M3 horn centre x1 from -z
+  ok    knee plate  <- -z
+  ok      screws KA2 knee plate x4 from -z
+  ok    lower leg onto knee horn  <- -z
+  ok      screws M3 shin -> knee horn x4 from -z
+  ok    hip link onto hip-pitch horn  <- -z
+  ok      screws M3 hip link -> pitch horn x4 from -z
+2 torso
+  ok    right hip-yaw servo under the deck  <- -y
+  ok      screws PA2 deck -> right yaw servo x4 from +y
+  ok    right yaw horn  <- -y
+  ok      screws M3 right yaw horn centre x1 from -y
+  ok    right bearing into frame  <- +y
+  ok    right keeper  <- +y
+  ok      screws PA2 right keeper -> frame x3 from +y
+  ok    right inner cap on the bearing  <- +y
+  ok    right frame up onto the deck  <- -y
+  ok      screws PA2 deck -> right frame x2 from +y
+  ok    right yaw link from below  <- -y
+  ok      screws M3 right link + cap -> yaw horn x4 from -y
+  ok    right hip-roll servo into link  <- +x
+  ok      screws PA2 right link -> roll servo x4 from -x
+  ok    right hip-roll horn  <- +x
+  ok      screws M3 right roll horn centre x1 from +x
+  ok    left hip-yaw servo under the deck  <- -y
+  ok      screws PA2 deck -> left yaw servo x4 from +y
+  ok    left yaw horn  <- -y
+  ok      screws M3 left yaw horn centre x1 from -y
+  ok    left bearing into frame  <- +y
+  ok    left keeper  <- +y
+  ok      screws PA2 left keeper -> frame x3 from +y
+  ok    left inner cap on the bearing  <- +y
+  ok    left frame up onto the deck  <- -y
+  ok      screws PA2 deck -> left frame x2 from +y
+  ok    left yaw link from below  <- -y
+  ok      screws M3 left link + cap -> yaw horn x4 from -y
+  ok    left hip-roll servo into link  <- +x
+  ok      screws PA2 left link -> roll servo x4 from -x
+  ok    left hip-roll horn  <- +x
+  ok      screws M3 left roll horn centre x1 from +x
+3 back module, on the bench
+  ok    IMU onto the casing posts  <- +x
+  ok      screws M2.5 IMU x4 from +x
+  ok    charger into its bay  <- +x
+  ok    switch  <- +y
+  ok    WAGO J1 into the foot  <- +y
+  ok    WAGO J2 into the foot  <- +y
+  ok    WAGO J3 into the foot  <- +y
+  ok    holder from below  <- -y
+  ok    foot closes the casing  <- -y
+  ok      screws M3 foot x2 from -y
+4 back module onto the torso
+  ok    casing module onto the deck  <- -x
+  ok      screws PA2 deck -> casing x4 from +y
+  ok    BMS into its cradle  <- -x
+  ok    cradle with BMS under the deck  <- -y
+  ok    UBEC tray onto the deck  <- +y
+  ok      screws PA2 tray + deck -> cradle x2 from +y
+  ok    UBEC into its tray  <- +y
+5 head
+  ok    motor support under the roll servo  <- -y
+  ok    clamp cap  <- +y
+  ok      screws M3 clamp bolts x2 from +y
+  ok    roll horn  <- angled in from [23, 13, 23]
+  ok      screws M3 roll horn centre, 40 mm key x1 from +x
+  ok    head carrier onto the roll horn  <- angled in from [12, -29, -14]
+  ok      screws M3 carrier -> roll horn, 40 mm key x4 from +x
+  ok    head-yaw servo into carrier  <- -y
+  ok      screws PA2 carrier -> yaw servo x4 from +y
+  ok    jaw servo  <- -z
+  ok    jaw servo retainer  <- -z
+  ok      screws M2 retainer x4 from -z
+  ok    speaker into the bottom head shell, on the bench  <- angled in from [5, 18, -6]
+  ok    speaker_amp_bracket into the bottom head shell, on the bench  <- +y
+  ok    amp into the bottom head shell, on the bench  <- +y
+  ok      screws KA2 bracket -> shell x2 from +y
+  ok    bottom head shell with the speaker  <- -y
+  ok      screws M3 motor support -> shell x4 from +y
+  ok    jaw (horn off the servo), forced past the shell  <- angled in from [-29, -18, -4]
+  ok    jaw bearing, from inside the head  <- -z15 then -y
+  ok    jaw washer, from inside the head  <- -z11 then +y
+  ok    jaw lock nut, from inside the head  <- angled in from [-21, -1, -28]
+  ok      screws M3 jaw pivot, from outside x1 from +z
+  ok    head-yaw horn onto fork  <- +y
+  ok      screws M3 fork -> yaw horn x4 from -y
+  ok    fork onto the head-yaw servo  <- -y
+  ok      screws M3 head-yaw horn centre x1 from -y
+6 neck
+  ok    second neck servo  <- +y
+  ok    front bridge  <- -z
+  ok    rear bridge  <- +z
+  ok      screws PA2 front bridge x4 from -z
+  ok      screws PA2 rear bridge x4 from +z
+  ok    neck_upper horn  <- -z
+  ok    neck_upper idler  <- +z
+  ok    neck_lower horn  <- -z
+  ok    neck_lower idler  <- +z
+  ok    neck into the fork  <- -y
+  ok      screws M3 fork -> neck horn x4 from -z
+  ok      screws M3 fork -> neck idler x4 from +z
+  ok    neck and head over the open body  <- +y
+7 shells, legs, head
+  ok    left shell (rubs the bearing keeper)  <- -z
+  ok    right shell (rubs the bearing keeper)  <- +z
+  ok      screws M3 shell -> neck -z x4 from -z
+  ok      screws PA2 shell -> deck -z x2 from -z
+  ok      screws M3 shell -> neck +z x4 from +z
+  ok      screws PA2 shell -> deck +z x2 from +z
+  ok    right leg onto the roll horn  <- +x
+  ok      screws M3 hip link -> roll horn x4 from +x
+  ok    head carrier plate  <- +y
+  ok    Pi  <- +y
+  ok    bus adapter  <- +y
+  ok      screws M2.5 Pi x4 from +y
+  ok      screws M2.5 adapter x4 from +y
+  face and jaw (soft parts and press fits, looser limit)
+  ok    camera bracket onto the back of the face, on the bench  <- -x
+  ok      screws M2.5 bracket x4 from -x
+  ok    camera under the bracket's hook  <- angled in from [-26, -14, -17]
+  ok      screws M2 camera x2 from -x
+  ok    face with the camera  <- +y
+  ok    top head shell  <- +y
+  ok      screws M3 bottom shell -> top shell x3 from -y
+  ok      screws M2 roof bolts, rear x2 from +y
+  ok      screws M2 roof bolts, front x2 from +y
+8 service, finished duck
+  ok      screws M3 foot x2 from -y
+  ok    foot with the WAGOs off  <- -y
+  ok    holder out  <- -y
+  BLOCK   screws M2.5 IMU (expected to be blocked: take the back module off first) x4 from +x  [((132.38, -10.8), 'servo yaw2roll', 166.2), ((132.38, -10.8), 'cradle', 6.9), ((132.38, -10.8), 'BMS', 6.0), ((132.38, -10.8), 'left_shell', 37.0), ((132.38, 10.8), 'servo bearing_roll', 166.1), ((132.38, 10.8), 'cradle', 6.9), ((132.38, 10.8), 'BMS', 6.0), ((132.38, 10.8), 'right_shell', 37.1), ((147.62, -10.8), 'servo yaw2roll', 177.0), ((147.62, -10.8), 'cradle', 6.9), ((147.62, -10.8), 'BMS', 5.1), ((147.62, 10.8), 'servo bearing_roll', 177.0), ((147.62, 10.8), 'cradle', 6.9), ((147.62, 10.8), 'BMS', 5.1)]
+not in a step: ['jaw_soft', 'noenoeil', 'soft_mouth_top']
+BLOCKED: none

@@ -326,7 +326,7 @@ html:has(.home-page) {
 }
 .frame--assembly .frame__cover {
   align-items: flex-start;
-  justify-content: flex-start;
+  justify-content: center;
   padding: 16px;
 }
 
@@ -505,8 +505,11 @@ html:has(.home-page) {
   .photo {
     scroll-snap-align: start;
   }
+  .frame--assembly .frame__cover {
+    justify-content: flex-start;
+  }
   .frame--assembly {
-    height: 480px;
+    height: 580px;
     margin-inline: -18px;
     border-radius: 0;
     border-inline: 0;

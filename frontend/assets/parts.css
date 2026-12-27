@@ -1,0 +1,80 @@
+body.parts-page {height:auto; overflow:auto; font-variant-numeric:tabular-nums}
+.parts-page main {
+  display:grid; grid-template-columns:minmax(360px, 32%) minmax(0, 1fr);
+  gap:20px; max-width:1720px; margin:auto; padding:20px;
+}
+.parts-page section {
+  background:var(--paper); border:1px solid var(--line); border-radius:12px;
+  height:max(700px, calc(100dvh - 108px)); padding:18px; display:flex;
+  flex-direction:column; gap:12px; min-width:0;
+}
+.parts-page .row, .views {display:flex; align-items:center; justify-content:space-between; gap:10px}
+.parts-page h1, .parts-page h2 {font-size:21px; line-height:1.25}
+.parts-page label, #download {white-space:nowrap; font-size:13px; font-weight:600; cursor:pointer}
+.parts-page input {accent-color:var(--accent); vertical-align:middle}
+#search {width:100%; min-width:0; border:1px solid var(--line); padding:9px; border-radius:6px}
+#count {color:var(--good); font-weight:600; font-size:13px}
+.list {overflow:auto; flex:1; margin:0 -18px; border-block:1px solid var(--line)}
+.catalog table {border-collapse:collapse; width:100%; text-align:left; font-size:12px}
+.catalog th {position:sticky; top:0; background:var(--field); font-weight:600}
+.catalog :is(th,td) {padding:10px 5px; color:var(--muted)}
+.catalog :is(th,td):first-child {padding-left:16px}
+.catalog :is(th,td):last-child {padding-right:16px; text-align:right}
+.catalog td {border-bottom:1px solid var(--field)}
+.catalog td:nth-child(3) {white-space:nowrap; font-size:11px}
+.catalog tbody tr {cursor:pointer}
+.catalog tbody tr:hover {background:var(--bg)}
+.catalog tr.active {background:#fff1e9; box-shadow:inset 3px 0 var(--accent-fill)}
+.catalog tr.active a {color:var(--accent)}
+.catalog tr.done td:first-child {color:var(--good); font-weight:700}
+.catalog a {display:block; font-size:13px; font-weight:550; color:var(--ink); text-decoration:none}
+#empty {padding:20px}
+#file, #storage, .hint, #faces {font-size:12px; color:var(--muted); overflow-wrap:anywhere}
+.viewport {
+  position:relative; flex:1; min-height:240px; border-radius:8px; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 40%,#fff,var(--field));
+}
+.viewport canvas {position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab}
+.viewport canvas:active {cursor:grabbing}
+.zoom {position:absolute; top:12px; right:12px; display:grid; gap:4px}
+#faces {position:absolute; bottom:12px; left:14px; pointer-events:none}
+#message {position:absolute; inset:45% 15% auto; text-align:center; color:var(--accent); pointer-events:none}
+.views {justify-content:center; flex-wrap:wrap; gap:5px}
+.views button {font-size:12px; padding:6px 10px; min-height:34px}
+.views button[aria-pressed=true] {background:var(--ink); color:white}
+.hint {text-align:center}
+#note {margin-top:4px; font-size:13px; color:var(--muted); max-height:6em; overflow:auto}
+.steps {border-top:1px solid var(--line); padding-top:12px}
+@media(max-width:850px) {
+  .parts-page main {display:flex; flex-direction:column; padding:10px; gap:10px}
+  .parts-page section {height:auto; padding:12px}
+  .parts-page .detail {order:-1}
+  .parts-page .catalog {height:65dvh}
+  .list {margin:0 -12px}
+  .viewport {flex:none; height:42dvh}
+  .parts-page h2 {font-size:17px}
+  .steps button {padding:6px; font-size:12px}
+  .hint {display:none}
+}
+
+/* Test prints page */
+.hint-left {font-size:12px; color:var(--muted)}
+.plates {font-variant-numeric:tabular-nums}
+.catalog .plates td {padding:6px 5px; font-size:12px}
+.catalog .plates tr {cursor:default}
+.catalog .plates td:first-child {padding-left:0; color:var(--ink)}
+.catalog .plates td:last-child {padding-right:0}
+#pieces {justify-content:flex-start}
+.check {display:grid; grid-template-columns:96px minmax(0,1fr); gap:7px 12px; margin:0; font-size:13px; line-height:1.5}
+.check dt {font-weight:600}
+.check dd {margin:0; color:var(--muted)}
+.verdict {display:flex; gap:5px}
+.verdict button[aria-pressed=true] {background:var(--ink); color:white}
+#remark {flex:1; min-width:0; border:1px solid var(--line); padding:9px; border-radius:6px; font:inherit; font-size:13px}
+.header-meta {gap:18px}
+@media(max-width:850px) {
+  .check {grid-template-columns:1fr; gap:2px}
+  .check dd {margin-bottom:8px}
+  .tests-page .steps {flex-wrap:wrap}
+  .tests-page #remark {order:3; flex-basis:100%}
+}

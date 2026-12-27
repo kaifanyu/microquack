@@ -26,7 +26,8 @@
       const embed = new URLSearchParams(location.search).get("embed");
       if (embed === "sim" || embed === "assembly") document.documentElement.dataset.embed = embed;
     </script>
-    <link rel="stylesheet" href="./assets/viewer.css?v=20261219-colors" />
+    <link rel="stylesheet" href="./assets/viewer.css?v=20261225-tests" />
+    <link rel="stylesheet" href="./assets/power.css?v=20261224-speaker" />
   </head>
   <body>
     <a class="skip-link" href="#workbench-panel">Skip to assembly controls</a>
@@ -38,12 +39,12 @@
           ></a
         >
         <nav class="site-nav" aria-label="Site">
-          <a href="./">Home</a><a href="./workbench.html" aria-current="page">Workbench</a><a href="./roadmap.html">Roadmap</a>
+          <a href="./">Home</a><a href="./workbench.html" aria-current="page">Workbench</a><a href="./parts.html">STL parts</a><a href="./roadmap.html">Roadmap</a>
         </nav>
       </div>
       <div class="header-meta">
         <span class="configuration"
-          >STS3215 <span aria-hidden="true">/</span> V5 · Head Pi + bus adapter · rear battery</span
+          >STS3215 <span aria-hidden="true">/</span> E5 · Head Pi + servo adapter · rear 18650 holder</span
         ><a href="https://github.com/kaifanyu/microquack/blob/main/hardware/BUILD.md" data-report-link
           >Build notes <span aria-hidden="true">↗</span></a
         >
@@ -88,7 +89,6 @@
           </button>
           <button type="button" data-expand-view aria-label="Expand model view" aria-expanded="false">Expand</button>
         </div>
-        <div class="color-picker" data-color-picker role="group" aria-label="Duck color" hidden></div>
         <p class="stage__part" data-readout hidden>
           <span data-readout-name></span>
         </p>
@@ -96,9 +96,34 @@
           <span class="legend-item"
             ><i class="legend-swatch power"></i>Positive</span
           ><span class="legend-item"
-            ><i class="legend-swatch ground"></i>Ground</span><span class="legend-item"><i class="legend-swatch data"></i>Signal</span><span class="legend-item"><i class="legend-swatch bus"></i>Servo bus</span
-          ><span>Proposed routes</span>
+            ><i class="legend-swatch ground"></i>Ground</span><span class="legend-item"><i class="legend-swatch five"></i>5 V</span><span class="legend-item"><i class="legend-swatch sense"></i>4.2 V midpoint</span><span class="legend-item"><i class="legend-swatch data"></i>Signal</span><span class="legend-item"><i class="legend-swatch bus" style="background:linear-gradient(90deg,#b0407a 25%,#008bce 25% 50%,#008b65 50% 75%,#ef6216 75%)"></i>Servo bus</span
+          ><span>Rest pose</span>
         </div>
+        <div class="wiring-tabs" role="group" aria-label="Wiring views" hidden>
+          <button type="button" data-sheet="power">Power flow</button>
+          <button type="button" data-sheet="returns">Returns</button>
+          <button type="button" data-sheet="pinout">Pi pinout</button>
+          <button type="button" data-sheet="bus">Servo bus</button>
+          <button type="button" data-sheet="model">3D wiring</button>
+        </div>
+        <section class="schematic" aria-label="Interactive wiring diagram" hidden>
+          <div class="diagram-bar">
+            <span data-sheet-status></span>
+            <div role="group" aria-label="Diagram zoom">
+              <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+              <button type="button" data-zoom="fit">Fit</button>
+              <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+              <button type="button" data-expand-diagram aria-expanded="false">Expand</button>
+            </div>
+          </div>
+          <div class="diagram-scroll" tabindex="0" aria-label="Circuit drawing. Zoom in and drag to pan.">
+            <div data-drawing>Loading E5 wiring…</div>
+          </div>
+          <div class="diagram-caption">
+            <span data-sheet-caption aria-live="polite"></span>
+            <button type="button" data-trace hidden>Trace in 3D</button>
+          </div>
+        </section>
         <div class="scene-dock">
           <div class="wiring-player" data-wiring-player hidden role="group" aria-label="Wiring playback">
             <button type="button" data-wire-play disabled aria-label="Play wiring sequence">Play wiring</button>
@@ -111,6 +136,7 @@
             <button type="button" data-scene-mode="assembly" aria-pressed="true">Assembled</button><button type="button" data-scene-mode="parts" aria-pressed="false">Parts</button><button type="button" data-scene-mode="electrical" aria-pressed="false">Wiring</button>
           </div>
         </div>
+        <div class="hardware-card" data-hardware-card role="dialog" aria-labelledby="hardware-title" tabindex="-1" hidden></div>
         <div class="stage__bottom">
           <details class="viewer-help">
             <summary>How to explore</summary>
@@ -136,7 +162,7 @@
         <noscript
           ><p class="stage__fallback">
             Enable JavaScript to explore the assembly.
-            <a href="https://github.com/kaifanyu/microquack/blob/main/hardware/BUILD.md#power-2s-straight-to-the-servos-as-on-open-duck"
+            <a href="https://github.com/kaifanyu/microquack/blob/main/hardware/BUILD.md#wiring"
               >Read the electrical build notes</a
             >.
           </p></noscript
@@ -168,6 +194,17 @@
             data-tab="parts"
           >
             Parts
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-hardware"
+            aria-controls="panel-hardware"
+            aria-selected="false"
+            tabindex="-1"
+            data-tab="hardware"
+          >
+            Screws
           </button>
           <button
             type="button"
@@ -219,8 +256,10 @@
               ><span>Show exterior covers</span
               ><input type="checkbox" data-show-covers checked
             /></label>
-            <label class="toggle-row"><span>Highlight 6 bearing locations</span><input type="checkbox" data-highlight-bearings /></label>
-            <p class="small-note">V5: Microduck layout with STS3215 servos, built from Open Duck Mini v2 parts. Pi Zero 2 W and bus servo adapter in the head, BNO055 IMU on the casing front, slot-in 18650 pack in the back casing with USB-C charging above it and a 16 mm power button below. <a href="https://github.com/kaifanyu/microquack/blob/main/hardware/BUILD.md">Dimensions and bearing inventory</a></p>
+            <label class="toggle-row"><span>Highlight 5 bearing locations</span><input type="checkbox" data-highlight-bearings /></label>
+            <label class="toggle-row"><span>Show only STS3215 servos</span><input type="checkbox" data-sts-only /></label>
+            <p class="small-note">The two white sockets on each servo face away from the output horn. Each thigh has two cable windows and a smooth outer face. The torso sides blend into the screw seats.</p>
+            <p class="small-note">E5: Microduck layout with STS3215 servos, built from Open Duck Mini v2 parts and wired the same way. Pi Zero 2 W and bus servo adapter in the head, BNO055 IMU on the casing front. The back casing takes the Open Duck 18650 holder from below, with USB-C charging and the slide switch above it and the WAGO connectors in the foot. <a href="https://github.com/kaifanyu/microquack/blob/main/hardware/BUILD.md">Dimensions and bearing inventory</a></p>
             <div class="button-row"><a href="https://github.com/kaifanyu/microquack/blob/main/hardware/BUILD.md#print-files">Print files (STL + 3MF)</a></div>
           </div>
           <div class="control-section">
@@ -283,6 +322,35 @@
           </p>
         </section>
         <section
+          id="panel-hardware"
+          class="inspector-panel"
+          role="tabpanel"
+          aria-labelledby="tab-hardware"
+          hidden
+        >
+          <div class="panel-intro">
+            <h2>Screws and bearings.</h2>
+            <p>What to buy, where it goes and the hole it goes into. Sizes in mm.</p>
+          </div>
+          <div class="control-section">
+            <h3>How the jaw turns</h3>
+            <ol class="stack-list">
+              <li>M3 × 12 button-head screw, from outside</li>
+              <li>Jaw: 9.5 mm shaft with a 12 mm shoulder</li>
+              <li>Motor support, drawn see-through: the bearing's seat</li>
+              <li>Bearing 10 × 15 × 3, pushed onto the shaft from inside the head</li>
+              <li>Washer 3.2 × 12 × 1</li>
+              <li>M3 lock nut</li>
+            </ol>
+            <p class="small-note">The jaw servo turns the other end. The washer presses on the shaft, not on the bearing, so the jaw must still turn freely with the screw snug.</p>
+            <label class="visually-hidden" for="jaw-spread">Pull the jaw pivot apart</label>
+            <input id="jaw-spread" data-jaw-spread type="range" min="0" max="100" value="100" hidden>
+            <div class="button-row"><button type="button" data-jaw-view aria-pressed="false" disabled>Show in 3D</button></div>
+          </div>
+          <div data-hardware-list><p class="small-note">Loading the list…</p></div>
+          <p class="small-note">Hole sizes are drawn sizes. Print the <a href="./tests.html">test pieces</a> before you buy or print the rest.</p>
+        </section>
+        <section
           id="panel-parts"
           class="inspector-panel"
           role="tabpanel"
@@ -292,7 +360,7 @@
           <div class="panel-intro">
             <h2>Print with context.</h2>
             <p>
-              Every file to print or cut for the V5 2S build. Mesh health
+              Every file to print or cut for the E5 build. Mesh health
               alone does not prove motor fit.
             </p>
           </div>
@@ -304,7 +372,7 @@
             placeholder="Search shells, legs, brackets…"
             autocomplete="off"
           />
-          <p class="repair-log-link"><a href="https://github.com/kaifanyu/microquack/blob/main/hardware/BUILD.md">Build notes and dimensions</a> · <a href="stl/print_plate/microquack_plates.3mf" download>Bambu Studio plates (3MF)</a> · <a href="https://github.com/kaifanyu/microquack/blob/main/hardware/stl/steel/README.md">Steel cut list</a></p>
+          <p class="repair-log-link"><a href="https://github.com/kaifanyu/microquack/blob/main/hardware/BUILD.md">Build notes and dimensions</a> · <a href="stl/print_plate/microquack_plates.3mf" download>Bambu Studio plates (3MF)</a> · <a href="https://github.com/kaifanyu/microquack/blob/main/hardware/stl/steel/README.md">Steel cut list</a> · <a href="./tests.html">Test prints</a></p>
           <div class="list-summary" aria-live="polite">
             <span data-parts-count>Loading parts…</span
             ><span data-audit-status>Loading…</span>
@@ -324,32 +392,49 @@
           aria-labelledby="tab-electrical"
           hidden
         >
-          <div class="panel-intro">
-            <h2>Trace the core wiring.</h2>
-            <p>
-              Pi Zero 2 W and bus servo adapter in the head, BNO055 on the casing front, 2S pack in the rear casing. The player includes the protected 2S power chain, USB-C charging, the button, the servos' direct 2S feed, the UBEC's 5 V to the Pi, the servo bus to all 14 servos, camera and optional audio.
-            </p>
+          <div class="panel-intro wiring-intro">
+            <h2 data-sheet-title>Power flow</h2>
+            <p data-sheet-hint></p>
           </div>
-          <p class="repair-log-link"><a href="docs/wiring_diagram.svg" target="_blank" rel="noopener"><strong>Wiring diagram</strong>: which wire goes on which terminal <span aria-hidden="true">↗</span></a></p>
-          <div class="button-row"><button type="button" data-inspect-pi disabled>Inspect Pi placement</button><button type="button" data-reset-pi hidden>Show full wiring</button></div>
-          <details class="installation-notes"><summary>V5 power notes</summary><div class="notice" data-electrical-summary>
-            Electrical notes are loading.
-          </div></details>
-          <div class="control-section">
-            <h3>Wiring view</h3>
-            <p class="small-note">Rotate the robot, isolate a circuit, or play the connection sequence. Routes are illustrative; endpoints mark component envelopes and motor case centers, not connector pins.</p>
-            <div class="wiring-filters" role="group" aria-label="Circuit filter">
-              <button data-circuit="all" aria-pressed="true">All</button><button data-circuit="power" aria-pressed="false">Power</button><button data-circuit="signal" aria-pressed="false">Signals</button><button data-circuit="motors" aria-pressed="false">Motors</button>
+          <section class="power-flow" aria-label="E5 electrical estimates">
+            <label>2S pack
+              <select data-pack>
+                <option value="7.2">Nominal · 7.2 V</option>
+                <option value="8.4">Full · 8.4 V</option>
+                <option value="6">Low · 6.0 V</option>
+              </select>
+            </label>
+            <div class="load-title">
+              <h3 data-load-type>Example loads</h3>
+              <button type="button" data-restore-loads>Reset example</button>
+              <button type="button" data-clear-loads>Clear</button>
             </div>
-            <div class="model-toggles" role="group" aria-label="Parts shown in the 3D model">
-              <span>Show in 3D</span>
-              <label><input type="checkbox" data-show-servos checked />Servos</label>
-              <label><input type="checkbox" data-show-shells checked />Shells</label>
-              <label title="Printed frame, legs, feet, battery casing, head internals, screws and bearings"><input type="checkbox" data-show-frame checked />Frame &amp; other parts</label>
+            <div class="loads">
+              <label>Pi (A)<input data-load="pi" type="number" min="0" step="any"></label>
+              <label>Jaw (A)<input data-load="jaw" type="number" min="0" step="any"></label>
+              <label>Amplifier (A)<input data-load="amp" type="number" min="0" step="any"></label>
+              <label>Adapter (A)<input data-load="bus" type="number" min="0" step="any"></label>
+              <label>UBEC (%)<input data-load="eff" type="number" min="0.01" max="100" step="any"></label>
             </div>
-            <p class="small-note model-toggles__note">Untick all three to see only the electronics, the allowance boxes and the wires.</p>
-            <div class="wire-detail" data-wire-detail aria-live="polite"><h3>V5 wiring</h3><p>Select a connection below to isolate its path and read the terminal instructions.</p></div>
-            <details class="route-list" open><summary>Explore connections <span data-wire-count></span></summary><div data-wire-list></div></details>
+            <p>Calculated values only. Include peripherals in the Pi load and all servos in the adapter load. Enter UBEC efficiency as a percentage.</p>
+            <p data-power-note aria-live="polite"></p>
+            <details><summary>Assumptions and limits</summary>
+              <p>— means unknown. Assumes balanced cells, a conducting BMS, 5 V regulation within input range and no standby draw or losses in wires. Return currents assume one path per branch, ignoring shared signal grounds.</p>
+              <p>Full cells send 8.4 V to the servos. The project lists 7.4 V as their upper limit. Check the servo and switch ratings and measure the UBEC output before connection.</p>
+            </details>
+          </section>
+          <div class="wire-detail" data-wire-detail aria-live="polite"><h3>E5 wiring</h3><p>Select a wire or a connected Pi pin for its terminals and installation notes.</p></div>
+          <div class="control-section" data-model-controls>
+            <p class="small-note">Tick what you want to see. Power wires were checked in the rest pose, servo wires are estimated, signal and speaker wires are only drawn. Nothing is printed yet.</p>
+            <div class="model-toggles" role="group" aria-label="See-through parts">
+              <label><input type="checkbox" data-xray checked />See-through shells</label>
+              <label><input type="checkbox" data-xray-frame />See-through frame</label>
+            </div>
+            <div class="group-head"><h4>Parts</h4><button type="button" data-all-parts="on">All</button><button type="button" data-all-parts="off">None</button></div>
+            <div class="model-toggles" role="group" aria-label="Parts shown in the 3D model" data-part-groups></div>
+            <div class="group-head"><h4>Wires <span data-wire-count></span></h4><button type="button" data-all-wires="on">All</button><button type="button" data-all-wires="off">None</button></div>
+            <div class="route-list" data-wire-list></div>
+            <p class="small-note model-toggles__note">Open a group and pick a wire to follow it. White blocks are the servo plugs. Blue leads enter the thighs, green links join the two windows and orange leads run to the ankles. <a target="_top" href="./cables.html">Check cable motion ↗</a></p>
             <details class="display-options"><summary>Display options</summary>
             <label class="toggle-row"><span>Show allowance boxes</span><input type="checkbox" data-show-boards checked /></label>
             <label class="toggle-row"
@@ -357,11 +442,7 @@
               ><input type="checkbox" data-show-electronics /></label
             ><label class="toggle-row"
               ><span>Show wiring paths</span
-              ><input type="checkbox" data-show-wiring checked /></label
-            ><label class="toggle-row"
-              ><span>Transparent exterior</span
-              ><input type="checkbox" data-xray checked
-            /></label>
+              ><input type="checkbox" data-show-wiring checked /></label>
             <p class="small-note" data-placement-note>
               Placement is a packaging proposal. The source assembly and
               measured envelopes determine which components fit.
@@ -371,11 +452,16 @@
               ><input type="checkbox" data-show-motors disabled checked
             /></label>
             <p class="small-note" data-motor-route-note hidden>
-              Motor markers locate case centers, not connector pins. Routes illustrate the wiring topology. Check cable bends, joint travel, connector polarity, and strain relief on the physical build.
+              Motor markers locate case centers, not connector pins. A and B label estimated socket positions. P2 → 20 and 30 → 10 can pinch during sitting and rising. Check cable bends, joint travel, connector polarity, and strain relief on the physical build.
             </p>
             <label class="toggle-row"><span>Show main component labels</span><input type="checkbox" data-show-labels /></label>
             <div data-placement-list></div></details>
           </div>
+          <p class="repair-log-link"><a href="docs/wiring_diagram.svg?v=20261223-1" target="_blank" rel="noopener"><strong>All diagrams</strong> · nominal example <span aria-hidden="true">↗</span></a></p>
+          <div class="button-row"><button type="button" data-inspect-pi disabled>Inspect Pi in 3D</button><button type="button" data-reset-pi hidden>Show full wiring</button></div>
+          <details class="installation-notes"><summary>E5 power notes</summary><div class="notice" data-electrical-summary>
+            Electrical notes are loading.
+          </div></details>
           <div class="control-section">
             <h3>Parts to connect</h3>
             <div class="component-list" data-component-list>
@@ -407,7 +493,7 @@
             <h3>Before power-on</h3>
             <ul class="check-list" data-electrical-warnings></ul>
           </div>
-          <a class="report-link" href="https://github.com/kaifanyu/microquack/blob/main/hardware/BUILD.md#power-2s-straight-to-the-servos-as-on-open-duck"
+          <a class="report-link" href="https://github.com/kaifanyu/microquack/blob/main/hardware/BUILD.md#wiring"
             >Read the full wiring &amp; power guide
             <span aria-hidden="true">↗</span></a
           >
@@ -417,12 +503,12 @@
     <div class="visually-hidden" aria-live="polite" data-announcement></div>
     <script
       type="module"
-      src="./assets/viewer.js?v=20261216-mq3"
+      src="./assets/viewer.js?v=20261225-e5sim"
     ></script>
     <script
       type="module"
-      src="./assets/engineering.js?v=20261219-hardware"
+      src="./assets/engineering.js?v=20261225-tests"
     ></script>
-    <script type="module" src="./assets/embed.js?v=20261216-mq4"></script>
+    <script type="module" src="./assets/embed.js?v=20261220-e5"></script>
   </body>
 </html>

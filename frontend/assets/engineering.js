@@ -1,7 +1,8 @@
 /* Readable workbench UI layered over the existing, self-contained Three.js viewer.
  * Engineering evidence comes from local JSON; no fit verdict is inferred from a render.
  */
-import { createWiring } from "./wiring.js?v=20261207-mq1";
+import { buildWiringRoutes, createWiring, piContact } from "./wiring.js?v=20261225-tests";
+import { setupPower } from "./power.js?v=20261224-speaker";
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const escape = (value) =>
@@ -42,15 +43,24 @@ const state = {
   electrical: null,
   placement: null,
   motorRoutes: null,
+  harness: null,
   selected: null,
+  solo: null,
+  spot: null, // parts picked out by the Screws tab
+  jawView: false,
   tab: "assembly",
   explodeVectors: [],
+  explodeZoom: 1,
   materials: new Map(),
+  socketMaterial: null,
   overlayFrame: 0,
   wiring: null,
+  connections: null,
   colors: null,
   focusedComponents: null,
   piViewSaved: null,
+  hardware: null,
+  hardwareOpener: null,
   assemblyHelp: $(".viewer-help dl").innerHTML,
 };
 
@@ -66,7 +76,32 @@ function announce(message) {
   $("[data-announcement]").textContent = message;
 }
 
+const power = setupPower({
+  onView(view) {
+    closeHardware();
+    leavePiFocus();
+    if (view !== "model") state.wiring?.pause();
+    $("[data-wiring-player]").hidden = view !== "model";
+    $("#panel-electrical").scrollTop = 0;
+  },
+  onSelect(index) {
+    if (state.wiring) {
+      if (index < 0) state.wiring.clearSelection();
+      else state.wiring.showRoute(index);
+    } else {
+      // The circuit is usable while the GLB loads, or without WebGL.
+      power.highlight(index);
+      const route = state.connections[index];
+      $("[data-wire-detail]").textContent = route ? route.name + " · " + route.detail : "Select a wire for details.";
+    }
+  },
+});
+
 function setTab(name, focus = false) {
+  closeHardware();
+  showJawPivot(false);
+  spotlight(null);
+  showAlone(null);
   leavePiFocus(false);
   state.tab = name;
   $$("[data-tab]").forEach((button) => {
@@ -78,11 +113,17 @@ function setTab(name, focus = false) {
   });
   $$("[data-scene-mode]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.sceneMode === name)));
   document.body.dataset.view = name;
-  $(".viewport-heading h1").textContent = name === "electrical" ? "Explore the wiring" : "Explore the assembly";
+  $(".viewport-heading h1").textContent = name === "electrical" ? "The whole duck, parts and wires" : "Explore the assembly";
   $(".viewer-help dl").innerHTML = name === "electrical"
-    ? "<dt>Drag anywhere</dt><dd>Orbit the robot</dd><dt>Scroll / pinch</dt><dd>Zoom</dd><dt>Select a connection</dt><dd>Use the route list</dd><dt>Play or scrub</dt><dd>Build up the wiring</dd><dt>Expand / Restore</dt><dd>Show or hide the panels</dd>"
+    ? "<dt>Click a board or servo</dt><dd>See what it is, its size and its wires</dd><dt>Drag anywhere</dt><dd>Orbit the robot</dd><dt>Scroll / pinch</dt><dd>Zoom</dd><dt>Select a connection</dt><dd>Use the route list</dd><dt>Play or scrub</dt><dd>Build up the wiring</dd><dt>Expand / Restore</dt><dd>Show or hide the panels</dd>"
     : state.assemblyHelp;
-  $("[data-wiring-player]").hidden = name !== "electrical";
+  $(".wiring-tabs").hidden = name !== "electrical";
+  if (name === "electrical") power.show(power.view);
+  else {
+    $(".schematic").hidden = true;
+    $("[data-wiring-player]").hidden = true;
+    delete document.body.dataset.sheet;
+  }
   if (name === "electrical" && state.placement?.components?.length) {
     $("[data-show-electronics]").checked = true;
     enableElectronics();
@@ -171,6 +212,7 @@ function bindPartButtons() {
         (item) => stem(item.node.name) === button.dataset.selectPart,
       );
       if (part) {
+        servoToggle.checked = false;
         selectPart(part);
         setTab("assembly");
         $("[data-selection]").scrollIntoView({block:"start", behavior:"auto"});
@@ -184,8 +226,10 @@ function bindPartButtons() {
 $("[data-part-search]").addEventListener("input", renderParts);
 
 function selectPart(part) {
-  if (part.node.userData.reference_label) part.label = part.node.userData.reference_label;
+  if (state.jawView) return;
+  if (!part.sockets && part.node.userData.reference_label) part.label = part.node.userData.reference_label;
   state.selected = part;
+  if (state.solo !== part) state.solo = null;
   updateAppearance();
   const entries = v5Entries(stem(part.node.name));
   const notes = entries.map((entry) => entry.note).filter(Boolean);
@@ -196,11 +240,16 @@ function selectPart(part) {
     ? entries.map((entry) => `<p class="small-note"><strong>${escape(entry.name)}</strong> · ${escape(v5Meta(entry))}<br>${v5Links(entry).join(" · ")}</p>`).join("") +
       '<a class="text-link" href="https://github.com/kaifanyu/microquack/blob/main/hardware/BUILD.md#print-files">Print notes</a>'
     : '<p class="small-note">Reference hardware · not a printable part.</p>';
+  // The home page shows this panel as a card over the model while a part is selected.
+  $("[data-selection]").dataset.active = "";
   $("[data-selection]").innerHTML =
-    `<h3>${escape(part.label)}</h3>${size ? `<p class="part-dimensions">${escape(dimensions(size))}<small>mm</small></p>` : ""}${statusLine(status)}<p class="small-note">${escape(notes.length ? notes.join(" ") : "No dimensional fit is implied by the visual assembly.")}</p>${downloads}<div class="button-row"><button type="button" data-focus-selection>Focus part</button><button type="button" data-clear-selection>Clear selection</button></div>`;
+    `<h3>${escape(entries[0]?.name || part.label)}</h3>${size ? `<p class="part-dimensions">${escape(dimensions(size))}<small>mm</small></p>` : ""}${statusLine(status)}<p class="small-note">${escape(notes.length ? notes.join(" ") : "No dimensional fit is implied by the visual assembly.")}</p>${downloads}<div class="button-row"><button type="button" data-solo aria-pressed="false">Show alone</button><button type="button" data-focus-selection>Focus part</button><button type="button" data-clear-selection>Clear selection</button></div>`;
   $("[data-focus-selection]").addEventListener("click", () => focusPart(part));
+  $("[data-solo]").addEventListener("click", () => showAlone(state.solo === part ? null : part));
   $("[data-clear-selection]").addEventListener("click", () => {
+    showAlone(null);
     state.selected = null;
+    delete $("[data-selection]").dataset.active;
     updateAppearance();
     $("[data-selection]").innerHTML =
       '<h3>Inspect a part</h3><p class="small-note">Select another part in the model or parts list to see dimensions and print files.</p>';
@@ -217,10 +266,110 @@ function partCenter(part) {
     .getCenter(new Vector3())
     .applyMatrix4(part.node.matrixWorld);
 }
-function focusPart(part) {
+// Hide everything except one part and fill the view with it; null brings the duck back.
+function showAlone(part) {
+  if (state.solo === part) return;
+  state.solo = part;
+  updateAppearance();
+  if (part) focusPart(part, 0);
+  else cameraView("iso");
+  const button = $("[data-solo]");
+  if (button) {
+    button.setAttribute("aria-pressed", String(!!part));
+    button.textContent = part ? "Show all" : "Show alone";
+  }
+}
+/* Screws tab: the jaw pivot pulled apart along its axis, and the list from data/bom.json. */
+const JAW_STACK = { // node (the loader writes _ for spaces): how far it is pulled out, mm toward the duck's right
+  "M3×12_screw_·_jaw_pivot": 44, "part__jaw": 20, "part__motor_support": 0,
+  "bearing_4": -22, "M3_washer_·_jaw_pivot": -34, "M3_nut_·_jaw_pivot": -46,
+};
+function spreadJaw(amount) {
+  const viewer = state.viewer;
+  const Vector3 = viewer.camera.position.constructor, Quaternion = viewer.camera.quaternion.constructor;
+  const position = new Vector3(), rotation = new Quaternion(), scale = new Vector3();
+  for (const part of viewer.parts) {
+    if (!(part.node.name in JAW_STACK)) continue;
+    part.node.parent.matrixWorld.decompose(position, rotation, scale);
+    part.offset.set(0, 0, JAW_STACK[part.node.name] * amount / 1000).applyQuaternion(rotation.invert()).divide(scale);
+  }
+  viewer.applyLayout();
+}
+function showJawPivot(on) {
+  const viewer = state.viewer;
+  if (!viewer || state.jawView === on) return;
+  if (on) { spotlight(null); showAlone(null); }
+  viewer.reset();
+  zoomForExplode(0);
+  $("[data-explode]").value = 0;
+  $("[data-explode-output]").value = "0%";
+  state.jawView = on;
+  const slider = $("[data-jaw-spread]"), button = $("[data-jaw-view]");
+  slider.hidden = !on;
+  slider.value = 100;
+  button.textContent = on ? "Show the whole duck" : "Show in 3D";
+  button.setAttribute("aria-pressed", String(on));
+  updateAppearance();
+  if (!on) return cameraView("iso");
+  const bearing = viewer.parts.find((part) => part.node.name === "bearing_4");
+  viewer.model.updateMatrixWorld(true);
+  const target = partCenter(bearing), Vector3 = viewer.camera.position.constructor;
+  // Replaces the reset animation above, which would pull the pieces back in.
+  viewer.parts.forEach((part) => part.offset.set(0, 0, 0));
+  viewer.animateTo((_, t) => spreadJaw(t));
+  viewer.controls.target.copy(target);
+  viewer.camera.position.copy(target).addScaledVector(new Vector3(-0.85, 0.32, 0.35).normalize(), 0.22 * Math.max(1, 1.2 / viewer.camera.aspect));
+  viewer.controls.update();
+}
+$("[data-jaw-view]").addEventListener("click", () => showJawPivot(!state.jawView));
+$("[data-jaw-spread]").addEventListener("input", (event) => spreadJaw(Number(event.target.value) / 100));
+
+function spotlight(parts) {
+  if (!parts && !state.spot) return;
+  if (parts) { showJawPivot(false); showAlone(null); }
+  state.spot = parts && new Set(parts);
+  if (!parts) $$("[data-spot]").forEach((button) => button.setAttribute("aria-pressed", "false"));
+  updateAppearance();
+}
+const compact = (text) => text.toLowerCase().replace(/[\s.]+/g, "").match(/^(?:bearing(?:25|10)|(?:m|pa|ka)\d+×\d+)/)?.[0];
+// Which drawn pieces a line of the list means: bearings by their place, screws by the size in their name.
+function drawnPieces(item) {
+  const parts = state.viewer?.parts || [], size = compact(item.name);
+  if (/^Bearing/.test(item.name)) return parts.filter((part) => (size === "bearing25" ? /^bearing hip yaw/ : /^bearing (?:ankle|head side)/).test(part.node.userData.reference_label || ""));
+  const place = /jaw's right pivot/i.test(item.where) ? /jaw_pivot/ : /battery foot/i.test(item.where) ? /foot/ : /motor support|head shell|sg92r|printed parts onto the servo cases/i.test(item.where) ? null : /./;
+  return place ? parts.filter((part) => compact(part.node.userData.reference_label || part.label) === size && place.test(part.node.name)) : [];
+}
+function renderHardware(bom) {
+  const items = bom.groups.flatMap((group) => group.items || []).filter((item) => /^Bearing|screw|bolt/i.test(item.name) && !/servo,/.test(item.name));
+  const groups = [["Bearings", /^Bearing/], ["M3", /^(?:M3|PA3)/], ["M2.5 and M2.6", /^M2\.[56]/], ["M2 and smaller", /./]].map(([title, test]) => [title, test, []]);
+  for (const item of items) groups.find(([, test]) => test.test(item.name))[2].push(item);
+  const screws = items.filter((item) => !/^Bearing/.test(item.name)).reduce((sum, item) => sum + Number(item.qty), 0);
+  $("[data-hardware-list]").innerHTML = groups.map(([title, , rows]) => `<div class="control-section"><h3>${escape(title)}</h3><table class="hardware-table"><thead><tr><th>Qty</th><th>Size and place</th><th><span class="visually-hidden">Show</span></th></tr></thead><tbody>${rows.map((item) => {
+    const count = drawnPieces(item).length;
+    return `<tr><td>${escape(item.qty)}</td><td><strong>${escape(item.name)}</strong>${escape(item.where)}${item.fit ? `<span>Hole: ${escape(item.fit)}</span>` : ""}</td><td>${count ? `<button type="button" data-spot="${items.indexOf(item)}" aria-pressed="false" aria-label="Show ${escape(item.name)} in 3D">${count < item.qty ? `Show ${count}` : "Show"}</button>` : ""}</td></tr>`;
+  }).join("")}</tbody></table></div>`).join("") + `<p class="small-note">${screws} screws in all. The model doesn't draw every one: lines without a Show button aren't in it, and "Show 8" means 8 of them are.</p>`;
+  $$("[data-spot]").forEach((button) => button.addEventListener("click", () => {
+    const on = button.getAttribute("aria-pressed") !== "true";
+    spotlight(null);
+    if (!on) return;
+    spotlight(drawnPieces(items[button.dataset.spot]));
+    button.setAttribute("aria-pressed", "true");
+  }));
+}
+function hardwareReady() {
+  if (!state.viewer || !state.bom) return;
+  renderHardware(state.bom);
+  $("[data-jaw-view]").disabled = !state.viewer.parts.some((part) => part.node.name === "M3_nut_·_jaw_pivot");
+}
+function focusPart(part, closest = 1.35) {
   const viewer = state.viewer;
   viewer.model.updateMatrixWorld(true);
   const center = partCenter(part);
+  const { geometry } = part.node;
+  geometry.computeBoundingSphere();
+  const Vector3 = viewer.camera.position.constructor;
+  const radius = geometry.boundingSphere.radius * part.node.getWorldScale(new Vector3()).x;
+  const distance = Math.max(viewer.modelRadius * closest, (radius * 3.4) / Math.min(1, viewer.camera.aspect));
   const direction = viewer.camera.position
     .clone()
     .sub(viewer.controls.target)
@@ -228,13 +377,14 @@ function focusPart(part) {
   viewer.controls.target.copy(center);
   viewer.camera.position
     .copy(center)
-    .addScaledVector(direction, viewer.modelRadius * 1.35);
+    .addScaledVector(direction, distance);
   viewer.controls.update();
 }
 
 function cameraView(view) {
   const viewer = state.viewer;
   if (!viewer) return;
+  if (state.focusedComponents) leavePiFocus(false);
   const directions = {
     iso: [0.85, 0.5, 1.1],
     front: [1, 0.06, 0],
@@ -244,9 +394,12 @@ function cameraView(view) {
   const Vector3 = viewer.camera.position.constructor;
   const direction = new Vector3(...directions[view]).normalize();
   const target = viewer.assemblyCenter.clone();
+  // On a phone, the home page puts the take-apart bar under the duck: step back and lift the duck above it.
+  const phone = document.documentElement.dataset.embed === "assembly" && innerWidth <= 560;
   // Increase distance on a narrow viewport to avoid cropping the full robot.
   const distance =
-    viewer.modelRadius * Math.max(state.tab === "electrical" ? (viewer.camera.aspect < .8 ? 5.1 : 4.1) : 3.5, 2.4 / viewer.camera.aspect);
+    viewer.modelRadius * Math.max(state.tab === "electrical" ? (viewer.camera.aspect < .8 ? 5.1 : 4.1) : 3.5, 2.4 / viewer.camera.aspect) * state.explodeZoom * (phone ? 1.15 : 1);
+  if (phone) target.y -= viewer.modelRadius * 0.22;
   target.y -= state.tab === "electrical" ? 0.024 : 0.012;
   viewer.controls.target.copy(target);
   viewer.camera.position.copy(target).addScaledVector(direction, distance);
@@ -258,35 +411,107 @@ function cameraView(view) {
 $$("[data-camera]").forEach((button) =>
   button.addEventListener("click", () => cameraView(button.dataset.camera)),
 );
+$("[data-expand-diagram]").addEventListener("click", () => $("[data-expand-view]").click());
 $("[data-expand-view]").addEventListener("click", () => {
   const expanded = document.body.dataset.expanded !== "true";
   document.body.dataset.expanded = String(expanded);
+  $("[data-expand-diagram]").textContent = expanded ? "Restore" : "Expand";
+  $("[data-expand-diagram]").setAttribute("aria-expanded", String(expanded));
   $("[data-expand-view]").setAttribute("aria-expanded", String(expanded));
   $("[data-expand-view]").setAttribute("aria-label", expanded ? "Restore workbench panels" : "Expand model view");
   $("[data-expand-view]").textContent = expanded ? "Restore" : "Expand";
   requestAnimationFrame(() => cameraView("iso"));
 });
 window.addEventListener("keydown", event => {
-  if (event.key === "Escape" && document.body.dataset.expanded === "true") $("[data-expand-view]").click();
+  if (event.key !== "Escape") return;
+  if (state.hardware) closeHardware(true);
+  else if (state.focusedComponents) leavePiFocus();
+  else if (document.body.dataset.expanded === "true") $("[data-expand-view]").click();
 });
+
+// Step back as the parts spread out, keeping the current angle.
+function zoomForExplode(amount) {
+  const { camera, controls } = state.viewer;
+  const zoom = 1 + 1.1 * amount;
+  camera.position.sub(controls.target).multiplyScalar(zoom / state.explodeZoom).add(controls.target);
+  state.explodeZoom = zoom;
+  controls.update();
+}
 
 function isCover(part) {
   return /(?:top head shell|bottom head shell|left shell|right shell|face part|jaw soft|soft mouth top)/i.test(
     part.label,
   );
 }
+function isSTS(part) {
+  return /^STS3215[ _]servo/.test(part.node.name);
+}
 function isServo(part) {
   // three.js turns the spaces in GLB node names into underscores ("STS3215_servo_·_hip_l").
-  return /^(?:STS3215|SG92R)[ _]servo/.test(part.node.name);
+  return isSTS(part) || /^SG92R[ _]servo/.test(part.node.name);
 }
-function isFramePart(part) {
-  // Everything structural except the shells: printed frame, legs, feet, battery casing, head internals, screws,
-  // bearings and reference hardware. Electronics and the camera lens never fall in this group.
-  return !isCover(part) && (/^(?:part|reference)__/.test(part.node.name) || /screw|^bearing/i.test(part.node.name));
+
+// The shared STS3215 case has a single 19 × 4.6 mm recess and no connector detail.
+// Mark its two 3-pin sockets in case-local mm. These stay inside the recess so they
+// don't change the case dimensions or imply clearance for a plug or its wires.
+function markServoSockets() {
+  if (!state.viewer || !state.motorRoutes || state.socketMaterial || document.documentElement.dataset.embed === "sim") return;
+  const T = window.__microquackThree;
+  const vertices = [];
+  function face(left, bottom, right, top) {
+    vertices.push(
+      left, bottom, 0, right, bottom, 0, right, top, 0,
+      left, bottom, 0, right, top, 0, left, top, 0,
+    );
+  }
+  for (const x of [-4.75, 4.75]) {
+    // White surrounds, separated by a dark divider, with three contact markers.
+    face(x - 4.55, -2.2, x + 4.55, -1.15);
+    face(x - 4.55, 1.15, x + 4.55, 2.2);
+    face(x - 4.55, -1.15, x - 3.55, 1.15);
+    face(x + 3.55, -1.15, x + 4.55, 1.15);
+    for (const pin of [x - 2.54, x, x + 2.54]) {
+      face(pin - 0.37, -0.37, pin + 0.37, 0.37);
+    }
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.BufferAttribute(new Float32Array(vertices), 3));
+  geometry.computeVertexNormals();
+  state.socketMaterial = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35 });
+  // Match the actual case nodes. The auxiliary neck horns also start with "STS3215 servo".
+  const motors = new Map(state.motorRoutes.motors.map(motor => [nodeName(motor.node_name), motor]));
+  for (const part of state.viewer.parts) {
+    const motor = motors.get(part.node.name);
+    if (!motor) continue;
+    part.label = motorLabel(motor);
+    part.sockets = new T.Mesh(geometry, state.socketMaterial);
+    part.sockets.name = "STS3215 sockets";
+    part.sockets.position.set(35.125, 177.7, 16.71);
+    part.node.add(part.sockets);
+  }
+}
+// Tick boxes in the Wiring tab. A part's group comes from its node name; legs and head are told apart by height.
+const PART_GROUPS = {
+  bodyshells: "Body shells", headshells: "Head shells", head: "Head and neck", torso: "Torso", legs: "Legs and feet",
+  servos: "Servos", electronics: "Electronics", speaker: "Speaker and amp", fasteners: "Screws and bearings",
+};
+const hiddenGroups = new Set();
+const isPrinted = (part) => part.node.name.startsWith("part__");
+function partGroup(part) {
+  const name = part.node.name;
+  if (isServo(part) || /^STS3215/.test(name)) return "servos";
+  if (/speaker|__amp$/.test(name)) return "speaker";
+  if (/^electronics__/.test(name)) return "electronics";
+  if (!isPrinted(part)) return "fasteners";
+  if (/(?:left|right)_shell$/.test(name)) return "bodyshells";
+  if (/head_shell$/.test(name)) return "headshells";
+  if (/trunk|battery|bms|ubec|hip_yaw_bearing_keeper/.test(name)) return "torso";
+  part.height ??= partCenter(part).y * 1000; // read once, in the rest pose
+  return part.height > 185 ? "head" : "legs";
 }
 function isOldElectronics(part) {
   // V5 boards modeled in the GLB stay visible; the overlay draws boxes only for parts without a model.
-  if (state.placement?.components?.some((component) => component.mesh_node === part.node.name)) return false;
+  if (state.placement?.components?.some((component) => [component.mesh_node, ...(component.more_nodes || [])].includes(part.node.name))) return false;
   return (
     part.node.name.startsWith("electronics__") ||
     state.placement?.removed_nodes?.includes(part.node.name) ||
@@ -296,18 +521,17 @@ function isOldElectronics(part) {
 function updateAppearance() {
   if (!state.viewer) return;
   const overlay = $("[data-show-electronics]").checked;
-  const highlightBearings = $("[data-highlight-bearings]")?.checked;
-  // The Wiring tab's "Show in 3D" checkboxes apply only while the wiring overlay is on.
-  const hide = overlay
-    ? { servos: !$("[data-show-servos]").checked, shells: !$("[data-show-shells]").checked, frame: !$("[data-show-frame]").checked }
-    : {};
+  const highlightBearings = state.tab === "assembly" && bearingToggle.checked;
+  const servosOnly = state.tab === "assembly" && servoToggle.checked;
+  if (state.socketMaterial) state.socketMaterial.visible = !highlightBearings;
   for (const part of state.viewer.parts) {
-    part.node.visible = !(
+    part.node.visible = state.jawView ? part.node.name in JAW_STACK : state.solo ? part === state.solo : !(
+      (servosOnly && !isSTS(part)) ||
       (!$("[data-show-covers]").checked && isCover(part)) ||
       (overlay && isOldElectronics(part)) ||
-      (hide.servos && isServo(part)) ||
-      (hide.shells && isCover(part)) ||
-      (hide.frame && isFramePart(part))
+      (state.focusedComponents && !state.focusedComponents.has(hardwareAt(part))) ||
+      // The Wiring tab's "Show in 3D" checkboxes apply only while the wiring overlay is on.
+      (overlay && hiddenGroups.has(partGroup(part)))
     );
     const materials = Array.isArray(part.node.material)
       ? part.node.material
@@ -315,14 +539,16 @@ function updateAppearance() {
     for (const material of materials) {
       const saved = state.materials.get(material);
       const isBearing = part.node.userData?.reference_label?.startsWith("bearing ");
-      const transparent = (overlay && $("[data-xray]").checked && part.node.name.startsWith("part__")) || (highlightBearings && !isBearing);
+      const transparent = (overlay && isPrinted(part) && $(partGroup(part).endsWith("shells") ? "[data-xray]" : "[data-xray-frame]").checked) || (highlightBearings && !isBearing) || (state.spot && !state.spot.has(part)) || (state.jawView && part.node.name === "part__motor_support");
+      const wasTransparent = material.transparent;
       material.transparent = transparent || saved.transparent;
-      material.opacity = transparent ? 0.12 : saved.opacity;
+      if (material.transparent !== wasTransparent) material.needsUpdate = true; // three.js compiles opacity out of opaque materials
+      material.opacity = transparent ? (state.spot ? 0.05 : 0.12) : saved.opacity;
       material.depthWrite = transparent ? false : saved.depthWrite;
       if (material.emissive) {
         material.emissive.copy(saved.emissive);
         material.emissiveIntensity = saved.emissiveIntensity;
-        if (part === state.selected) {
+        if ((part === state.selected && !state.solo && !state.jawView) || state.spot?.has(part) || (state.hardware && hardwareAt(part) === state.hardware)) {
           material.emissive.set("#b7552b");
           material.emissiveIntensity = 0.25;
         }
@@ -332,14 +558,28 @@ function updateAppearance() {
 }
 $("[data-show-covers]").addEventListener("change", updateAppearance);
 $("[data-xray]").addEventListener("change", updateAppearance);
-["[data-show-servos]", "[data-show-shells]", "[data-show-frame]"].forEach((selector) =>
-  $(selector).addEventListener("change", updateAppearance),
+$("[data-xray-frame]").addEventListener("change", updateAppearance);
+// The home page's frame has no panel to hide parts, so its Wiring view looks through the frame as well.
+$("[data-xray-frame]").checked = !!document.documentElement.dataset.embed;
+$("[data-part-groups]").innerHTML = Object.entries(PART_GROUPS)
+  .map(([key, label]) => `<label><input type="checkbox" data-part-group="${key}" checked />${label}</label>`)
+  .join("");
+function togglePartGroup(key, on) {
+  hiddenGroups[on ? "delete" : "add"](key);
+  $(`[data-part-group="${key}"]`).checked = on;
+  updateAppearance();
+}
+$$("[data-part-group]").forEach((box) => box.addEventListener("change", () => togglePartGroup(box.dataset.partGroup, box.checked)));
+$$("[data-all-parts]").forEach((button) =>
+  button.addEventListener("click", () => Object.keys(PART_GROUPS).forEach((key) => togglePartGroup(key, button.dataset.allParts === "on"))),
 );
 
 function enableElectronics() {
   const enabled = $("[data-show-electronics]").checked;
+  if (!enabled) { closeHardware(); leavePiFocus(); }
   if (enabled && state.viewer) {
     state.viewer.reset();
+    zoomForExplode(0);
     $("[data-explode]").value = 0;
     $("[data-explode-output]").value = "0%";
     announce(
@@ -350,13 +590,23 @@ function enableElectronics() {
   $("[data-scene-caption]").textContent = enabled
     ? state.placement?.viewer_caption || "Pi Zero 2 W electronics."
     : "Drag a part to inspect its place in the robot.";
-  $(".viewport-footnote").textContent = enabled ? "Proposed routes · dimensions in mm" : "Dimensions in mm · visual gait only";
+  $(".viewport-footnote").textContent = enabled ? "Wires in the rest pose · dimensions in mm" : "Dimensions in mm · visual gait only";
   updateAppearance();
   state.wiring?.setVisible(enabled);
   renderOverlay();
 }
 $("[data-show-electronics]").addEventListener("change", enableElectronics);
-$("[data-highlight-bearings]")?.addEventListener("change", updateAppearance);
+const bearingToggle = $("[data-highlight-bearings]");
+const servoToggle = $("[data-sts-only]");
+for (const [toggle, other] of [[bearingToggle, servoToggle], [servoToggle, bearingToggle]]) {
+  toggle.addEventListener("change", () => {
+    if (toggle.checked) {
+      other.checked = false;
+      showAlone(null);
+    }
+    updateAppearance();
+  });
+}
 $("[data-show-wiring]").addEventListener("change", renderOverlay);
 $("[data-show-motors]").addEventListener("change", () => {
   $("[data-motor-route-note]").hidden = !$("[data-show-motors]").checked;
@@ -378,7 +628,7 @@ function renderElectronics() {
   $("[data-component-list]").innerHTML = (data.components || [])
     .map(
       (part) =>
-        `<article class="component"><div class="component-title"><span>${escape(part.name || part.label || part.id)}${part.optional ? " · optional" : ""}</span><span class="qty">${escape(part.qty ?? part.quantity ?? 1)} ×</span></div><p>${escape(sentence(part.role))}</p>${part.notes ? `<p>${escape(sentence(part.notes))}</p>` : ""}${safeSource(part.source_url) ? `<a href="${escape(part.source_url)}" target="_blank" rel="noopener noreferrer">Manufacturer reference ↗</a>` : ""}</article>`,
+        `<article class="component"><div class="component-title"><span>${escape(part.name || part.label || part.id)}</span><span class="qty">${escape(part.qty ?? part.quantity ?? 1)} ×</span></div>${part.what ? `<p>${escape(part.what)}</p>` : ""}<p>${escape(sentence(part.role))}</p>${part.notes ? `<p>${escape(sentence(part.notes))}</p>` : ""}${safeSource(part.source_url) ? `<a href="${escape(part.source_url)}" target="_blank" rel="noopener noreferrer">Manufacturer reference ↗</a>` : ""}${part.id === "servos" ? "" : `<button type="button" data-show-hardware="${escape(part.id)}">Show in 3D</button>`}</article>`,
     )
     .join("");
   const names = new Map(
@@ -403,7 +653,7 @@ function renderPlacements() {
   const available = !!data?.components?.length;
   $("[data-show-electronics]").disabled = !available;
   $("[data-show-wiring]").disabled = !available;
-  $("[data-inspect-pi]").disabled = !state.viewer || !data?.components?.some(component => component.id === "pi_zero2w");
+  $("[data-inspect-pi]").disabled = !state.wiring || !data?.components?.some(component => component.id === "pi_zero2w");
   $("[data-placement-note]").textContent = available
     ? sentence(data.note || data.notes || data.summary) ||
       "Proposed envelopes in the assembled rest pose. Read the mounting report for internal fit and external power attachment; cable routes are schematic."
@@ -416,9 +666,137 @@ function renderPlacements() {
     .join("");
 }
 
+// Wiring view: click a board, allowance box or servo to see what it is, its size and its wires.
+// Hardware ids are placement.json component ids, or "motor:<ID>" for bus servos.
+const nodeName = (name) => name.replace(/\s/g, "_"); // three.js renames GLB nodes this way
+const motorLabel = motor => `STS3215 servo · ID ${motor.motor_id} · ${motor.joint.replace(/_/g, " ")}`;
+const placed = (id) => state.placement?.components?.find((component) => component.id === id);
+function hardwareAt(part, point) {
+  const name = part.node.name;
+  const servo = name.replace(/_·_output_horn$/, "");
+  const motor = state.motorRoutes?.motors?.find((item) => nodeName(item.node_name) === servo);
+  if (motor) return `motor:${motor.motor_id}`;
+  // If components share one mesh, take the smallest envelope around the clicked point.
+  const volume = (component) => component.size_mm.reduce((product, side) => product * side, 1);
+  const candidates = (state.placement?.components || [])
+    .filter((component) => [component.mesh_node, ...(component.more_nodes || [])].some((node) => node && nodeName(node) === name))
+    .sort((a, b) => volume(a) - volume(b));
+  const around = (component) =>
+    point?.toArray().every((value, axis) => Math.abs(value * 1000 - component.center_mm[axis]) <= component.size_mm[axis] / 2 + 0.5);
+  return (candidates.find(around) || candidates.at(-1))?.id || null;
+}
+function pickHardware(event) {
+  const viewer = state.viewer;
+  if (!viewer || !state.wiring) return null;
+  // Transparent shells let the click through; opaque printed parts block what is behind them.
+  const opaque = (part) => isPrinted(part) && [part.node.material].flat().some((material) => material.opacity > 0.5);
+  const targets = viewer.parts.filter((part) => part.node.visible && (opaque(part) || hardwareAt(part))).map((part) => part.node);
+  const boards = state.wiring.boards.filter((mesh) => mesh.visible);
+  const [hit] = viewer._raycaster(event).ray.intersectObjects([...boards, ...targets], false);
+  if (!hit) return null;
+  return hit.object.userData.componentId || hardwareAt(viewer.byMesh.get(hit.object), hit.point);
+}
+function modelSize(id) {
+  const part = state.viewer.parts.find((item) => !item.node.name.endsWith("_output_horn") && hardwareAt(item) === id);
+  if (!part) return null;
+  const Vector3 = state.viewer.camera.position.constructor;
+  part.node.geometry.computeBoundingBox();
+  const size = part.node.geometry.boundingBox.getSize(new Vector3()).multiply(part.node.getWorldScale(new Vector3()));
+  return size.toArray().map((value) => Math.round(value * 10000) / 10);
+}
+function hardwareInfo(id) {
+  const parts = state.electrical?.components || [];
+  if (id.startsWith("motor:")) {
+    const motor = state.motorRoutes.motors.find((item) => `motor:${item.motor_id}` === id);
+    const servo = parts.find((part) => part.id === "servos");
+    return { ...servo, name: motorLabel(motor), role: null, size: modelSize(id), basis: "Servo case in the 3D model" };
+  }
+  const component = placed(id);
+  const part = parts.find((item) => item.id === id);
+  return {
+    name: part?.name || component.label,
+    what: part?.what,
+    role: part?.role || component.installation,
+    notes: part?.notes || component.note,
+    source_url: part?.source_url,
+    size: component.size_mm,
+    basis: component.kind === "allowance"
+      ? "Space reserved in the model, not the part’s measured size"
+      : component.size_placeholder
+        ? "Placeholder until the part is measured"
+        : "Envelope in the 3D model",
+  };
+}
+function openHardware(id, pointer) {
+  const card = $("[data-hardware-card]");
+  const info = hardwareInfo(id);
+  state.hardware = id;
+  state.wiring.setHardware(id);
+  updateAppearance();
+  const wires = state.wiring.routes.map((route, index) => ({ route, index })).filter(({ route }) => route.ends.includes(id));
+  const size = info.size && [...info.size].sort((a, b) => b - a).map(fmt).join(" × ");
+  card.innerHTML = `<div class="hardware-card__head"><h2 id="hardware-title">${escape(info.name)}</h2><button type="button" data-hardware-close aria-label="Close">×</button></div>
+    ${info.what ? `<p>${escape(info.what)}</p>` : ""}
+    <dl>${size ? `<dt>Size</dt><dd><strong>${escape(size)} mm</strong><span>${escape(info.basis)}</span></dd>` : ""}${info.role ? `<dt>Where</dt><dd>${escape(sentence(info.role))}</dd>` : ""}</dl>
+    <h3>Wires <span>${wires.length}</span></h3>
+    ${wires.length ? `<ul>${wires.map(({ route, index }) => `<li><button type="button" data-hardware-wire="${index}" aria-expanded="false"><i style="background:${route.color}"></i><span>${escape(route.name)}</span></button><p hidden>${escape(route.detail)}</p></li>`).join("")}</ul>` : '<p class="small-note">No wires are planned for this part.</p>'}
+    ${info.notes ? `<details><summary>Installation notes</summary><p>${escape(sentence(info.notes))}</p></details>` : ""}
+    ${safeSource(info.source_url) ? `<a href="${escape(info.source_url)}" target="_blank" rel="noopener noreferrer">Manufacturer reference ↗</a>` : ""}`;
+  card.hidden = false;
+  card.scrollTop = 0;
+  // The card sits at the right of the stage, clear of the duck; switch sides if it would cover the click.
+  const box = card.getBoundingClientRect();
+  card.dataset.side = pointer && pointer.clientX > $(".stage").getBoundingClientRect().right - box.width - 40 ? "left" : "right";
+  card.focus({ preventScroll: true });
+}
+function closeHardware(returnFocus = false) {
+  if (!state.hardware) return;
+  state.hardware = null;
+  $("[data-hardware-card]").hidden = true;
+  state.wiring?.setHardware(null);
+  updateAppearance();
+  if (returnFocus) state.hardwareOpener?.focus({ preventScroll: true });
+  state.hardwareOpener = null;
+}
+$("[data-hardware-card]").addEventListener("click", (event) => {
+  if (event.target.closest("[data-hardware-close]")) return closeHardware(true);
+  const button = event.target.closest("[data-hardware-wire]");
+  if (!button) return;
+  const open = button.getAttribute("aria-expanded") !== "true";
+  $$("[data-hardware-wire]").forEach((item) => {
+    const active = open && item === button;
+    item.setAttribute("aria-expanded", String(active));
+    item.parentElement.querySelector("p").hidden = !active;
+  });
+  if (open) state.wiring.showRoute(Number(button.dataset.hardwareWire));
+  else state.wiring.clearSelection();
+});
+$("[data-component-list]").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-show-hardware]");
+  if (!button || !state.wiring || !placed(button.dataset.showHardware)) return;
+  if (!$("[data-show-electronics]").checked) setTab("electrical");
+  closeHardware();
+  power.show("model");
+  state.hardwareOpener = button;
+  openHardware(button.dataset.showHardware);
+  $(".stage").scrollIntoView({ block: "nearest" });
+});
+// The panel's own wire controls take over the highlight.
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-wire], [data-power-wire], [data-wire-group], [data-all-wires], [data-wire-play], [data-wire-reset]")) closeHardware();
+  if (event.target.closest("[data-wire], [data-power-wire], [data-hardware-wire]")) {
+    leavePiFocus();
+    if (!$("[data-show-electronics]").checked) $("[data-show-electronics]").click();
+    if (!$("[data-show-wiring]").checked) $("[data-show-wiring]").click();
+  }
+}, true);
+$("[data-wire-progress]").addEventListener("input", () => closeHardware());
+
 function leavePiFocus(resetCamera = true) {
   if (!state.focusedComponents) return;
   state.focusedComponents = null;
+  delete document.body.dataset.piFocus;
+  $("[data-sheet-hint]").textContent = "Select a board or servo to highlight its connections.";
   for (const [selector, checked] of Object.entries(state.piViewSaved || {})) $(selector).checked = checked;
   state.piViewSaved = null;
   $("[data-reset-pi]").hidden = true;
@@ -429,36 +807,40 @@ function leavePiFocus(resetCamera = true) {
 }
 $("[data-reset-pi]").addEventListener("click", () => leavePiFocus());
 document.addEventListener("click", event => {
-  if (state.focusedComponents && event.target.closest("[data-wire], [data-circuit], [data-wire-play], [data-wire-reset]")) leavePiFocus();
-});
-$("[data-show-wiring]").addEventListener("change", () => {
-  if (state.focusedComponents && $("[data-show-wiring]").checked) leavePiFocus();
+  if (state.focusedComponents && event.target.closest("[data-wire], [data-hardware-wire], [data-wire-group], [data-all-wires], [data-wire-play], [data-wire-reset]")) leavePiFocus();
 });
 $("[data-inspect-pi]").addEventListener("click", () => {
   const pi = state.placement?.components?.find(component => component.id === "pi_zero2w");
   const viewer = state.viewer;
-  if (!pi || !viewer) return;
-  setTab("electrical");
+  if (!pi || !viewer || !state.wiring) return;
+  power.show("model");
+  if (!$("[data-show-electronics]").checked) $("[data-show-electronics]").click();
   state.piViewSaved = Object.fromEntries(["[data-xray]", "[data-show-labels]", "[data-show-boards]", "[data-show-motors]", "[data-show-wiring]"].map(selector => [selector, $(selector).checked]));
   state.focusedComponents = new Set(["pi_zero2w", "camera", "servo_adapter"]);
+  document.body.dataset.piFocus = "true";
+  $("[data-sheet-hint]").textContent = "Select a colored pin to isolate its wire. Square pad 1 is at the top left.";
   $("[data-reset-pi]").hidden = false;
   $("[data-xray]").checked = true;
   $("[data-show-labels]").checked = true;
   $("[data-show-boards]").checked = true;
   $("[data-show-motors]").checked = false;
-  $("[data-show-wiring]").checked = false;
+  $("[data-show-wiring]").checked = true;
   state.wiring?.setComponentFilter([...state.focusedComponents]);
   state.wiring?.setVisible(true);
   updateAppearance();
   const Vector3 = viewer.camera.position.constructor;
   const center = new Vector3(...pi.center_mm).multiplyScalar(.001);
-  const direction = new Vector3(-1, .35, 1).normalize();
+  // Looking from +Y above the board gives odd pins on the left, pin 1 at the top.
+  const direction = new Vector3(0, 1, .08).normalize();
+  center.x -= .012;
+  const span = Math.max(.12, .13 / viewer.camera.aspect);
   viewer.controls.target.copy(center);
-  viewer.camera.position.copy(center).addScaledVector(direction, Math.max(.32, .30 / viewer.camera.aspect));
+  viewer.camera.position.copy(center).addScaledVector(direction, span / (2 * Math.tan(viewer.camera.fov * Math.PI / 360)));
   viewer.controls.update();
   $$("[data-camera]").forEach(button => button.setAttribute("aria-pressed", "false"));
   renderOverlay();
-  announce(pi.note || "Pi mounting location shown with transparent structure.");
+  $(".stage").scrollIntoView({ block: "nearest" });
+  announce("Pi GPIO header from above. Select a colored contact for the connected wire.");
 });
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -478,17 +860,10 @@ const BOX_EDGES = [
 ];
 const SHORT_LABELS = {
   pi_zero2w: "Pi Zero 2 W",
-  battery: "2S battery · rear",
-  motor_regulator: "Regulated 6 V motors",
+  battery: "18650 holder · rear",
   servo_adapter: "Servo interface",
-  power_distribution: "Motor distribution",
-  pi_regulator: "Pi 5 V supply",
-  fan: "Cooling fan",
-  imu_bno085: "BNO085 · trunk",
   imu: "IMU · casing front",
   ubec: "UBEC 5 V",
-  main_switch_fuse: "Fuse / disconnect",
-  rear_module: "New rear housing",
 };
 function svgElement(name, attrs, content) {
   const element = document.createElementNS(SVG_NS, name);
@@ -527,8 +902,54 @@ function renderOverlay() {
     state.placement.components.map((component) => [component.id, component]),
   );
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  if (state.focusedComponents && state.connections) {
+    const anchor = state.connections.find(r=>r.id==="W15").points.at(-1);
+    const a = project(anchor), b = project(piContact(anchor,4));
+    const radius = Math.min(12, Math.hypot(b.x-a.x,b.y-a.y)*.45);
+    let marker;
+    for (let pin=1;pin<=40;pin++) {
+      const {x,y,z} = project(piContact(anchor,pin));
+      if (z < -1 || z > 1) continue;
+      const i = state.connections.findIndex(r=>r.pin===pin);
+      const route = state.connections[i];
+      const cell = svgElement("g", {transform:`translate(${x} ${y})`});
+      const color = route ? (pin===1 ? "#15715b" : route.color) : "#e2e6df";
+      const shape = pin===1 ? svgElement("rect",{x:-radius,y:-radius,width:2*radius,height:2*radius}) : svgElement("circle",{r:radius});
+      shape.setAttribute("fill",color);
+      shape.setAttribute("stroke",i>=0 && power.selected===i ? "#202420" : "white");
+      shape.setAttribute("stroke-width",i>=0 && power.selected===i ? 3 : 1);
+      cell.append(shape);
+      if (radius >= 6) {
+        const label=svgElement("text",{"text-anchor":"middle",y:radius*.36},String(pin));
+        label.style.cssText=`font-size:${radius*1.03}px;stroke:none;fill:${route ? 'white' : '#202420'}`;
+        cell.append(label);
+      }
+      if (route) {
+        if (power.selected===i) {
+          // Identify the exact contact even when its lead passes behind the adjacent pin.
+          const endX = x+110 < width ? x+77 : x-77;
+          marker = svgElement("g", {});
+          marker.append(svgElement("line",{x1:x+radius,y1:y,x2:endX,y2:y,stroke:"#202420","stroke-width":1.5}));
+          marker.append(svgElement("rect",{x:endX-31,y:y-13,width:62,height:26,rx:6,fill:"#202420"}));
+          const pinLabel = svgElement("text",{x:endX,y:y+4,"text-anchor":"middle"},"Pin "+pin);
+          pinLabel.style.cssText="stroke:none;fill:white";
+          marker.append(pinLabel);
+        }
+        cell.style.cssText="pointer-events:all;cursor:pointer";
+        cell.append(svgElement("title",{},route.name));
+        cell.addEventListener("click",()=>{
+          closeHardware();
+          if (power.selected===i) state.wiring.clearSelection();
+          else state.wiring.showRoute(i);
+        });
+      }
+      svg.append(cell);
+    }
+    if (marker) svg.append(marker);
+    return;
+  }
   const labels = [];
-  if ($("[data-show-motors]").checked)
+  if ($("[data-show-motors]").checked && !hiddenGroups.has("servos"))
     for (const motor of state.motorRoutes?.motors || []) {
       const target = project(motor.case_center_world_mm);
       if (target.z < -1 || target.z > 1) continue;
@@ -617,75 +1038,30 @@ function renderOverlay() {
   }
 }
 
-// Color schemes from data/colors.json. Only the printed parts listed there change;
+// The duck's colors from data/colors.json. Only the printed parts listed there change;
 // servos, screws and boards keep the colors in the model.
-const COLOR_KEY = "microquack-color";
-function savedColor() {
-  try {
-    return localStorage.getItem(COLOR_KEY);
-  } catch {
-    return null;
-  }
-}
-function applyColors(id) {
-  const schemes = state.colors?.schemes;
-  if (!schemes) return;
-  const scheme =
-    schemes.find((entry) => entry.id === id) ||
-    schemes.find((entry) => entry.id === state.colors.default);
-  $$("[data-color-scheme]").forEach((button) =>
-    button.setAttribute("aria-pressed", String(button.dataset.colorScheme === scheme.id)),
-  );
-  if (!state.viewer) return;
+function applyColors() {
+  if (!state.viewer || !state.colors) return;
   const hexes = new Map(
-    (scheme.filaments || []).flatMap((filament) =>
+    state.colors.filaments.flatMap((filament) =>
       filament.nodes.map((node) => [`part__${node}`, filament.hex]),
     ),
   );
   for (const part of state.viewer.parts) {
     const hex = hexes.get(part.node.name);
+    if (!hex) continue;
     for (const material of [part.node.material].flat()) {
-      const saved = state.materials.get(material);
-      if (!saved?.color) continue;
-      if (hex) material.color.set(hex);
-      else material.color.copy(saved.color);
-      material.roughness = hex ? 0.55 : saved.roughness;
-      material.metalness = hex ? 0 : saved.metalness;
+      material.color.set(hex);
+      material.roughness = 0.55;
+      material.metalness = 0;
     }
   }
-}
-function renderColors(data) {
-  state.colors = data;
-  const picker = $("[data-color-picker]");
-  picker.innerHTML = data.schemes
-    .map((scheme) => {
-      const dots = scheme.swatches.map((hex) => `<i style="background:${escape(hex)}"></i>`).join("");
-      return `<button type="button" data-color-scheme="${escape(scheme.id)}"><span class="color-dots" aria-hidden="true">${dots}</span>${escape(scheme.name)}</button>`;
-    })
-    .join("");
-  picker.hidden = false;
-  picker.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-color-scheme]");
-    if (!button) return;
-    const id = button.dataset.colorScheme;
-    try {
-      localStorage.setItem(COLOR_KEY, id);
-    } catch {
-      // Storage is blocked: the choice still applies to this page.
-    }
-    applyColors(id);
-    announce(`${button.textContent} colors.`);
-  });
-  // The home page shows two viewers in frames; a choice in one recolors the other.
-  window.addEventListener("storage", (event) => {
-    if (event.key === COLOR_KEY) applyColors(event.newValue);
-  });
-  applyColors(savedColor());
 }
 
 function initializeViewer(viewer) {
   if (state.viewer) return;
   state.viewer = viewer;
+  markServoSockets();
   const Vector3 = viewer.camera.position.constructor;
   const Quaternion = viewer.camera.quaternion.constructor;
   viewer.model.updateMatrixWorld(true);
@@ -699,9 +1075,6 @@ function initializeViewer(viewer) {
         depthWrite: cloned.depthWrite,
         emissive: cloned.emissive?.clone(),
         emissiveIntensity: cloned.emissiveIntensity,
-        color: cloned.color?.clone(),
-        roughness: cloned.roughness,
-        metalness: cloned.metalness,
       });
       return cloned;
     };
@@ -711,6 +1084,8 @@ function initializeViewer(viewer) {
     const worldDirection = partCenter(part).sub(viewer.assemblyCenter);
     if (worldDirection.lengthSq() < 1e-8) worldDirection.set(0.03, 0.02, 0);
     worldDirection.normalize().multiplyScalar(viewer.modelRadius * 0.9);
+    // E5 parts that sit inside each other carry their own pull-out vector, in assembly mm.
+    if (part.node.userData.explode_mm) worldDirection.set(...part.node.userData.explode_mm).multiplyScalar(0.001);
     const position = new Vector3(),
       rotation = new Quaternion(),
       scale = new Vector3();
@@ -758,13 +1133,31 @@ function initializeViewer(viewer) {
         event.clientY - pointerStart.y,
       ) < 4
     ) {
-      const part = viewer._pick(event);
-      if (part) selectPart(part);
+      if (state.tab === "electrical") {
+        const id = pickHardware(event);
+        if (id) openHardware(id, event);
+        else closeHardware();
+      } else {
+        const part = viewer._pick(event);
+        if (part) selectPart(part);
+      }
     }
     pointerStart = null;
   });
+  // A pointer over clickable hardware, checked at most once per frame.
+  let hoverFrame = 0;
+  canvas.addEventListener("pointermove", (event) => {
+    if (state.tab !== "electrical" || event.buttons || hoverFrame) return;
+    hoverFrame = requestAnimationFrame(() => {
+      hoverFrame = 0;
+      canvas.style.cursor = state.tab === "electrical" && pickHardware(event) ? "pointer" : "";
+    });
+  });
   $("[data-undo]").addEventListener("click", () => viewer.undo());
   $("[data-reset]").addEventListener("click", () => {
+    showJawPivot(false);
+    showAlone(null);
+    zoomForExplode(0);
     $("[data-explode]").value = 0;
     $("[data-explode-output]").value = "0%";
     cameraView("iso");
@@ -782,6 +1175,7 @@ function initializeViewer(viewer) {
       part.offset.copy(state.explodeVectors[index]).multiplyScalar(amount),
     );
     viewer.applyLayout();
+    zoomForExplode(amount);
     $("[data-explode-output]").value = `${event.target.value}%`;
   });
   $("[data-explode]").addEventListener("change", () => {
@@ -804,9 +1198,10 @@ function initializeViewer(viewer) {
   renderParts();
   renderPlacements();
   updateAppearance();
-  applyColors(savedColor());
+  applyColors();
   renderOverlay();
   initializeWiring();
+  hardwareReady();
   announce(
     "Assembly loaded. Inspect parts or open the electrical installation plan.",
   );
@@ -819,6 +1214,8 @@ if (window.__viewer?.assemblyCenter) initializeViewer(window.__viewer);
 
 function renderMotorIds(data) {
   state.motorRoutes = data;
+  markServoSockets();
+  updateAppearance();
   const motors = data.motors || [];
   $("[data-show-motors]").disabled = !motors.length;
   $("[data-motor-ids]").hidden = !motors.length;
@@ -832,10 +1229,15 @@ function renderMotorIds(data) {
 }
 
 function initializeWiring() {
-  if (state.wiring || !state.viewer || !state.placement || !state.motorRoutes) return;
+  if (state.wiring || !state.connections || !state.viewer) return;
   try {
-    state.wiring = createWiring(state.viewer, state.placement, state.motorRoutes);
+    state.wiring = createWiring(state.viewer, state.placement, state.connections, index => {
+      power.highlight(index);
+      if (state.focusedComponents) renderOverlay();
+    });
     state.wiring.setVisible($("[data-show-electronics]").checked);
+    $("[data-inspect-pi]").disabled = !placed("pi_zero2w");
+    if (power.selected >= 0) state.wiring.showRoute(power.selected);
   } catch (error) {
     console.error(error);
     $("[data-wire-progress-label]").textContent = "Unavailable";
@@ -843,7 +1245,21 @@ function initializeWiring() {
   }
 }
 $('[data-show-labels]').addEventListener('change', renderOverlay);
+const initialView = new URLSearchParams(location.search).get("view");
+if (initialView === "screws" && !document.documentElement.dataset.embed) {
+  setTab("hardware");
+} else if (initialView === "servos" && !document.documentElement.dataset.embed) {
+  servoToggle.checked = true;
+  updateAppearance();
+} else if (initialView !== "assembly" && !document.documentElement.dataset.embed) {
+  // The page opens on the whole duck with its parts and wires.
+  setTab("electrical");
+  power.show(initialView || "model");
+}
 await Promise.allSettled([
+  readJSON("data/bom.json")
+    .then((data) => { state.bom = data; hardwareReady(); })
+    .catch(() => { $("[data-hardware-list]").innerHTML = '<p class="empty-state">The list could not load. Reload the page.</p>'; }),
   readJSON("data/electronics.json")
     .then((data) => {
       state.electrical = data;
@@ -867,14 +1283,29 @@ await Promise.allSettled([
       renderParts();
     }),
   readJSON("data/colors.json")
-    .then(renderColors)
+    .then((data) => {
+      state.colors = data;
+      applyColors();
+    })
+    .catch(() => {}),
+  readJSON("data/harness.json")
+    .then((data) => {
+      state.harness = data;
+    })
     .catch(() => {}),
   readJSON("data/motor_routes.json")
     .then(renderMotorIds)
     .catch(() => {}),
 ]);
 
-initializeWiring();
+try {
+  state.connections = buildWiringRoutes(state.placement, state.motorRoutes, state.harness);
+  power.attach(state.connections);
+  initializeWiring();
+} catch (error) {
+  console.error(error);
+  $("[data-drawing]").textContent = "E5 data unavailable. Open All diagrams in the Wiring panel.";
+}
 
 if (!window.__viewer) {
   $("[data-viewer-loading]").innerHTML =

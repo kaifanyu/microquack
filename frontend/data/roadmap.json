@@ -1,9 +1,9 @@
 {
-  "updated": "2026-12-19",
-  "title": "From a room scan to a duck that finds its way",
-  "summary": "Scan the room with a RealSense D455, rebuild it as a MuJoCo world, train and compare policies in it with extra objects and duck variants, then put an agent on top and bring it all back to the real floor.",
+  "updated": "2026-12-20",
+  "title": "Two goals for Microquack",
+  "summary": "Current focus: talk to Skydive and ask it to guide the simulated duck to a colored marker, stop, change targets and report the result. Start with the existing Walk and Sit PPO policies in Astra. SuperMimic is a future option. The steps below track a separate goal, real2sim2real: scan a room with a D455, train in MuJoCo and test navigation back in the room.",
   "milestone": {
-    "title": "First milestone",
+    "title": "real2sim2real navigation milestone",
     "text": "Walk from a marked home spot to five places in the room, go around a chair that has been moved, and come back home.",
     "stages": ["scan", "real2sim", "world", "train", "deploy"]
   },
@@ -20,11 +20,11 @@
         { "name": "Open Duck Mini v2", "url": "https://github.com/apirrone/Open_Duck_Mini" }
       ],
       "steps": [
-        { "title": "V5 design with STS3215 servos, head Pi and rear battery", "status": "done" },
+        { "title": "V5 design with STS3215 servos, head Pi and rear battery; now improving it as E5", "status": "done" },
         { "title": "Print files and seven Bambu Studio plates", "status": "done" },
         { "title": "Wiring diagram and build notes", "status": "done" },
         { "title": "MuJoCo model generated from the website model", "status": "done" },
-        { "title": "Print all 43 pieces", "status": "todo" },
+        { "title": "Print all 46 pieces", "status": "todo" },
         { "title": "Cut the steel caps and shims", "status": "todo" },
         { "title": "Assemble, wire, and check every servo ID", "status": "todo" },
         { "title": "Measure joint offsets and the BNO055 axis remap", "status": "todo" },
@@ -162,7 +162,7 @@
       "short": "Real room",
       "title": "Back to the real room",
       "summary": "The trained layers run on the duck and the agent on a PC. Every run is supervised and logged so the real results can be set against the simulated ones.",
-      "doneWhen": "The first milestone works on the real floor three times in a row.",
+      "doneWhen": "The navigation milestone works on the real floor three times in a row.",
       "tools": [
         { "name": "runtime/", "url": "https://github.com/kaifanyu/microquack/blob/main/runtime/find_imu_remap.py" },
         { "name": "MicroDuck mapping", "url": "https://github.com/pollen-robotics/microduck/blob/main/docs/design/mapping-design.md" }
@@ -173,7 +173,7 @@
         { "title": "Line up the scanned map with the duck's own sensing", "status": "todo" },
         { "title": "Supervised runs with a spotter, every run logged", "status": "todo" },
         { "title": "Same episodes in sim and real to measure the gap", "status": "todo" },
-        { "title": "First milestone", "status": "todo" }
+        { "title": "Complete the real2sim2real navigation milestone", "status": "todo" }
       ]
     }
   ],

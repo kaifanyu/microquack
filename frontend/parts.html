@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Microquack — STL inspector</title>
+  <link rel="icon" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./fonts/inter.css">
+  <link rel="stylesheet" href="./assets/viewer.css?v=20261225-tests">
+  <link rel="stylesheet" href="./assets/parts.css?v=20261225-tests">
+  <script type="module" src="./assets/parts.js?v=20261222"></script>
+</head>
+<body class="parts-page">
+  <header class="app-header">
+    <div class="header-start">
+      <a class="brand" href="./" aria-label="Microquack home"><img src="./assets/favicon.svg" width="29" height="29" alt=""><strong>Microquack</strong></a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="./">Home</a><a href="./workbench.html">Workbench</a><a href="./parts.html" aria-current="page">STL parts</a><a href="./roadmap.html">Roadmap</a>
+      </nav>
+    </div>
+    <div class="header-meta"><a href="./tests.html">Test prints</a><a href="stl/print_plate/microquack_plates.3mf" download>Download all plates ↓</a></div>
+  </header>
+  <main>
+    <section class="catalog">
+      <div class="row"><h1>STL inspector</h1><span id="count"></span></div>
+      <div class="row">
+        <input type="search" id="search" placeholder="Search parts or material" aria-label="Search parts or material">
+        <label><input type="checkbox" id="pending"> Unchecked</label>
+      </div>
+      <div class="list">
+        <table aria-label="Printable parts">
+          <thead><tr><th>#</th><th>Part</th><th>Material</th><th>Qty</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="empty" role="status">Loading parts…</p>
+      </div>
+      <p id="storage">Checks are saved in this browser. Recheck after a design change.</p>
+    </section>
+    <section class="detail" hidden>
+      <div class="row">
+        <div><h2 id="name"></h2><span id="file"></span></div>
+        <a id="download" download>Download STL ↓</a>
+      </div>
+      <div class="viewport">
+        <canvas aria-label="STL preview. Drag to rotate, right-drag to pan, scroll to zoom."></canvas>
+        <p id="message" role="status"></p>
+        <div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
+        <span id="faces"></span>
+      </div>
+      <div class="views">
+        <button data-view="iso">Reset</button><button data-view="front">Front</button>
+        <button data-view="side">Right</button><button data-view="top">Top</button>
+        <button data-view="bottom">Bottom</button><button id="wire" aria-pressed="false">Wireframe</button>
+      </div>
+      <p class="hint">Drag to rotate · Right-drag to pan · Scroll to zoom · ← / → to switch parts</p>
+      <div><strong id="size"></strong><p id="note"></p></div>
+      <div class="row steps">
+        <button id="prev">← Previous</button>
+        <label><input type="checkbox" id="checked"> Checked</label>
+        <button class="button-primary" id="next">Next →</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -24,7 +24,7 @@ Static site on GitHub Pages (`https://kaifanyu.github.io/microquack/`), built fr
 
 ## Capabilities and Constraints
 
-- The 3D models `frontend/models/microquack-e5.glb` (E5, the workbench, the home page preview and the source of the simulation, 32 MB) and `microquack.glb` (V5, only read by the E5 scripts, 22 MB) and the walk cycle are real.
+- The 3D model `frontend/models/microquack-e5.glb` (E5: the workbench, the home page preview and the source of the simulation, 32 MB) and the walk cycle are real.
 - The robot is designed but not yet built or tested on hardware; policies are not yet trained.
 - Sim and robot videos and build photos will be added by Kai; until then the page holds clearly marked placeholders for them and for the room scene.
 - Author line: Kai Yu, no affiliation.

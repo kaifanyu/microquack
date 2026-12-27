@@ -1,0 +1,185 @@
+{
+ "note": "Filament weight of each printed part in grams, without supports: every STL in hardware/stl sliced on its own by Bambu Studio with the settings of hardware/make_bambu_plates.py, 2026-12-25. Not weighed. glb_to_mjcf.py uses a value only while the part's volume still matches.",
+ "parts": {
+  "ankle_keeper_base": {
+   "grams": 0.5,
+   "volume_mm3": 410.0
+  },
+  "ankle_left": {
+   "grams": 12.98,
+   "volume_mm3": 20138.8
+  },
+  "ankle_right": {
+   "grams": 12.98,
+   "volume_mm3": 20115.0
+  },
+  "battery_casing": {
+   "grams": 28.49,
+   "volume_mm3": 25276.4
+  },
+  "battery_foot": {
+   "grams": 8.21,
+   "volume_mm3": 6861.4
+  },
+  "bms_cradle": {
+   "grams": 2.18,
+   "volume_mm3": 1784.3
+  },
+  "bottom_head_shell": {
+   "grams": 60.27,
+   "volume_mm3": 57430.3
+  },
+  "camera_bracket": {
+   "grams": 1.91,
+   "volume_mm3": 1800.4
+  },
+  "face_part": {
+   "grams": 13.65,
+   "volume_mm3": 11497.0
+  },
+  "foot_left": {
+   "grams": 27.42,
+   "volume_mm3": 29962.6
+  },
+  "foot_right": {
+   "grams": 27.39,
+   "volume_mm3": 29962.6
+  },
+  "head_carrier": {
+   "grams": 10.89,
+   "volume_mm3": 10890.1
+  },
+  "head_case_clamp_cap": {
+   "grams": 2.96,
+   "volume_mm3": 2973.7
+  },
+  "head_yaw_roll_carrier": {
+   "grams": 7.46,
+   "volume_mm3": 7851.6
+  },
+  "hip_link_left": {
+   "grams": 6.56,
+   "volume_mm3": 9553.1
+  },
+  "hip_link_right": {
+   "grams": 6.55,
+   "volume_mm3": 9553.0
+  },
+  "hip_yaw_bearing_keeper_outer_left": {
+   "grams": 0.93,
+   "volume_mm3": 854.2
+  },
+  "hip_yaw_bearing_keeper_outer_right": {
+   "grams": 0.93,
+   "volume_mm3": 854.1
+  },
+  "jaw": {
+   "grams": 26.38,
+   "volume_mm3": 24108.6
+  },
+  "jaw_servo_retainer": {
+   "grams": 1.92,
+   "volume_mm3": 1941.4
+  },
+  "jaw_soft": {
+   "grams": 18.72,
+   "volume_mm3": 45765.7
+  },
+  "knee_plate_left": {
+   "grams": 2.68,
+   "volume_mm3": 2178.5
+  },
+  "knee_plate_right": {
+   "grams": 2.68,
+   "volume_mm3": 2178.5
+  },
+  "left_shell": {
+   "grams": 26.14,
+   "volume_mm3": 32699.7
+  },
+  "motor_support": {
+   "grams": 25.53,
+   "volume_mm3": 24746.8
+  },
+  "neck_bridge_front": {
+   "grams": 1.35,
+   "volume_mm3": 1244.0
+  },
+  "neck_bridge_rear": {
+   "grams": 1.4,
+   "volume_mm3": 1411.4
+  },
+  "neck_pitch_fork": {
+   "grams": 8.41,
+   "volume_mm3": 10291.7
+  },
+  "noenoeil": {
+   "grams": 5.1,
+   "volume_mm3": 8533.3
+  },
+  "right_shell": {
+   "grams": 25.25,
+   "volume_mm3": 31627.9
+  },
+  "shin_left": {
+   "grams": 6.82,
+   "volume_mm3": 8335.1
+  },
+  "shin_right": {
+   "grams": 6.81,
+   "volume_mm3": 8335.4
+  },
+  "soft_mouth_top": {
+   "grams": 7.58,
+   "volume_mm3": 6641.6
+  },
+  "sole_left": {
+   "grams": 14.93,
+   "volume_mm3": 15378.1
+  },
+  "sole_right": {
+   "grams": 14.93,
+   "volume_mm3": 15378.1
+  },
+  "speaker_amp_bracket": {
+   "grams": 1.68,
+   "volume_mm3": 1493.6
+  },
+  "top_head_shell": {
+   "grams": 80.91,
+   "volume_mm3": 76289.2
+  },
+  "trunk_base": {
+   "grams": 10.66,
+   "volume_mm3": 11749.3
+  },
+  "trunk_bearing_frame_left": {
+   "grams": 5.36,
+   "volume_mm3": 6054.3
+  },
+  "trunk_bearing_frame_right": {
+   "grams": 5.36,
+   "volume_mm3": 6054.3
+  },
+  "ubec_tray": {
+   "grams": 1.98,
+   "volume_mm3": 2090.3
+  },
+  "upper_leg_left": {
+   "grams": 14.13,
+   "volume_mm3": 11587.6
+  },
+  "upper_leg_right": {
+   "grams": 14.12,
+   "volume_mm3": 11587.5
+  },
+  "yaw_roll_link_left": {
+   "grams": 7.6,
+   "volume_mm3": 8742.5
+  },
+  "yaw_roll_link_right": {
+   "grams": 7.6,
+   "volume_mm3": 8742.5
+  }
+ }
+}

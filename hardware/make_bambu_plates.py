@@ -10,7 +10,8 @@ Studio and the plates follow.
 
 Filament 1 is PLA Basic (all rigid parts), filament 2 is TPU 95A HF (soles and mouth).
 Plate 1 has no supports. On the other plates, tree supports are switched on per part,
-so they only appear on parts that have steep overhangs.
+so they only appear on parts that have steep overhangs. The curved outside shells print
+in 0.12 mm layers, everything else in 0.20 mm.
 """
 
 from __future__ import annotations
@@ -42,6 +43,9 @@ PROJECT_KEYS = {"curr_bed_type": "Textured PEI Plate"}
 
 SUPPORT = {"enable_support": "1", "support_type": "tree(auto)"}
 NO_SUPPORT = {"enable_support": "0"}
+# The duck's visible curved skin: thinner layers make the steps on shallow slopes smaller.
+FINE = {"layer_height": "0.12"}
+FINE_PARTS = {"left_shell", "right_shell", "top_head_shell", "bottom_head_shell", "jaw"}
 
 # (plate name, filament, per-part settings, [(part, count), ...])
 PLATES = [
@@ -49,11 +53,12 @@ PLATES = [
         ("head_carrier", 1), ("face_part", 1), ("knee_plate_left", 1), ("knee_plate_right", 1),
         ("noenoeil", 1), ("hip_yaw_bearing_keeper_outer_left", 1), ("hip_yaw_bearing_keeper_outer_right", 1),
         ("jaw_servo_retainer", 1), ("neck_bridge_front", 1), ("neck_bridge_rear", 1),
-        ("ankle_keeper_base", 2),
+        ("ankle_keeper_base", 2), ("bms_cradle", 1), ("ubec_tray", 1), ("speaker_amp_bracket", 1),
+        ("camera_bracket", 1),
     ]),
     ("2 Head roof + neck", PLA, SUPPORT, [
         ("top_head_shell", 1), ("head_yaw_roll_carrier", 1), ("neck_pitch_fork", 1),
-        ("head_case_clamp_cap", 1), ("m12_lens_holder", 1),
+        ("head_case_clamp_cap", 1),
     ]),
     ("3 Head base + jaw", PLA, SUPPORT, [
         ("bottom_head_shell", 1), ("jaw", 1), ("motor_support", 1),
@@ -154,6 +159,8 @@ def assemble_list() -> dict:
             if not stl.exists():
                 raise SystemExit(f"missing print file: {stl}")
             params = settings if settings is not None else TPU_SUPPORT[part]
+            if part in FINE_PARTS:
+                params = {**params, **FINE}
             obj = {
                 "path": str(stl),
                 "count": count,

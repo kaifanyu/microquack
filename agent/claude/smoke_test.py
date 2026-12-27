@@ -85,7 +85,7 @@ def main() -> None:
         print("Isaac Lab bodies:", robot.body_names)
         print("contact sensor bodies:", contact.body_names)
         if masses:
-            print(f"total mass {sum(masses):.3f} kg (MJCF: 1.497 kg before randomization)")
+            print(f"total mass {sum(masses):.3f} kg (MJCF: 1.671 kg before randomization)")
         print()
 
         check("motors found", len(u.motor_joint_names) == motors.NUM_MOTORS, ", ".join(u.motor_joint_names))

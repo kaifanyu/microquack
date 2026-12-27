@@ -5,7 +5,7 @@
 - GitHub Pages 区分大小写，Windows 不区分。`tools/site.py build` 会检查链接的大小写，发布前跑一遍。
 - `404.html` 可能出现在任何路径下，所以它用 `/microquack/` 开头的绝对路径；仓库改名时连同 `tools/site.py` 的 `BASE` 一起改。社交预览图 `og:image` 也写的完整地址。
 - 页面：`index.html` 主页、`workbench.html` 装配工作台、`parts.html` STL 逐件检查、`roadmap.html` 路线图。检查页从清单加载打印用的二进制 STL，使用独立的 WebGL 2 查看器。
-- `assets/viewer.js` 是压缩后的打包文件（含 three.js），仓库里没有源码。所有页面都用 `models/microquack-e5.glb`（由 `hardware/experimental/E5/make_site_model.py` 生成，别手改；它也是仿真模型的来源）。`models/microquack.glb` 是 V5，页面不再加载，但 E5 脚本要读它，别删。换了模型，就改里面的 `?v=` 日期和 `workbench.html` 里 `viewer.js?v=` 的日期。装配页的交互逻辑写在 `assets/engineering.js` 和 `assets/wiring.js`。
+- `assets/viewer.js` 是压缩后的打包文件（含 three.js），仓库里没有源码。所有页面都用 `models/microquack-e5.glb`（由 `hardware/experimental/E5/make_site_model.py` 生成，别手改；它也是仿真模型的来源）。V5 模型不在网站里，它是 E5 脚本的输入，在 `hardware/experimental/E5/source/`。换了模型，就改里面的 `?v=` 日期和 `workbench.html` 里 `viewer.js?v=` 的日期。装配页的交互逻辑写在 `assets/engineering.js` 和 `assets/wiring.js`。
 - 主页的两个 3D 区块是 iframe 嵌入的 `workbench.html?embed=sim` 和 `?embed=assembly`：`workbench.html` 头部的内联脚本给 `<html>` 设 `data-embed`，`viewer.css` 末尾按它隐藏页头和侧栏，`assets/embed.js` 在 sim 模式下等 `microquack:ready` 事件后用 `window.__viewer` 开始着地步态，在 assembly 模式下把拆开滑杆和零件卡片从侧栏搬到模型上。以后换成真正的房间仿真，改主页的 `iframe src` 就行。
 - 工作台默认打开 Wiring 的整机视图（`?view=assembly` 直接进装配页）。零件分组在 `engineering.js` 的 `partGroup`，按节点名分；电线分组在 `wiring.js` 的 `GROUPS`。E5 加了新节点，看一下它落在哪组。
 - 主页的 3D 区块盖着一层“点击后交互”的按钮，鼠标移出或滚出视野就盖回去，不然滚轮会被 3D 缩放吃掉、页面滚不动。

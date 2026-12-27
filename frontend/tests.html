@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Microquack — Test prints</title>
+  <link rel="icon" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./fonts/inter.css">
+  <link rel="stylesheet" href="./assets/viewer.css?v=20261225-tests">
+  <link rel="stylesheet" href="./assets/parts.css?v=20261225-tests">
+  <script type="module" src="./assets/tests.js?v=20261225-tests"></script>
+</head>
+<body class="parts-page tests-page">
+  <header class="app-header">
+    <div class="header-start">
+      <a class="brand" href="./" aria-label="Microquack home"><img src="./assets/favicon.svg" width="29" height="29" alt=""><strong>Microquack</strong></a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="./">Home</a><a href="./workbench.html">Workbench</a><a href="./parts.html" aria-current="page">STL parts</a><a href="./roadmap.html">Roadmap</a>
+      </nav>
+    </div>
+    <div class="header-meta"><a href="./parts.html">All parts</a><a href="stl/test/microquack_test_plates.3mf" download>Download test plates (3MF) ↓</a></div>
+  </header>
+  <main>
+    <section class="catalog">
+      <div class="row"><h1>Test prints</h1><span id="count"></span></div>
+      <p class="hint-left">Print these before the duck. Numbered pieces are cut out of the real parts and only for testing. The others are real parts: keep them if they pass.</p>
+      <table class="plates" aria-label="Test plates"><tbody id="plates"></tbody></table>
+      <div class="list">
+        <table aria-label="Tests">
+          <thead><tr><th>#</th><th>Test</th><th>Plate</th><th>Result</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="empty" role="status">Loading tests…</p>
+      </div>
+      <div class="row"><span id="storage">Results are saved in this browser.</span><button id="copy" type="button">Copy results</button></div>
+    </section>
+    <section class="detail" hidden>
+      <div class="row"><h2 id="name"></h2><a id="download" download>Download STL ↓</a></div>
+      <div class="views" id="pieces" role="group" aria-label="Pieces of this test"></div>
+      <div class="viewport">
+        <canvas aria-label="STL preview. Drag to rotate, right-drag to pan, scroll to zoom."></canvas>
+        <p id="message" role="status"></p>
+        <div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
+        <span id="faces"></span>
+      </div>
+      <dl class="check">
+        <dt>You need</dt><dd id="needs"></dd>
+        <dt>Do</dt><dd id="do"></dd>
+        <dt>It passes if</dt><dd id="pass"></dd>
+        <dt>If not, note</dt><dd id="fail"></dd>
+      </dl>
+      <div class="row steps">
+        <div class="verdict" role="group" aria-label="Result"><button type="button" data-verdict="fits" aria-pressed="false">Fits</button><button type="button" data-verdict="problem" aria-pressed="false">Problem</button></div>
+        <input type="text" id="remark" placeholder="What you measured or saw" aria-label="What you measured or saw">
+        <button class="button-primary" id="next" type="button">Next →</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

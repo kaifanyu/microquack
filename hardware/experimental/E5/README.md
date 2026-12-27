@@ -49,4 +49,4 @@ python make_test_plates.py --slice
 
 先打印 `fit_gauge.stl`，把电池盒插进去试。
 
-需要 cadquery、trimesh、manifold3d、scipy 和 numpy，写 3MF 还要 lxml 和 networkx。`source/` 是 Codex 的 E4 里要用的零件和线路，以及各件的打印姿态。
+需要 cadquery、trimesh、manifold3d、scipy 和 numpy，写 3MF 还要 lxml 和 networkx。`source/microquack-v5.glb` 是底子：没改过的零件、螺丝和关节轴都从它读，别删。`source/` 其余是 Codex 的 E4 里要用的零件和线路，以及各件的打印姿态。

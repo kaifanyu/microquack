@@ -65,7 +65,7 @@ microquack/
 │  ├─ AGENTS.md · index.html · workbench.html · roadmap.html · 404.html
 │  ├─ assets/ · fonts/                   网站交互、样式、字体
 │  ├─ data/                              colors.json、roadmap.json
-│  └─ models/                            microquack.glb（V5，E5 脚本的输入）、microquack-e5.glb（E5，网站显示和仿真来源）、walk_cycle.json
+│  └─ models/                            microquack-e5.glb（E5，网站显示和仿真来源）、walk_cycle.json
 ├─ sim/
 │  ├─ glb_to_mjcf.py                     装配模型 → MuJoCo
 │  ├─ microquack.xml · scene.xml · meshes/   生成的机器人、平地和 15 份网格
