@@ -1,8 +1,18 @@
 # Microquack
 
-A small walking duck robot: the Microduck layout with 14 Feetech STS3215 servos, a Raspberry Pi Zero 2 W and bus servo adapter in the head, and a 2S 18650 pack in the back. It reuses the parts of an Open Duck Mini v2.
+A small walking duck robot: the Microduck layout with 14 Feetech STS3215 servos, a Raspberry Pi Zero 2 W and bus servo adapter in the head, and a 2 × 18650 holder in the back. It reuses the parts of an Open Duck Mini v2.
 
 Status: designed, not yet built or tested on hardware.
+
+## 两个方向
+
+**方向二 · [Skydive 对话控制](agent/skydive/README.md)（当前优先）**
+
+我直接告诉 Skydive 想让鸭子做什么。它通过 Astra 看画面、发动作、根据反馈调整，再告诉我做到了什么。我可以中途改口或叫停。先在 MuJoCo 里用现有的 PPO 策略 Walk 和 Sit 验证，后续再评估 [SuperMimic](agent/astra/README.md#移植-supermimic) 和真机控制。
+
+**方向一 · [real2sim2real](frontend/data/roadmap.json)**
+
+用 D455 扫描真实房间，在 MuJoCo 里重建、训练和评测导航，再把策略带回原房间。首个目标是走访五个位置、绕开挪动的椅子并返回起点。两条路线共用机器人和仿真环境，对话控制可以直接从六色平地开始。
 
 ## 新电脑和新会话
 
@@ -10,7 +20,7 @@ Status: designed, not yet built or tested on hardware.
 
 在 Microquack 仓库里打开新聊天，贴上这一段。
 
-> 请先只读接手 Microquack。按顺序读根目录 RULES.md、STATUS.md，再读 agent/AGENTS.md 和 agent/context/README.md。看 git status、最近五次提交和 frontend/data/roadmap.json，对照需要的分区规则、需求、源码和模型规格核实进度。分清本机、训练机和真机，分清已经验证、写好待测、还在设计的功能。用中文简短告诉我项目目标、当前可用能力、最近改了什么、未解决的问题、建议下一步和未提交的改动。列出不一致或缺失的信息。先等我提问，不要自动接着旧任务做，不改文件，不安装、不训练、不启动服务、不调用其他 Agent。
+> 请先只读接手 Microquack。按顺序读根目录 RULES.md、STATUS.md，再读 agent/AGENTS.md 和 agent/context/README.md。要训练就再读 agent/claude/README.md 的“训练准备”。看 git status、最近五次提交和 frontend/data/roadmap.json，对照需要的分区规则、需求、源码和模型规格核实进度。分清本机、训练机和真机，分清已经验证、写好待测、还在设计的功能。用中文简短告诉我项目目标、当前可用能力、最近改了什么、未解决的问题、建议下一步和未提交的改动。列出不一致或缺失的信息。先等我提问，不要自动接着旧任务做，不改文件，不安装、不训练、不启动服务、不调用其他 Agent。
 
 ### 第一次安装
 
@@ -39,11 +49,12 @@ python agent/setup.py
 | Folder | Contents |
 |---|---|
 | [`hardware/`](hardware/BUILD.md) | Assembly, power, Pi setup, [wiring diagram](hardware/wiring_diagram.svg), [bill of materials](hardware/data/bom.json), placement data, print layout and audio clearance tools. |
-| `hardware/stl/` | Every part to print: 42 files as STL and 3MF (43 pieces). `manifest.json` lists each one with its material, count and size. |
-| `hardware/stl/print_plate/` | `microquack_plates.3mf`: all 43 pieces on 7 Bambu Studio plates. |
+| `hardware/stl/` | Every part to print: 45 files as STL and 3MF (46 pieces). `manifest.json` lists each one with its material, count and size. |
+| `hardware/stl/print_plate/` | `microquack_plates.3mf`: all 46 pieces on 7 Bambu Studio plates. |
 | `hardware/stl/steel/` | DXF and STEP files for the 4 steel bearing caps and 2 shims, with a cut list. |
 | `frontend/` | The interactive 3D assembly website and the project roadmap. |
 | [`docs/需求/`](docs/需求/) | Current behavior and checks for each feature. |
+| [`docs/设计/`](docs/设计/软件策略和语音.md) | Designs that aren't built yet: skill scheduler, robot control loop, policies to train, speech. |
 | `sim/` | The MuJoCo simulation model, generated from the website model. |
 | [`agent/context/`](agent/context/README.md) | Start here for the repository map, setup, agent roles and milestone criteria. |
 | [`agent/claude/`](agent/claude/) | PPO trainer, Isaac Lab setup, smoke test, training queue, MP4 recording and ONNX export. |
@@ -55,13 +66,13 @@ python agent/setup.py
 
 ## Print
 
-Open `hardware/stl/print_plate/microquack_plates.3mf` in Bambu Studio. Plates 1–6 are PLA; plate 7 is TPU (soles and mouth). It is set up for a P2S; change the printer in Bambu Studio if you have another one. All seven plates take about 31 hours.
+Open `hardware/stl/print_plate/microquack_plates.3mf` in Bambu Studio. Plates 1–6 are PLA; plate 7 is TPU (soles and mouth). It is set up for a P2S; change the printer in Bambu Studio if you have another one. All seven plates take about 38 hours.
 
 To rebuild the plates (needs Bambu Studio and numpy): `python hardware/make_bambu_plates.py`.
 
 ## Website
 
-The site is published at <https://kaifanyu.github.io/microquack/>. Its pages are in `frontend/`. The site tool mounts print files, the wiring diagram and four hardware data files from `hardware/` at their original URLs. To preview it, use the Python standard library from the repo root.
+The site is published at <https://kaifanyu.github.io/microquack/>. Its pages are in `frontend/`. The site tool mounts print files, the wiring diagram and five hardware data files from `hardware/` at their original URLs. To preview it, use the Python standard library from the repo root.
 
 ```sh
 python tools/site.py serve      # http://localhost:8742/
@@ -69,7 +80,7 @@ python tools/site.py serve      # http://localhost:8742/
 
 To publish, push to `main`: `.github/workflows/pages.yml` runs `python tools/site.py build`, which assembles the site in `_site/`, checks every local link, and deploys it. Before the first deploy, set the repo's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. Links to Markdown and code open the files on GitHub.
 
-The home page (`index.html`) shows the duck walking in a sim preview, photos, the 3D assembly and the bill of materials (`hardware/data/bom.json`; printed and steel parts are counted from `hardware/stl/manifest.json`). The workbench is `workbench.html`. The Roadmap page (`roadmap.html`) tracks the pipeline from the room scan to the agent. It reads `frontend/data/roadmap.json`: to record progress, set a step's `status` to `done`, `doing` or `todo` and change `updated`. Stage and overall progress are counted from the steps.
+The home page (`index.html`) shows the duck walking in a sim preview, photos, the 3D assembly and the bill of materials (`hardware/data/bom.json`; printed and steel parts are counted from `hardware/stl/manifest.json`). The workbench is `workbench.html`. The Roadmap page (`roadmap.html`) introduces both tracks and counts steps for real2sim2real only. It reads `frontend/data/roadmap.json`: to record progress, set a step's `status` to `done`, `doing` or `todo` and change `updated`. Stage and overall progress are counted from the steps.
 
 ## Simulation
 
@@ -148,7 +159,8 @@ Files the simulation uses:
 | `sim/play_policy.py` | Runs a policy trained in `policy/` from its ONNX file and `*_spec.json`. |
 | `sim/play_posture.py` | Runs the sitting and fall-recovery policies, with self-collision on. |
 | `frontend/models/walk_cycle.json` | The walk cycle `--walk` plays (14 joints, 50 Hz). |
-| `sim/glb_to_mjcf.py` | Regenerates the three model files from `frontend/models/microquack.glb`. |
+| `sim/glb_to_mjcf.py` | Regenerates the three model files from `frontend/models/microquack-e5.glb`, the current E5 hardware. |
+| `sim/print_weights.json` | Slicer weight of each printed part, used for the masses. |
 
 Masses, servo parameters and the hip-yaw, ankle, neck and head ranges are estimates; the XML marks the placeholders. After changing the website model, regenerate:
 

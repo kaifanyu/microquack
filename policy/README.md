@@ -351,6 +351,12 @@ large one-time penalty; without it the policy learns hasty jumps that often end 
   masses, servo strength and sensor noise, and compares each policy with replaying its motion without feedback.
 - GetUp needs strong servos: in MuJoCo it got up in 100 % of falls with the 3.23 N m the model assumes, 95 % with 2.5 and
   72 % with 1.9. Its head also hits the floor with about 40 N, and over 120 N in the worst 5 %.
+- **The policies in `trained/` predate E5.** They were trained on the 1.48 kg V5 model; `sim/microquack.xml` is now the 1.67 kg E5.
+  On E5, Walk no longer steps to the right from a standstill (2 of 24), and with the servo's rated stall torque of 1.91 N m
+  GetUp succeeds 64 times in 100. All of them will be retrained; read [what to change first](../agent/claude/README.md#训练准备).
+- **Do not run Sit or GetUp on the E5 robot yet.** From about 44° of backward neck pitch, servo 30 hits the UBEC tray, and both
+  policies go past that. The simulation does not check this contact. Decided but not trained yet: limit the neck pitch
+  target to about 37° and retrain both. Their reference motions reach 62° and 85°, so those must be searched again first. Clamping the present Sit is not enough ([test](../hardware/experimental/E5/neck_limit/README.md)).
 - The sitting and recovery motions depend on estimated masses and on placeholder ranges for the ankles and neck. Once those
   are measured, run the check again before using either policy on the robot.
 - After 2-4 s of standing still, Walk ignores a command to go backward at 0.1 m/s, and Rough starts only for forward
