@@ -35,7 +35,7 @@ MOUNTS = {
     "stl": HARDWARE / "stl",
     "docs/wiring_diagram.svg": HARDWARE / "wiring_diagram.svg",
     **{f"data/{name}.json": HARDWARE / "data" / f"{name}.json"
-       for name in ("bom", "electronics", "motor_routes", "placement")},
+       for name in ("bom", "electronics", "harness", "motor_routes", "placement")},
 }
 SKIP = {"AGENTS.md"}  # notes for agents in frontend/, not part of the site
 BASE = "/microquack/"  # where GitHub Pages serves the site; 404.html links from here
@@ -114,6 +114,10 @@ def local_links(out: Path):
         for paths in (part.get("files") or {}).values():
             for path in [paths] if isinstance(paths, str) else paths:
                 yield out / "stl" / "manifest.json", out / path
+    test = out / "stl" / "test" / "manifest.json"
+    data = json.loads(test.read_text(encoding="utf-8"))
+    for path in [data["project"], *(piece["file"] for piece in data["pieces"])]:
+        yield test, out / path
 
 
 def build(out: Path) -> None:

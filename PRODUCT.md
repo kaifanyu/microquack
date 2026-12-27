@@ -12,11 +12,11 @@ Visitors to Kai Yu's personal robotics project site on GitHub Pages: people curi
 
 ## Product Purpose
 
-Microquack is a small 3D-printed walking duck robot (14 Feetech STS3215 servos, Raspberry Pi Zero 2 W in the head, 2S 18650 pack in the back). The website is its home: an interactive 3D assembly workbench, a roadmap from a RealSense D455 room scan to a MuJoCo copy of the room, trained policies, duck variants and an agent that navigates. The home page introduces the project and sends visitors to the workbench, the roadmap and the code.
+Microquack is a small 3D-printed walking duck robot (14 Feetech STS3215 servos, Raspberry Pi Zero 2 W in the head, 2 × 18650 holder in the back). The website presents the assembly workbench and two project tracks. The current goal is to talk directly to Skydive and have it control the simulated duck through Astra using existing PPO policies. SuperMimic is a candidate for later evaluation. The real2sim2real track covers D455 scanning, MuJoCo reconstruction, navigation training and trials in the original room. The home page introduces the project and sends visitors to the workbench, the roadmap and the code.
 
 ## Positioning
 
-A personal project, told by its maker, with the real robot model at its centre. The long-term showpiece is the duck walking around a simulated copy of Kai's own room in 3D.
+A personal project, told by its maker, with the real robot model at its centre. The first planned demo is a conversation in which Kai gives a goal, changes it mid-task and hears what the duck actually did.
 
 ## Operating Context
 
@@ -24,7 +24,7 @@ Static site on GitHub Pages (`https://kaifanyu.github.io/microquack/`), built fr
 
 ## Capabilities and Constraints
 
-- The 3D model `frontend/models/microquack.glb` (21 MB) and its walk cycle are real and already load in the workbench.
+- The 3D model `frontend/models/microquack-e5.glb` (E5: the workbench, the home page preview and the source of the simulation, 32 MB) and the walk cycle are real.
 - The robot is designed but not yet built or tested on hardware; policies are not yet trained.
 - Sim and robot videos and build photos will be added by Kai; until then the page holds clearly marked placeholders for them and for the room scene.
 - Author line: Kai Yu, no affiliation.

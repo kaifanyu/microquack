@@ -1,0 +1,81 @@
+/* Wiring shares the stage with the 3D viewer. Keep its canvas sized while covered. */
+.wiring-tabs {
+  position:absolute; z-index:7; inset:0 0 auto; height:56px;
+  display:flex; justify-content:center; gap:clamp(10px,2vw,32px);
+  background:var(--paper); border-bottom:1px solid var(--line);
+}
+.wiring-tabs button {
+  border:0; border-radius:0; border-bottom:2px solid transparent;
+  padding:2px 0 0; font-size:13px; font-weight:600; color:var(--muted);
+}
+.wiring-tabs button[aria-pressed=true] {color:var(--ink); border-color:var(--accent)}
+.wiring-tabs button:hover:not(:disabled) {color:var(--accent); background:none}
+body[data-sheet=model] .camera-controls {top:70px;left:auto;right:16px}
+body[data-sheet=model] .viewport-heading {display:none}
+body[data-sheet=model] .hardware-card {top:115px;max-height:calc(100% - 130px)}
+body[data-sheet]:not([data-sheet=model]) .stage > :not(.wiring-tabs,.schematic,.scene-dock,.stage__canvas) {display:none}
+body[data-sheet]:not([data-sheet=model]) .stage__canvas {visibility:hidden}
+body[data-sheet]:not([data-sheet=model]) .scene-dock {bottom:13px; z-index:2}
+.schematic {
+  position:absolute; inset:56px 0 0; display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+  padding:0 0 68px; background:var(--paper); font-size:12px;
+}
+.diagram-bar, .diagram-caption, .load-title, .loads label, .power-flow > label {
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+}
+.diagram-bar, .diagram-caption {padding:10px 20px; color:var(--muted); min-height:50px}
+.diagram-bar > div {display:flex;gap:4px}
+.diagram-bar button,.diagram-caption button {font-size:12px;min-height:31px;padding:4px 9px;white-space:nowrap}
+.diagram-bar button[aria-label] {font-size:16px;line-height:1;min-width:31px}
+.diagram-caption:has(button:not([hidden])) {color:var(--ink);font-weight:600}
+.diagram-caption button {background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.diagram-caption button:hover:not(:disabled) {background:var(--good)}
+.diagram-scroll {
+  overflow:auto; overscroll-behavior:contain; display:flex; user-select:none;
+  background:radial-gradient(circle,var(--line) .75px,transparent 1px) center/18px 18px;
+  scrollbar-width:thin; border-block:1px solid var(--line);
+}
+[data-drawing] {margin:auto; flex:none; font-variant-numeric:tabular-nums; color:var(--muted)}
+[data-drawing] svg {display:block;width:100%;height:auto}
+[data-drawing] [role=button] {cursor:pointer;outline:none}
+[data-drawing] [data-sheet-link]:is(:hover,:focus-visible) rect,
+[data-drawing] [data-power-wire]:is(:hover,:focus-visible,[aria-pressed=true]) rect {stroke:var(--accent);stroke-width:2.5px}
+[data-drawing] [role=button]:is(:hover,:focus-visible,[aria-pressed=true]) .trace {stroke-width:5px}
+[data-drawing] [role=button]:is(:hover,:focus-visible,[aria-pressed=true]) text {font-weight:750}
+[data-drawing].tracing :is([data-power-wire][aria-pressed=false],[data-sheet-link] .trace):not(:hover,:focus-visible) {opacity:.48}
+.wiring-intro {margin-bottom:18px}
+.power-flow {font-size:12px; font-variant-numeric:tabular-nums; margin-bottom:12px}
+.power-flow label {font-weight:600}
+.power-flow select, .power-flow input {font:inherit;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:7px}
+.power-flow input {width:64px}
+.power-flow input:invalid {border-color:var(--accent)}
+.power-flow summary {cursor:pointer;font-weight:600;padding:8px 0}
+.power-flow p {line-height:1.55;color:var(--muted);margin:7px 0}
+.load-title {margin-top:14px}
+.load-title button {padding:2px 4px; min-height:28px; font-size:11px; border:0; color:var(--accent)}
+.load-title button:disabled {display:none}
+.load-title h3 {margin-right:auto}
+.loads {display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px 12px;margin:7px 0 10px}
+.power-flow [data-power-note] {color:var(--warning);font-weight:600}
+@media(max-width:880px) {
+  .wiring-tabs {gap:12px}
+  .wiring-tabs button {font-size:12px}
+  .diagram-bar, .diagram-caption {padding:8px 12px;font-size:11px}
+}
+@media(max-width:760px) {
+  body[data-sheet]:not([data-sheet=model]) .stage {height:clamp(610px,calc(160vw + 206px),94svh);min-height:550px;max-height:none}
+  body[data-expanded=true][data-sheet]:not([data-sheet=model]) .stage {height:calc(100svh - 60px)}
+  .diagram-scroll {overscroll-behavior-y:auto}
+  .diagram-caption {min-height:56px}
+  .loads input, .power-flow select {font-size:16px}
+}
+@media(max-width:410px) {
+  .wiring-tabs {gap:9px}
+  .wiring-tabs button {font-size:11px}
+  .diagram-bar > div {gap:2px}
+  .diagram-bar button {padding:4px 6px}
+}
+body[data-pi-focus] .stage__legend,
+body[data-pi-focus] .wiring-player,
+body[data-pi-focus] [data-model-controls],
+body[data-pi-focus] [data-inspect-pi] {display:none}

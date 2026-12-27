@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 7,
   "units": "mm",
   "coordinate_frame": "assembly_world_mm",
   "axes": {
@@ -8,7 +8,7 @@
     "z": "robot right"
   },
   "status": "digital_prototype_not_hardware_verified",
-  "summary": "V5 with the Open Duck Mini v2 parts: Pi Zero 2 W and Waveshare Bus Servo Adapter (A) in the head, linked by UART; BNO055 on the battery casing’s front face inside the torso; 2S 18650 pack, BMS, USB-C charger and 16 mm button in the rear casing. The servos run straight from the switched pack through a hub, and the UBEC on the torso deck powers the Pi. Power switch, fuse, hub and UBEC are allowance boxes in checked free space; cable routes are schematic.",
+  "summary": "E5: the Open Duck Mini v2 electronics and wiring in the V5 body. Pi Zero 2 W and Waveshare Bus Servo Adapter (A) in the head, linked by UART. The 18650 holder, 2S USB-C charger, slide switch and three WAGO connectors in the rear casing. BNO055 on the casing’s front face with the BMS on its own cradle in front of it, UBEC on a tray on the torso deck.",
   "removed_nodes": [
     "BNO085 · placement proposal",
     "battery · NP-F970",
@@ -54,13 +54,35 @@
         34.1
       ],
       "color": "#507ea3",
-      "note": "Waveshare Bus Servo Adapter (A) on the carrier extension behind the Pi (4 × M2.5 × 6 self-tapping, 37 × 28 mm). Jumper caps on A (UART); on Open Duck they sit on B (USB). Screw terminal faces the robot’s left; the roof is 1.4 mm above it, so wire it before closing the head.",
+      "note": "Waveshare Bus Servo Adapter (A) on the carrier extension behind the Pi (4 × M2.5 × 6 self-tapping, 37 × 28 mm). Jumper caps on A (UART); on Open Duck they sit on B (USB). Switched 2S enters its screw terminal and feeds all 14 servos through its two servo ports. The roof is 1.4 mm above the terminal, so wire it before closing the head.",
       "installation": "inside head",
       "parent_node": "jaw_soft",
       "status": "prototype",
       "show_label": true,
       "mesh_node": "electronics__adapter",
       "short_label": "Bus adapter (A)"
+    },
+    {
+      "id": "jaw_servo",
+      "label": "SG92R jaw servo · head",
+      "center_mm": [
+        39.21,
+        284.63,
+        -39.57
+      ],
+      "size_mm": [
+        35.74,
+        18.0,
+        34.5
+      ],
+      "color": "#1c3f9e",
+      "note": "In the motor support on the head’s left side, shaft outward, ears clamped by the jaw servo retainer. The size includes the ears and the horn. 5 V from the UBEC pair, pulses from Pi pin 33.",
+      "installation": "inside head",
+      "parent_node": "jaw_soft",
+      "status": "prototype",
+      "show_label": true,
+      "mesh_node": "SG92R servo · jaw (+horn)",
+      "short_label": "Jaw servo"
     },
     {
       "id": "imu",
@@ -76,7 +98,7 @@
         26.68
       ],
       "color": "#8b68a8",
-      "note": "Adafruit BNO055 (2472) on four M2.5 × 5 self-tapping screws on the casing’s front face, inside the torso, long edge left–right, pin row at the top. Solder the four wires to the pads: there is no room in front for Dupont plugs, so cut any header pins short. Set its axes in software.",
+      "note": "Adafruit BNO055 (2472) on four posts printed into the casing’s front face: four M2.5 × 5 self-tapping screws, no separate plate. Long edge left–right, pin row at the top. Solder the four wires to the pads before the casing goes onto the torso; after that the BMS cradle and hip servos block the screwdriver.",
       "installation": "inside fixed torso",
       "parent_node": "trunk_base",
       "status": "prototype",
@@ -86,241 +108,258 @@
     },
     {
       "id": "battery",
-      "label": "2S 18650 pack · casing",
+      "label": "18650 holder · casing",
       "center_mm": [
-        -51.25,
-        119.34,
-        0.0
+        -50.7,
+        116.95,
+        0
       ],
       "size_mm": [
-        18.9,
-        66.2,
-        37.9
+        21,
+        77.5,
+        41
       ],
       "color": "#d49335",
-      "note": "Your Open Duck’s two Molicel P30B cells, spot-welded into a 2S1P pack (no holder: it doesn’t fit). 7.2 V nominal, 8.4 V full. Slides into the casing from below; the screw-on foot closes it.",
+      "note": "Your Open Duck’s 2 × 18650 spring holder with both cells. It slides into the casing from below and the screw-on foot closes it. Modelled at 77.5 × 41 × 21 mm; the casing takes up to 78.2 × 42.4 × 21.8 mm.",
       "installation": "rear battery casing",
       "parent_node": "trunk_base",
       "status": "prototype",
+      "size_placeholder": true,
       "show_label": true,
-      "mesh_node": "electronics__pack",
-      "short_label": "2S pack"
+      "mesh_node": "electronics__holder",
+      "short_label": "18650 holder",
+      "more_nodes": [
+        "electronics__cell_left",
+        "electronics__cell_right"
+      ]
     },
     {
       "id": "bms",
-      "label": "2S balancing BMS · on the pack",
+      "label": "2S BMS · cradle",
       "center_mm": [
-        -51.25,
-        151.84,
-        0.0
+        -24.2,
+        129.7,
+        0
       ],
       "size_mm": [
-        16.0,
-        1.2,
-        34.0
+        4,
+        38,
+        21
       ],
       "color": "#7a9c57",
-      "note": "Your Open Duck’s 2S BMS, on top of the cells, if it fits about 38 × 21 mm and 4 mm tall including parts. P+/P− feed the robot and take the charger output. Size shown is a placeholder.",
-      "installation": "rear battery casing",
+      "note": "Your Open Duck’s BMS on a printed cradle that hangs under the torso deck, in front of the IMU.",
+      "installation": "inside fixed torso",
       "parent_node": "trunk_base",
       "status": "prototype",
-      "show_label": false,
-      "mesh_node": "electronics__pack",
+      "size_placeholder": true,
+      "show_label": true,
+      "mesh_node": "electronics__bms",
       "short_label": "BMS"
     },
     {
       "id": "charger",
       "label": "2S USB-C charger · bay",
       "center_mm": [
-        -50.0,
-        161.57,
-        0.0
+        -50.62,
+        161.58,
+        0
       ],
       "size_mm": [
-        23.2,
-        4.86,
-        20.0
+        24.45,
+        4.89,
+        20
       ],
       "color": "#308b68",
-      "note": "Your Open Duck’s USB-C charger if it is a 2S (8.4 V) board that fits the bay: up to 30 mm wide, about 22 mm deep, nothing on top taller than its USB-C socket, socket lined up with the centred hole (y 162.4). Otherwise the 2S version of the AliExpress listing. Board size shown is a placeholder.",
+      "note": "Your Open Duck’s 2S (8.4 V) charger. It slides into the bay above the holder from the front; the port opens in the casing’s back face.",
       "installation": "rear battery casing",
       "parent_node": "trunk_base",
       "status": "prototype",
+      "size_placeholder": true,
       "show_label": false,
       "mesh_node": "electronics__charger",
       "short_label": "USB-C charger"
     },
     {
-      "id": "power_button",
-      "label": "16 mm button · foot",
+      "id": "switch",
+      "label": "Slide switch · casing",
       "center_mm": [
-        -46.8,
-        72.42,
-        0.0
+        -43.27,
+        173.45,
+        0
       ],
       "size_mm": [
-        36.4,
-        21.5,
-        21.5
+        10.55,
+        13.6,
+        17.3
       ],
-      "color": "#b0b6bd",
-      "note": "16 mm LED button in the foot’s back face. Its contacts (3 A) only drive the power-switch module’s control input.",
+      "color": "#595e69",
+      "note": "Switches battery positive for the whole duck. Above the USB-C port, pressed in from the top.",
+      "installation": "rear battery casing",
+      "parent_node": "trunk_base",
+      "status": "prototype",
+      "size_placeholder": true,
+      "show_label": false,
+      "mesh_node": "electronics__switch",
+      "short_label": "Slide switch"
+    },
+    {
+      "id": "wago_1",
+      "label": "WAGO 1 · battery +",
+      "center_mm": [
+        -51.48,
+        65.3,
+        -9.6
+      ],
+      "size_mm": [
+        18.64,
+        8.4,
+        18.7
+      ],
+      "color": "#bf352a",
+      "note": "WAGO 221-413. Charger BAT, BMS P+ and the switch’s centre pin.",
       "installation": "battery foot",
       "parent_node": "trunk_base",
       "status": "prototype",
+      "size_placeholder": true,
       "show_label": false,
-      "mesh_node": "electronics__button",
-      "short_label": "Power button"
+      "mesh_node": "electronics__wago_1",
+      "short_label": "WAGO 1"
     },
     {
-      "id": "main_fuse",
-      "label": "Main fuse · torso",
+      "id": "wago_2",
+      "label": "WAGO 2 · switched +",
       "center_mm": [
-        -22.0,
-        126.5,
-        0.0
+        -51.48,
+        65.3,
+        9.6
       ],
       "size_mm": [
-        7.0,
-        9.0,
-        16.0
+        18.64,
+        8.4,
+        18.7
       ],
-      "color": "#ba6b40",
-      "note": "Allowance 16 × 9 × 7 mm for an inline mini-blade fuse on the BMS P+ lead, where it enters the torso through the casing front plate (opening at y 124–128).",
-      "installation": "inside fixed torso",
+      "color": "#d9772b",
+      "note": "WAGO 221-413. The switch’s outer pin, servo adapter + and UBEC IN+.",
+      "installation": "battery foot",
       "parent_node": "trunk_base",
       "status": "prototype",
+      "size_placeholder": true,
       "show_label": false,
-      "kind": "allowance",
-      "short_label": "Fuse"
+      "mesh_node": "electronics__wago_2",
+      "short_label": "WAGO 2"
     },
     {
-      "id": "main_disconnect",
-      "label": "Power-switch module · torso",
+      "id": "wago_3",
+      "label": "WAGO 3 · common −",
       "center_mm": [
-        -22.0,
-        143.0,
-        0.0
+        -51.48,
+        73.8,
+        0
       ],
       "size_mm": [
-        7.0,
-        20.0,
-        16.0
+        18.64,
+        8.4,
+        30
       ],
-      "color": "#595e69",
-      "note": "Allowance 20 × 16 × 7 mm behind the hip-yaw frame posts, in front of the IMU. Soft-latching module for a momentary button, MOSFET switch module for a latching one; ≥10 A at 8.4 V; must switch the + side.",
-      "installation": "inside fixed torso",
+      "color": "#303a42",
+      "note": "WAGO 221-415. BMS P−, charger GND, servo adapter − and UBEC IN−. One spare slot.",
+      "installation": "battery foot",
       "parent_node": "trunk_base",
       "status": "prototype",
+      "size_placeholder": true,
       "show_label": false,
-      "kind": "allowance",
-      "short_label": "Power switch"
+      "mesh_node": "electronics__wago_3",
+      "short_label": "WAGO 3"
     },
     {
       "id": "ubec",
       "label": "UBEC 5 V · torso deck",
       "center_mm": [
-        -5.0,
-        165.0,
-        0.0
-      ],
-      "size_mm": [
-        40.0,
-        8.0,
-        24.0
-      ],
-      "color": "#bb5650",
-      "note": "Your Open Duck’s UBEC, flat on the torso deck under the top opening (ventilated). Allowance 40 × 24 × 8 mm; HENGE 8A listings give 39 × 21 × 6 mm. Switched 2S in, 5 V out on its own pair up the neck to the Pi.",
-      "installation": "torso deck",
-      "parent_node": "trunk_base",
-      "status": "prototype",
-      "show_label": true,
-      "kind": "allowance",
-      "short_label": "UBEC 5 V"
-    },
-    {
-      "id": "leg_bus_hub",
-      "label": "Servo bus hub · torso",
-      "center_mm": [
-        0.5,
-        133.0,
-        0.0
-      ],
-      "size_mm": [
-        18.0,
-        8.0,
-        18.0
-      ],
-      "color": "#a86a3f",
-      "note": "Allowance 18 × 18 × 8 mm between the hip-yaw servos for a perfboard with three 3-pin servo sockets (neck chain, left leg, right leg) and the switched 2S input.",
-      "installation": "inside fixed torso",
-      "parent_node": "trunk_base",
-      "status": "prototype",
-      "show_label": false,
-      "kind": "allowance",
-      "short_label": "Bus hub"
-    },
-    {
-      "id": "camera",
-      "label": "Camera / lens · head",
-      "center_mm": [
-        93.4,
-        301.5,
+        -2.5,
+        164.95,
         0
       ],
       "size_mm": [
-        14.8,
-        16,
-        24
+        35,
+        5.8,
+        20
+      ],
+      "color": "#bb5650",
+      "note": "Your Open Duck’s UBEC on a printed tray on the torso deck, under the top opening. Switched 2S in, 5 V out on its own pair up the neck.",
+      "installation": "torso deck",
+      "parent_node": "trunk_base",
+      "status": "prototype",
+      "size_placeholder": true,
+      "show_label": true,
+      "mesh_node": "electronics__ubec",
+      "short_label": "UBEC 5 V"
+    },
+    {
+      "id": "camera",
+      "label": "Camera Module 2",
+      "center_mm": [
+        96.9,
+        299,
+        0
+      ],
+      "size_mm": [
+        9.3,
+        23.9,
+        25
       ],
       "color": "#484c54",
-      "note": "Existing camera/lens envelope. Connect Pi CSI with a Zero-compatible 22-pin camera ribbon; route with head service loop.",
+      "note": "A Raspberry Pi Camera Module 2 on its bracket behind the face, mounted upside down, so the software turns the picture 180°. Holes, board size and lens position follow the official drawing; board thickness and lens height are estimates. A 200 mm camera ribbon, 22 pins at the Pi and 15 at the camera, folds up above the Pi.",
       "installation": "inside head",
       "parent_node": "jaw_soft",
+      "mesh_node": "electronics__camera",
       "status": "prototype",
       "show_label": true
     },
     {
       "id": "audio_amp",
-      "label": "Optional I2S amplifier",
+      "label": "MAX98357A amplifier · head",
       "center_mm": [
-        -12,
-        311,
-        5
+        -11.5,
+        276.9,
+        -30.5
       ],
       "size_mm": [
-        20,
-        5,
-        18
+        19.4,
+        11.6,
+        17.8
       ],
-      "color": "#8268a0",
-      "note": "Optional: the MAX98357A from your Open Duck. Provisional envelope only. 5 V from the Pi’s 5 V pin, I2S on GPIO 18/19/21 as on Open Duck; the speaker goes on the amplifier outputs, never on a GPIO pin.",
+      "color": "#7751ad",
+      "note": "Adafruit 3006 on the speaker bracket, screw terminal up, held by a cable tie. 5 V and ground come from the head splice beside the jaw servo’s wires. The height includes an estimated 10 mm for the terminal.",
       "installation": "inside head",
       "parent_node": "jaw_soft",
       "status": "prototype",
-      "optional": true,
-      "show_label": false
+      "show_label": false,
+      "mesh_node": "electronics__amp",
+      "short_label": "Amplifier",
+      "size_placeholder": true
     },
     {
       "id": "speaker",
-      "label": "Optional speaker",
+      "label": "Speaker · head",
       "center_mm": [
-        -11.75,
-        297.5,
-        5.25
+        -9.5,
+        264.6,
+        -29.5
       ],
       "size_mm": [
-        25,
-        7,
-        35
+        30,
+        5,
+        20
       ],
-      "color": "#74747a",
-      "note": "Optional: the speaker from your Open Duck. Provisional envelope; impedance and power must match the amplifier.",
+      "color": "#b5433b",
+      "note": "Adafruit 3923, 8 Ω and 1 W, face down on 0.5 mm foam over the sound holes in the bottom head shell. The printed bracket holds it. Measure yours before printing.",
       "installation": "inside head",
       "parent_node": "jaw_soft",
       "status": "prototype",
-      "optional": true,
-      "show_label": false
+      "show_label": false,
+      "mesh_node": "electronics__speaker",
+      "short_label": "Speaker",
+      "size_placeholder": true
     }
   ],
   "connections": [
@@ -331,31 +370,51 @@
     },
     {
       "from": "charger",
-      "to": "bms",
+      "to": "wago_1",
       "kind": "charging"
     },
     {
       "from": "bms",
-      "to": "main_fuse",
+      "to": "wago_1",
       "kind": "power"
     },
     {
-      "from": "main_fuse",
-      "to": "main_disconnect",
+      "from": "wago_1",
+      "to": "switch",
       "kind": "power"
     },
     {
-      "from": "power_button",
-      "to": "main_disconnect",
-      "kind": "control"
+      "from": "switch",
+      "to": "wago_2",
+      "kind": "power"
     },
     {
-      "from": "main_disconnect",
-      "to": "leg_bus_hub",
+      "from": "wago_2",
+      "to": "servo_adapter",
       "kind": "servo_power"
     },
     {
-      "from": "main_disconnect",
+      "from": "wago_2",
+      "to": "ubec",
+      "kind": "power"
+    },
+    {
+      "from": "bms",
+      "to": "wago_3",
+      "kind": "power"
+    },
+    {
+      "from": "charger",
+      "to": "wago_3",
+      "kind": "charging"
+    },
+    {
+      "from": "wago_3",
+      "to": "servo_adapter",
+      "kind": "servo_power"
+    },
+    {
+      "from": "wago_3",
       "to": "ubec",
       "kind": "power"
     },
@@ -365,19 +424,9 @@
       "kind": "power"
     },
     {
-      "from": "main_disconnect",
-      "to": "servo_adapter",
-      "kind": "power"
-    },
-    {
       "from": "pi_zero2w",
       "to": "servo_adapter",
       "kind": "uart"
-    },
-    {
-      "from": "servo_adapter",
-      "to": "leg_bus_hub",
-      "kind": "servo_bus"
     },
     {
       "from": "pi_zero2w",
@@ -388,11 +437,36 @@
       "from": "pi_zero2w",
       "to": "camera",
       "kind": "csi"
+    },
+    {
+      "from": "ubec",
+      "to": "jaw_servo",
+      "kind": "power"
+    },
+    {
+      "from": "pi_zero2w",
+      "to": "jaw_servo",
+      "kind": "pwm"
+    },
+    {
+      "from": "ubec",
+      "to": "audio_amp",
+      "kind": "power"
+    },
+    {
+      "from": "pi_zero2w",
+      "to": "audio_amp",
+      "kind": "i2s"
+    },
+    {
+      "from": "audio_amp",
+      "to": "speaker",
+      "kind": "audio"
     }
   ],
   "limitations": [
-    "Pack, BMS, charger, switch module, fuse holder, hub and UBEC sizes are placeholders until the parts are measured.",
-    "Allowance boxes are checked against the rest-pose model only; cable bends, neck service loops and leg cable paths are not modeled.",
+    "Holder, BMS, charger, switch, WAGO, UBEC, speaker and amplifier sizes are estimates until the parts are measured.",
+    "The power wires follow a path checked against the model in the rest pose. Servo cables use estimated sockets. Amplifier and speaker wires are drawn paths. I2C and UART wires are schematic.",
     "No thermal, current or battery-life test.",
     "Head compute changes the head’s inertia; retune motion control."
   ],
@@ -410,7 +484,7 @@
         6
       ],
       "installed": true,
-      "note": "CSI flex allowance at the short board edge; not a real cable model."
+      "note": "Allowance at the Pi’s camera connector. The ribbon’s estimated path is in harness.json."
     },
     {
       "id": "adapter_terminal_wire_entry",
@@ -425,9 +499,9 @@
         6.4
       ],
       "installed": true,
-      "note": "Keep clear: the 2S pair enters the adapter’s screw terminal from the robot’s left."
+      "note": "Keep clear: the switched 2S pair enters the adapter’s screw terminal from the robot’s left."
     }
   ],
-  "viewer_caption": "V5 · Open Duck parts · Pi + bus adapter in head · BNO055 on casing · 2S pack in rear casing",
-  "viewer_announcement": "V5 electronics with the Open Duck Mini v2 parts, in the rest pose. Modeled boards are solid; switch, fuse, hub and UBEC are allowance boxes; cable routes are schematic."
+  "viewer_caption": "E5 · Open Duck parts and wiring · Pi + servo adapter in head · 18650 holder in rear casing",
+  "viewer_announcement": "E5 electronics with the Open Duck Mini v2 parts, in the rest pose. Power wires follow the checked path; servo leads use estimated sockets and signal wires are schematic."
 }

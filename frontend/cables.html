@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>E5 cable motion · Microquack</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="stylesheet" href="./assets/viewer.css?v=20261224-official" /><style>
+    canvas {
+      width: 100%;
+      height: 100%;
+    }
+    #box {
+      display: block;
+      margin: 0;
+      max-width: none;
+    }
+    header,
+    footer {
+      z-index: 1;
+    }
+    #risk:empty {
+      display: none;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #eef3f7;
+      color: var(--ink);
+      font: 14px/1.5 var(--font);
+    }
+    main {
+      position: fixed;
+      inset: 0 330px 0 0;
+    }
+    aside {
+      position: fixed;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 330px;
+      padding: 20px;
+      background: white;
+      overflow: auto;
+    }
+    h2 {
+      margin: 0 0 6px;
+    }
+    small {
+      color: var(--muted);
+    }
+    button {
+      font: inherit;
+      padding: 5px 10px;
+      color: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: white;
+      cursor: pointer;
+      margin: 3px;
+    }
+    button:hover,
+    button.on {
+      background: var(--ink);
+      color: white;
+    }
+    section {
+      margin: 16px 0;
+    }
+    label {
+      display: inline-block;
+      margin-right: 10px;
+    }
+    input {
+      accent-color: var(--accent);
+    }
+    #time {
+      width: 100%;
+    }
+    canvas {
+      touch-action: none;
+    }
+    header,
+    footer {
+      position: absolute;
+      left: 15px;
+      right: 15px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #ffffffed;
+    }
+    header {
+      top: 12px;
+    }
+    footer {
+      bottom: 12px;
+    }
+    #risk {
+      color: #bc3b2a;
+      font-weight: bold;
+    }
+    #stage {
+      font-size: 18px;
+      font-weight: bold;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #d0dce6;
+    }
+    @media (max-width: 780px) {
+      header {
+        display: flex;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+      #stage {
+        font-size: 14px;
+      }
+      aside h2, aside > small:first-of-type {
+        display: none;
+      }
+      aside section {
+        margin: 8px 0;
+      }
+      main {
+        inset: 0 0 40%;
+      }
+      aside {
+        width: 100%;
+        top: 60%;
+        padding: 12px;
+      }
+      body {
+        font-size: 13px;
+      }
+      button {
+        padding: 2px 5px;
+      }
+      header,
+      footer {
+        padding: 5px;
+      }
+    }
+  </style>
+  <main id="box">
+    <header id="views"></header>
+    <footer>
+      <div id="stage">Loading motion…</div>
+      <input
+        aria-label="Motion frame"
+        id="time"
+        type="range"
+        min="0"
+        max="725"
+        value="0"
+      />
+      <div id="risk"></div>
+    </footer>
+  </main>
+  <aside>
+    <a target="_top" href="./workbench.html?view=model">All 14 servo cables ↗</a>
+    <h2>E5 cable motion</h2>
+    <small>Drag to orbit, scroll to zoom, right-drag to pan.</small>
+    <section id="actions"></section>
+    <section id="options"></section>
+    <section id="legend"></section>
+    <hr />
+    <p>
+      Gold marks the revised parts. White blocks represent plugs. The cables run outside the legs and need separate retention.
+    </p>
+    <p>
+      Red flags a collision in at least one of three cable paths. Only the
+      baseline path is drawn. Check P2 → 20 and 30 → 10 during sitting and
+      rising. The flags were computed before the current shells, ankles and head shells, so 30 → 10 can turn red where
+      the right shell now has room.
+    </p>
+    <small
+      >V5 joint angles drive simplified E5 parts. Ten leads, 3 mm cable diameter
+      and 4.2 mm motor plug projection. Flex, slack, clips and tolerances still
+      need physical checks.</small
+    >
+  </aside>
+  <script type="module" src="./assets/cables.js?v=20261225-tests"></script>
+</html>

@@ -1,8 +1,8 @@
 {
  "project": "microquack",
  "summary": {
-  "print_files": 42,
-  "printed_pieces": 43,
+  "print_files": 45,
+  "printed_pieces": 46,
   "steel_profiles": 3,
   "steel_pieces": 6,
   "print_plate": "stl/print_plate/microquack_plates.3mf"
@@ -41,7 +41,7 @@
    "material": "PLA+ / PETG",
    "qty": 1,
    "size_mm": [
-    34.8,
+    33.71,
     53.31,
     49.28
    ],
@@ -52,7 +52,12 @@
    "nodes": [
     "ankle_left"
    ],
-   "orientation": "auto: bed contact 150 mm2, steep overhang 739 mm2"
+   "orientation": "as V5: bed contact 146 mm2, steep overhang 765 mm2",
+   "status": {
+    "label": "Changed in E5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Two notches for the lower shin screws, a flat rim beside the plugs of servo 24, and a floor that is one arc about the ankle axis, like the original Microduck. Measure a plug first: over 5 mm tall, it rubs on the rim as the ankle turns."
   },
   {
    "id": "ankle_right",
@@ -61,7 +66,7 @@
    "material": "PLA+ / PETG",
    "qty": 1,
    "size_mm": [
-    34.8,
+    33.71,
     53.31,
     49.28
    ],
@@ -72,16 +77,21 @@
    "nodes": [
     "ankle_right"
    ],
-   "orientation": "auto: bed contact 150 mm2, steep overhang 739 mm2"
+   "orientation": "as V5: bed contact 145 mm2, steep overhang 764 mm2",
+   "status": {
+    "label": "Changed in E5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Two notches for the lower shin screws, a flat rim beside the plugs of servo 14, and a floor that is one arc about the ankle axis, like the original Microduck. Measure a plug first: over 5 mm tall, it rubs on the rim as the ankle turns."
   },
   {
    "id": "battery_casing",
-   "name": "Battery casing (2S1P)",
+   "name": "Battery casing (Open Duck holder)",
    "kind": "print",
    "material": "PLA+ / PETG",
    "qty": 1,
    "size_mm": [
-    87.81,
+    87.63,
     65.0,
     36.25
    ],
@@ -92,22 +102,22 @@
    "nodes": [
     "battery_casing"
    ],
-   "orientation": "auto: bed contact 2732 mm2, steep overhang 3660 mm2",
+   "orientation": "as V5: bed contact 3228 mm2, steep overhang 3425 mm2",
    "status": {
-    "label": "New in V5 · not yet printed",
+    "label": "Changed in E5 · not yet printed",
     "style": "review"
    },
-   "note": "Slot-in 2S1P 18650 pack; charger bay with the USB-C port in the back face; four posts on the front face for the Adafruit BNO055 from Open Duck (21.59 x 15.24 mm holes, M2.5 x 5 self-tapping). The original plate's lower PCB rail is removed to make room for the board."
+   "note": "Takes the Open Duck 18650 holder from below. Charger bay with a USB-C port in the back, slide switch above it, four IMU posts on the front."
   },
   {
    "id": "battery_foot",
-   "name": "Battery foot (button)",
+   "name": "Battery foot (WAGO bay)",
    "kind": "print",
    "material": "PLA+ / PETG",
    "qty": 1,
    "size_mm": [
-    28.64,
-    42.4,
+    25.64,
+    47.2,
     32.8
    ],
    "files": {
@@ -117,12 +127,62 @@
    "nodes": [
     "battery_foot"
    ],
-   "orientation": "auto: bed contact 607 mm2, steep overhang 466 mm2",
+   "orientation": "as V5: bed contact 988 mm2, steep overhang 621 mm2",
    "status": {
-    "label": "New in V5 · not yet printed",
+    "label": "Changed in E5 · not yet printed",
     "style": "review"
    },
-   "note": "Screw-on foot with the 16 mm button; two M3 screws."
+   "note": "Screw-on foot with room for the three WAGO connectors; two M3 screws."
+  },
+  {
+   "id": "ubec_tray",
+   "name": "UBEC tray",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    27.6,
+    42.4,
+    6.45
+   ],
+   "files": {
+    "stl": "stl/ubec_tray.stl",
+    "3mf": "stl/ubec_tray.3mf"
+   },
+   "nodes": [
+    "ubec_tray"
+   ],
+   "orientation": "auto: bed contact 517 mm2, steep overhang 34 mm2",
+   "status": {
+    "label": "New in E5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Holds a UBEC up to 20.5 mm wide on the torso deck, wires and jumper pins to the back; two PA2 x 8 screws go through it and the deck into the BMS cradle."
+  },
+  {
+   "id": "bms_cradle",
+   "name": "BMS cradle",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    20.8,
+    46.8,
+    4.8
+   ],
+   "files": {
+    "stl": "stl/bms_cradle.stl",
+    "3mf": "stl/bms_cradle.3mf"
+   },
+   "nodes": [
+    "bms_cradle"
+   ],
+   "orientation": "auto: bed contact 967 mm2, steep overhang 13 mm2",
+   "status": {
+    "label": "New in E5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Holds the BMS in front of the IMU; hangs under the deck on the UBEC tray's two screws."
   },
   {
    "id": "bottom_head_shell",
@@ -142,7 +202,37 @@
    "nodes": [
     "bottom_head_shell"
    ],
-   "orientation": "auto: bed contact 3187 mm2, steep overhang 8166 mm2"
+   "orientation": "as V5: bed contact 2575 mm2, steep overhang 9722 mm2",
+   "status": {
+    "label": "Changed in E5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Recess at the left hinge clears the jaw's disc. Sound holes, speaker seat and two screw posts at the rear left. Drawn for the Adafruit 3923 speaker (30 x 20 x 5 mm); measure yours first. Four 2.5 mm pilots take M3 x 10 screws."
+  },
+  {
+   "id": "speaker_amp_bracket",
+   "name": "Speaker and amp bracket",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    26.3,
+    39.99,
+    6.6
+   ],
+   "files": {
+    "stl": "stl/speaker_amp_bracket.stl",
+    "3mf": "stl/speaker_amp_bracket.3mf"
+   },
+   "nodes": [
+    "speaker_amp_bracket"
+   ],
+   "orientation": "auto: bed contact 633 mm2, steep overhang 19 mm2",
+   "status": {
+    "label": "New in E5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Holds the speaker down in the bottom head shell and carries the MAX98357A on top. Two KA2 x 6 screws and one cable tie. Fit it before the shell goes onto the head."
   },
   {
    "id": "face_part",
@@ -153,7 +243,7 @@
    "size_mm": [
     60.25,
     118.33,
-    16.88
+    11.48
    ],
    "files": {
     "stl": "stl/face_part.stl",
@@ -162,7 +252,37 @@
    "nodes": [
     "face_part"
    ],
-   "orientation": "auto: bed contact 5610 mm2, steep overhang 0 mm2"
+   "orientation": "as V5: bed contact 5610 mm2, steep overhang 0 mm2",
+   "status": {
+    "label": "Changed in E5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Four posts round the eye for the camera bracket. The corner posts and the two holes beside the slot window are gone: no part uses them."
+  },
+  {
+   "id": "camera_bracket",
+   "name": "Camera Module 2 bracket",
+   "kind": "print",
+   "material": "PLA+ / PETG",
+   "qty": 1,
+   "size_mm": [
+    28.4,
+    34.75,
+    4.9
+   ],
+   "files": {
+    "stl": "stl/camera_bracket.stl",
+    "3mf": "stl/camera_bracket.3mf"
+   },
+   "nodes": [
+    "camera_bracket"
+   ],
+   "orientation": "auto: bed contact 721 mm2, steep overhang 33 mm2",
+   "status": {
+    "label": "New in E5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Holds a Raspberry Pi Camera Module 2 upside down on the four posts behind the face: 4 M2.5 x 8 countersunk self-tapping screws, 2 M2 x 6 screws with nuts. Holes follow the official drawing."
   },
   {
    "id": "foot_left",
@@ -222,12 +342,12 @@
    "nodes": [
     "head_carrier"
    ],
-   "orientation": "designed print frame",
+   "orientation": "as V5: bed contact 4117 mm2, steep overhang 43 mm2",
    "status": {
-    "label": "New in V5 · not yet printed",
+    "label": "Changed in E5 · not yet printed",
     "style": "review"
    },
-   "note": "Carries the Pi Zero 2 W and the Bus Servo Adapter (A); 2.6 mm higher than the V4 carrier."
+   "note": "Pi stand-offs and adapter posts with 2.1 mm pilots for M2.5 x 6 self-tapping screws."
   },
   {
    "id": "head_case_clamp_cap",
@@ -367,7 +487,12 @@
    "nodes": [
     "jaw"
    ],
-   "orientation": "auto: bed contact 765 mm2, steep overhang 725 mm2"
+   "orientation": "as V5: bed contact 838 mm2, steep overhang 868 mm2",
+   "status": {
+    "label": "Changed in E5 · not yet printed",
+    "style": "review"
+   },
+   "note": "The right pivot shaft is 9.5 mm (13.5 before), so it goes into the 10 x 15 x 3 bearing. An M3 x 12 screw from outside, a 12 mm washer and a lock nut keep the bearing in."
   },
   {
    "id": "jaw_servo_retainer",
@@ -466,7 +591,7 @@
    "material": "PLA+ / PETG",
    "qty": 1,
    "size_mm": [
-    110.73,
+    110.75,
     50.5,
     56.88
    ],
@@ -477,27 +602,12 @@
    "nodes": [
     "left_shell"
    ],
-   "orientation": "auto: bed contact 392 mm2, steep overhang 2624 mm2"
-  },
-  {
-   "id": "m12_lens_holder",
-   "name": "M12 Lens Holder",
-   "kind": "print",
-   "material": "PLA+ / PETG",
-   "qty": 1,
-   "size_mm": [
-    24.0,
-    16.0,
-    14.8
-   ],
-   "files": {
-    "stl": "stl/m12_lens_holder.stl",
-    "3mf": "stl/m12_lens_holder.3mf"
+   "orientation": "as V5: bed contact 423 mm2, steep overhang 2939 mm2",
+   "status": {
+    "label": "Changed in E5 · not yet printed",
+    "style": "review"
    },
-   "nodes": [
-    "m12_lens_holder"
-   ],
-   "orientation": "auto: bed contact 77 mm2, steep overhang 99 mm2"
+   "note": "Smooth outer skin that mirrors the right shell. Opening for the USB-C port and slide switch."
   },
   {
    "id": "motor_support",
@@ -517,7 +627,12 @@
    "nodes": [
     "motor_support"
    ],
-   "orientation": "auto: bed contact 798 mm2, steep overhang 3126 mm2"
+   "orientation": "as V5: bed contact 798 mm2, steep overhang 2840 mm2",
+   "status": {
+    "label": "Changed in E5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Notch in the rim clears the jaw servo retainer and its two upper screws."
   },
   {
    "id": "neck_bridge_front",
@@ -581,7 +696,7 @@
   },
   {
    "id": "noenoeil",
-   "name": "Noenoeil",
+   "name": "Eye ring",
    "kind": "print",
    "material": "PLA+ / PETG",
    "qty": 1,
@@ -597,7 +712,12 @@
    "nodes": [
     "noenoeil"
    ],
-   "orientation": "auto: bed contact 718 mm2, steep overhang 0 mm2"
+   "orientation": "as V5: bed contact 364 mm2, steep overhang 0 mm2",
+   "status": {
+    "label": "Changed in E5 · not yet printed",
+    "style": "review"
+   },
+   "note": "The opening is wider toward the front, so the ring stays out of the camera's picture. Same outside as before."
   },
   {
    "id": "right_shell",
@@ -606,8 +726,8 @@
    "material": "PLA+ / PETG",
    "qty": 1,
    "size_mm": [
-    109.49,
-    48.85,
+    109.52,
+    48.84,
     56.49
    ],
    "files": {
@@ -617,7 +737,12 @@
    "nodes": [
     "right_shell"
    ],
-   "orientation": "auto: bed contact 433 mm2, steep overhang 2448 mm2"
+   "orientation": "as V5: bed contact 416 mm2, steep overhang 2734 mm2",
+   "status": {
+    "label": "Changed in E5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Smooth outer skin that mirrors the left shell, with a groove inside the neck mount for the plugs of servo 30. The mount is about 18% thinner there; its strength is not calculated. Opening for the USB-C port and slide switch."
   },
   {
    "id": "shin_left",
@@ -637,12 +762,12 @@
    "nodes": [
     "shin_left"
    ],
-   "orientation": "checked print orientation, broad side down (shin_left_r3p1_flat.stl)",
+   "orientation": "broad side down; bed contact 65 mm2, steep overhang 1625 mm2",
    "status": {
-    "label": "R3.1 · only with the R3.1 steel caps",
+    "label": "Changed in E5 · not yet printed",
     "style": "review"
    },
-   "note": "R3.1 pilot pattern: the four 1.2 mm pilots sit on a 3.1 mm radius and leave a 1 mm web; the original R3.4 pattern left 0.70 mm and failed the 0.8 mm wall check. Use only with the R3.1 steel ankle caps. Printed broad side down; support the raised plate and bosses."
+   "note": "R3.1 pilot pattern: the four 1.2 mm pilots sit on a 3.1 mm radius and leave a 1 mm web; the original R3.4 pattern left 0.70 mm and failed the 0.8 mm wall check. Use only with the R3.1 steel ankle caps. Printed broad side down; support the raised plate and bosses. E5 opens the two recesses behind the ankle servo so the servo slides in from the front."
   },
   {
    "id": "shin_right",
@@ -662,12 +787,12 @@
    "nodes": [
     "shin_right"
    ],
-   "orientation": "checked print orientation, broad side down (shin_right_r3p1_flat.stl)",
+   "orientation": "broad side down; bed contact 65 mm2, steep overhang 1625 mm2",
    "status": {
-    "label": "R3.1 · only with the R3.1 steel caps",
+    "label": "Changed in E5 · not yet printed",
     "style": "review"
    },
-   "note": "R3.1 pilot pattern: the four 1.2 mm pilots sit on a 3.1 mm radius and leave a 1 mm web; the original R3.4 pattern left 0.70 mm and failed the 0.8 mm wall check. Use only with the R3.1 steel ankle caps. Printed broad side down; support the raised plate and bosses."
+   "note": "R3.1 pilot pattern: the four 1.2 mm pilots sit on a 3.1 mm radius and leave a 1 mm web; the original R3.4 pattern left 0.70 mm and failed the 0.8 mm wall check. Use only with the R3.1 steel ankle caps. Printed broad side down; support the raised plate and bosses. E5 opens the two recesses behind the ankle servo so the servo slides in from the front."
   },
   {
    "id": "soft_mouth_top",
@@ -747,12 +872,12 @@
    "nodes": [
     "top_head_shell"
    ],
-   "orientation": "designed print frame",
+   "orientation": "as V5: bed contact 346 mm2, steep overhang 12742 mm2",
    "status": {
-    "label": "Changed in V5 · not yet printed",
+    "label": "Changed in E5 · not yet printed",
     "style": "review"
    },
-   "note": "Roof posts 2.6 mm shorter than V4: use M2 bolts about 2-3 mm shorter."
+   "note": "Recess at the left hinge clears the jaw's disc. Three 2.5 mm pilots take M3 x 12 screws from below; flat seats for the four M2 roof bolts."
   },
   {
    "id": "trunk_base",
@@ -772,7 +897,12 @@
    "nodes": [
     "trunk_base"
    ],
-   "orientation": "auto: bed contact 2298 mm2, steep overhang 643 mm2"
+   "orientation": "as V5: bed contact 2122 mm2, steep overhang 686 mm2",
+   "status": {
+    "label": "Changed in E5 · not yet printed",
+    "style": "review"
+   },
+   "note": "Four back casing holes, two cradle and tray holes, plus cable relief for IDs 10 and 20."
   },
   {
    "id": "trunk_bearing_frame_left",
@@ -832,7 +962,12 @@
    "nodes": [
     "upper_leg_left"
    ],
-   "orientation": "auto: bed contact 2577 mm2, steep overhang 637 mm2"
+   "orientation": "smooth face down; bed contact 2402 mm2, steep overhang 810 mm2",
+   "note": "Twin servo access windows for 22 and 23 with a smooth outer face.",
+   "status": {
+    "label": "Changed in E5 · not yet printed",
+    "style": "review"
+   }
   },
   {
    "id": "upper_leg_right",
@@ -852,7 +987,12 @@
    "nodes": [
     "upper_leg_right"
    ],
-   "orientation": "auto: bed contact 2577 mm2, steep overhang 637 mm2"
+   "orientation": "smooth face down; bed contact 2402 mm2, steep overhang 810 mm2",
+   "note": "Twin servo access windows for 12 and 13 with a smooth outer face.",
+   "status": {
+    "label": "Changed in E5 · not yet printed",
+    "style": "review"
+   }
   },
   {
    "id": "yaw_roll_link_left",

@@ -2,12 +2,15 @@
 
 Kinematics come straight from the GLB: every node whose extras carry `microduck_joint`
 is a revolute joint rotating about its local +Y, with the node's rest transform as the
-zero position. Masses are ESTIMATES (see MASS_RULES) - replace them with weighed values.
+zero position. Masses are ESTIMATES - replace them with weighed values: printed parts use the
+slicer's filament weight (print_weights.json), the rest MASS_RULES, and WIRES_G adds the cables.
 The `imu` site sits on the BNO055 chip of the `electronics__imu` stand-in, unrotated.
 
 Usage, from the repo root (needs trimesh numpy scipy pygltflib mujoco fast_simplification):
-    python sim/glb_to_mjcf.py            # reads frontend/models/microquack.glb and walk_cycle.json
+    python sim/glb_to_mjcf.py            # reads frontend/models/microquack-e5.glb and walk_cycle.json
     python sim/glb_to_mjcf.py MODEL.glb WALK.json
+microquack-e5.glb is the current hardware (E5), written by hardware/experimental/E5/make_site_model.py.
+The older V5 model is hardware/experimental/E5/source/microquack-v5.glb; its battery pack and button still have mass rules below.
 Writes microquack.xml, scene.xml and meshes/*.stl in this folder.
 """
 import collections, json, os, sys
@@ -17,7 +20,7 @@ from scipy.spatial.transform import Rotation as R
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(OUT)
-GLB = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "frontend", "models", "microquack.glb")
+GLB = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "frontend", "models", "microquack-e5.glb")
 WALK = sys.argv[2] if len(sys.argv) > 2 else os.path.join(REPO, "frontend", "models", "walk_cycle.json")
 os.makedirs(os.path.join(OUT, "meshes"), exist_ok=True)
 
@@ -26,7 +29,12 @@ os.makedirs(os.path.join(OUT, "meshes"), exist_ok=True)
 C = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)
 MM = 1e-3
 
-# ---- mass rules (grams). Printed parts: volume * density * effective fill. -------------
+# ---- mass rules (grams). Printed parts: filament weight per part from Bambu Studio, without
+# supports, at the settings of hardware/make_bambu_plates.py. A part missing from the file, or whose
+# shape has changed since it was sliced, falls back to volume * density * effective fill. ---------
+PRINT_WEIGHTS = json.load(open(os.path.join(OUT, "print_weights.json"), encoding="utf-8"))["parts"]
+ONE_PIECE = {f"ankle_bearing_outer_keeper_{s}": "ankle_keeper_base" for s in ("left", "right")}  # printed as base + shim
+SHIM_G = 0.1
 PRINT_DENSITY = 1.24e-3      # g/mm^3 (PLA). PETG ~1.27, TPU ~1.21
 PRINT_FILL = 0.60            # effective solid fraction (walls + infill); tune to weighed parts
 STEEL_DENSITY = 7.85e-3      # g/mm^3: screws, bearings, fastener sets, steel caps
@@ -38,11 +46,28 @@ MASS_RULES = [               # (substring in node name, fixed mass in g); first 
     ("electronics__pi", 12.0),        # Pi Zero 2 W (10 g bare) + soldered GPIO leads + SD card
     ("electronics__adapter", 16.0),   # Waveshare Bus Servo Adapter (A), Waveshare spec
     ("electronics__imu", 3.0),        # Adafruit BNO055 (2472)
+    ("electronics__cell", 47.0),      # Molicel P30B, 47 g max each
+    ("electronics__holder", 12.0),    # 2 x 18650 spring holder (guess)
+    ("electronics__bms", 5.0),        # 2S BMS (guess)
+    ("electronics__switch", 3.0),     # slide switch (guess)
+    ("electronics__ubec", 11.0),      # 4 A UBEC (guess, from similar ones)
+    ("electronics__wago_3", 4.0),     # WAGO 221-415, data sheet
+    ("electronics__wago", 2.5),       # WAGO 221-413, data sheet
+    ("electronics__speaker", 3.0),    # Adafruit 3923; its page says 3 g, its data sheet 1.4 g
+    ("electronics__amp", 3.0),        # Adafruit 3006: 1.2 g, plus screw terminal and header (guess)
+    ("electronics__camera", 3.0),     # Camera Module 2
     ("electronics__charger", 3.0),    # 2S USB-C charger board (guess)
     ("electronics__button", 12.0),    # 16 mm metal LED push button with nut (guess)
     ("SG92R", 9.0),
     ("camera lens", 3.0),
 ]
+# Cables and plugs, not drawn as model nodes (guesses): body -> (grams, centre in the GLB's frame, mm).
+WIRES_G = {
+    "trunk": (14.0, (-25, 130, 0)), "neck_pitch": (8.0, (25, 210, 0)), "head_roll": (10.0, (25, 300, 0)),
+    "left_hip_pitch": (3.0, (-20, 90, -80)), "right_hip_pitch": (3.0, (-20, 90, 80)),
+    "left_knee": (2.0, (-42, 45, -60)), "right_knee": (2.0, (-42, 45, 60)),
+}
+WIRE_SPREAD = 0.010          # m, radius of gyration given to each cable bundle
 STS3215_BODY_G = 55.0        # STS3215 bodies; horns and horn discs are 2 g (component_mass)
 IMU_NODE = "electronics__imu"  # BNO055 stand-in: board + chip + parts, one vertex-coloured mesh
 
@@ -140,9 +165,16 @@ def component_mass(nm, m):
     if nm.startswith("part__"):
         if any(t in nm for t in STEEL_PARTS):
             return vol_mm3 * STEEL_DENSITY
+        part = nm.removeprefix("part__")
+        w = PRINT_WEIGHTS.get(ONE_PIECE.get(part, part))
+        if part in ONE_PIECE and w:
+            return w["grams"] + SHIM_G
+        if w and abs(vol_mm3 - w["volume_mm3"]) < 0.01 * w["volume_mm3"]:
+            return w["grams"]
+        print(f"  {part}: no slicer weight for this shape, using {PRINT_FILL:.0%} fill")
         dens = 1.21e-3 if any(t in nm for t in TPU_PARTS) else PRINT_DENSITY
         return vol_mm3 * dens * PRINT_FILL
-    if "screw" in nm.lower() or "bearing" in nm.lower() or nm.startswith("reference__"):
+    if any(k in nm.lower() for k in ("screw", "bearing", "washer", " nut")) or nm.startswith("reference__"):
         return min(vol_mm3 * STEEL_DENSITY, 15.0)        # steel hardware (reference__ = fastener sets)
     return vol_mm3 * PRINT_DENSITY * PRINT_FILL
 
@@ -156,6 +188,10 @@ def body_inertial(body):
         c = hull.center_mass
         I = hull.moment_inertia / max(hull.volume, 1e-12) * mass   # about c, world axes
         comps.append((mass, c, I)); tot += mass; com_acc += mass * c
+    if body in WIRES_G:
+        grams, at = WIRES_G[body]
+        mass, c = grams * 1e-3, C @ np.array(at, float) * MM
+        comps.append((mass, c, np.eye(3) * mass * WIRE_SPREAD**2)); tot += mass; com_acc += mass * c
     com = com_acc / tot
     Itot = np.zeros((3, 3))
     for mass, c, I in comps:
@@ -174,15 +210,20 @@ def decimate(m, faces):
     return m.simplify_quadric_decimation(face_count=faces)  # needs `pip install fast_simplification`
 
 
-def fit_faces(meshes, budget):
+PRINTED_SHARE = 8            # a printed part may keep this many times the faces of a servo, board or screw
+
+
+def fit_faces(meshes, share, budget):
     """Decimate only the densest part meshes, to one shared face cap, until the total fits `budget`.
+
+    `share` scales the cap for each part, so the visible shells stay smooth and the screws give way.
 
     Parts under the cap stay exact. The decimator can stop short of a cap (one pass takes the
     STS3215 cases from 159 k to about 28 k faces, not lower), so such a part keeps what it reached
     and the other parts share the remaining budget. Used for the exported visual/hull mesh only;
     inertials use the full-resolution parts.
     """
-    meshes, stuck = list(meshes), set()
+    meshes, stuck, share = list(meshes), set(), np.asarray(share)
     for _ in range(8):
         n = np.array([len(m.faces) for m in meshes])
         if n.sum() <= budget:
@@ -190,22 +231,24 @@ def fit_faces(meshes, budget):
         free = [i for i in range(len(meshes)) if i not in stuck]
         if not free:
             break
-        room, nf = budget - n[list(stuck)].sum(), n[free]
+        room, nf, sf = budget - n[list(stuck)].sum(), n[free], share[free]
         lo, hi = 1, int(nf.max())
-        while lo < hi:                               # largest cap with sum(min(nf, cap)) <= room
+        while lo < hi:                               # largest cap with sum(min(nf, cap * sf)) <= room
             mid = (lo + hi + 1) // 2
-            lo, hi = (mid, hi) if np.minimum(nf, mid).sum() <= room else (lo, mid - 1)
+            lo, hi = (mid, hi) if np.minimum(nf, mid * sf).sum() <= room else (lo, mid - 1)
         for i in free:
-            if n[i] > lo:
-                meshes[i] = decimate(meshes[i], lo)
-                if len(meshes[i].faces) > lo:
+            cap = int(lo * share[i])
+            if n[i] > cap:
+                meshes[i] = decimate(meshes[i], cap)
+                if len(meshes[i].faces) > cap:
                     stuck.add(i)
     raise SystemExit(f"could not decimate the mesh to {budget} faces")
 
 
 def export_mesh(body):
     Rb, pb = frames[body]
-    meshes = fit_faces([mm for _, mm in parts[body]], STL_MAX_FACES)
+    meshes = fit_faces([mm for _, mm in parts[body]],
+                       [PRINTED_SHARE if nm.startswith("part__") else 1 for nm, _ in parts[body]], STL_MAX_FACES)
     m = trimesh.util.concatenate(meshes)
     m.vertices = (Rb.T @ (m.vertices - pb).T).T
     n_full = sum(len(mm.faces) for _, mm in parts[body])

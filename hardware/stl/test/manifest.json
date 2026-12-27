@@ -1,0 +1,766 @@
+{
+ "note": "Written by hardware/experimental/E5/make_test_prints.py and make_test_plates.py. Test pieces, not parts of the duck.",
+ "project": "stl/test/microquack_test_plates.3mf",
+ "plates": [
+  {
+   "name": "Test 1 Screws and bearings",
+   "pieces": [
+    "test_1",
+    "test_2",
+    "test_3A",
+    "test_3B",
+    "test_4A",
+    "test_4B",
+    "hip_yaw_bearing_keeper_outer_right",
+    "test_5A",
+    "test_5B",
+    "jaw_servo_retainer"
+   ],
+   "minutes": 133,
+   "grams": 43
+  },
+  {
+   "name": "Test 2 Head, shells, battery",
+   "pieces": [
+    "test_6A",
+    "camera_bracket",
+    "noenoeil",
+    "test_7A",
+    "speaker_amp_bracket",
+    "test_8A",
+    "test_8B",
+    "test_9A",
+    "test_9B",
+    "test_9C",
+    "test_10A",
+    "test_10B",
+    "test_11"
+   ],
+   "minutes": 152,
+   "grams": 45
+  },
+  {
+   "name": "Test 3 Real parts to keep",
+   "pieces": [
+    "shin_right",
+    "ankle_right",
+    "ankle_keeper_base",
+    "neck_bridge_front",
+    "neck_bridge_rear",
+    "trunk_base",
+    "bms_cradle",
+    "ubec_tray",
+    "head_carrier",
+    "battery_foot"
+   ],
+   "minutes": 166,
+   "grams": 63
+  }
+ ],
+ "tests": [
+  {
+   "id": 1,
+   "name": "Screw holes, standing",
+   "needs": "One each of M3 × 10, M2.5 × 6, PA2 × 6 and PA1.6 × 4",
+   "do": "Drive each screw into its row, smallest hole first. Then push the screws through the row of open holes at the edge.",
+   "pass": "M3 bites in 2.5, M2.5 in 2.1 and 2.2, PA2 in 1.6 and 1.7, PA1.6 in 1.2. The post doesn't split. M3 drops through 3.4, PA2 through 2.2, PA1.6 through 1.8.",
+   "fail": "The hole that worked best for each screw, and which ones split or slipped.",
+   "official": [],
+   "pieces": [
+    "test_1"
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Screw holes, lying",
+   "needs": "One M3 × 10 and one PA2 × 6",
+   "do": "The same, from the side. Holes printed lying down come out smaller and slightly oval.",
+   "pass": "M3 bites in 2.6 (2.5 is there to compare), PA2 in 1.6 and 1.7.",
+   "fail": "The best hole for each screw.",
+   "official": [],
+   "pieces": [
+    "test_2"
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Jaw pivot",
+   "needs": "Bearing 10 × 15 × 3, M3 × 12 button-head screw, washer 3.2 × 12 × 1, M3 lock nut",
+   "do": "Push the bearing into 3B from the side with the recess, then slide 3A's shaft through it. Lay the washer on the end of the shaft, add the lock nut and drive the screw in from outside.",
+   "pass": "The shaft slides in by hand. The bearing sits against the shoulder, and with the screw snug 3A still turns freely.",
+   "fail": "Too tight, loose or stuck, and at the shaft or at the seat. Give the bearing's measured width.",
+   "official": [],
+   "pieces": [
+    "test_3A",
+    "test_3B"
+   ]
+  },
+  {
+   "id": 4,
+   "name": "Hip bearing",
+   "needs": "Bearing 25 × 32 × 4, 3 × PA2 × 5",
+   "do": "Press the bearing into 4A by hand, put the keeper on with three screws, then push 4B's shaft into the bearing.",
+   "pass": "Both go in with firm thumb pressure, and the bearing still turns smoothly. This is the tightest fit in the duck: 0.02 mm in the model.",
+   "fail": "Which side is too tight, and the seat and shaft diameters if you have a caliper.",
+   "official": [
+    "hip_yaw_bearing_keeper_outer_right"
+   ],
+   "pieces": [
+    "test_4A",
+    "test_4B",
+    "hip_yaw_bearing_keeper_outer_right"
+   ]
+  },
+  {
+   "id": 5,
+   "name": "Jaw servo SG92R",
+   "needs": "SG92R with its four-arm horn, 4 × M2 × 8, 2 × PA2 × 5",
+   "do": "Put the servo into 5A, shaft outward, and screw the retainer over its ears. Lay the horn in the pocket of 5B and drive the two PA2 × 5 through the slots.",
+   "pass": "The case drops in, the retainer lies flat and the servo doesn't rattle. The horn lies fully in its pocket.",
+   "fail": "The thickness of the servo's ears (drawn as 2.0 mm) and which edge is in the way.",
+   "official": [
+    "jaw_servo_retainer"
+   ],
+   "pieces": [
+    "test_5A",
+    "test_5B",
+    "jaw_servo_retainer"
+   ]
+  },
+  {
+   "id": 6,
+   "name": "Camera and eye ring",
+   "needs": "Camera Module 2, 4 × M2.5 × 8 countersunk, 2 × M2 × 6 with nuts",
+   "do": "Press the nuts into the bracket. Screw the bracket onto the posts of 6A, then hook in the camera and fix it with two screws. Push the eye ring into the front.",
+   "pass": "The bracket lies flat, the board sits under the hook and its holes line up. The lens is in the middle of the ring.",
+   "fail": "What doesn't line up, and by how much.",
+   "official": [
+    "camera_bracket",
+    "noenoeil"
+   ],
+   "pieces": [
+    "test_6A",
+    "camera_bracket",
+    "noenoeil"
+   ]
+  },
+  {
+   "id": 7,
+   "name": "Speaker and amplifier",
+   "needs": "Adafruit 3923 speaker, MAX98357A, 0.5 mm foam, 2 × KA2 × 6, small cable tie",
+   "do": "Lay the foam and the speaker into 7A, screw the bracket over it, then tie the amplifier on top.",
+   "pass": "The speaker lies flat inside its ring and the bracket holds it down without bending.",
+   "fail": "The speaker's real length, width, corner radius and thickness.",
+   "official": [
+    "speaker_amp_bracket"
+   ],
+   "pieces": [
+    "test_7A",
+    "speaker_amp_bracket"
+   ]
+  },
+  {
+   "id": 8,
+   "name": "Head shell joint",
+   "needs": "M3 × 12 button-head screw",
+   "do": "Put 8B on 8A and drive the screw up from below.",
+   "pass": "The edges close without a gap and the screw holds. This is the 2.5 mm hole of the real shell.",
+   "fail": "A gap, a split post or a slipping screw.",
+   "official": [],
+   "pieces": [
+    "test_8A",
+    "test_8B"
+   ]
+  },
+  {
+   "id": 9,
+   "name": "Body shell seams",
+   "needs": "2 × PA2 × 8, and the deck from test 14",
+   "do": "Put the front edges of 9A and 9B together. Then hold 9C against the side of the deck and drive in the two screws.",
+   "pass": "The front edges overlap without a step you can feel. 9C lies on the deck and both holes line up.",
+   "fail": "The step or gap in millimetres, or which hole is off.",
+   "official": [],
+   "pieces": [
+    "test_9A",
+    "test_9B",
+    "test_9C"
+   ]
+  },
+  {
+   "id": 10,
+   "name": "Charger, switch and IMU",
+   "needs": "2S USB-C charger, slide switch, BNO055, 4 × M2.5 × 5",
+   "do": "Slide the charger into 10A from the open front and drop the switch in from the top. Screw the IMU onto 10B.",
+   "pass": "The USB-C port lines up with its opening, the slider moves freely and the four IMU holes line up.",
+   "fail": "The real length and width of the charger, the switch or the IMU board.",
+   "official": [],
+   "pieces": [
+    "test_10A",
+    "test_10B"
+   ]
+  },
+  {
+   "id": 11,
+   "name": "Battery holder and WAGOs",
+   "needs": "18650 holder, 2 × WAGO 221-413, 1 × 221-415",
+   "do": "Slide the holder through ring 11 and put the three WAGOs into the foot.",
+   "pass": "The holder slides through without force. All three WAGOs sit in the foot and their levers open.",
+   "fail": "The holder's real width and depth, or which WAGO doesn't fit.",
+   "official": [
+    "battery_foot"
+   ],
+   "pieces": [
+    "test_11",
+    "battery_foot"
+   ]
+  },
+  {
+   "id": 12,
+   "name": "Right ankle with its servo",
+   "needs": "STS3215 with horn, bearing 10 × 15 × 3, 4 × PA2 × 6, 2 × PA2 × 5, 4 × M3 × 6; 4 × PA1.6 × 4 and the steel cap if you have it",
+   "do": "Follow step 1 of the assembly order for the lower leg: shin into the ankle, servo from the front, bearing, cap, keeper. Plug in both servo cables and turn the ankle by hand.",
+   "pass": "The servo slides in and its four holes line up. The bearing fits shaft (9.8) and seat (15.2). The ankle turns both ways without rubbing on a plug or on the curved floor.",
+   "fail": "Where it rubs and at about what angle, and how far the plugs stand out of the servo.",
+   "official": [
+    "shin_right",
+    "ankle_right",
+    "ankle_keeper_base"
+   ],
+   "pieces": [
+    "shin_right",
+    "ankle_right",
+    "ankle_keeper_base"
+   ]
+  },
+  {
+   "id": 13,
+   "name": "Neck bridges",
+   "needs": "Two STS3215, 4 × PA2 × 3 and 4 × PA2 × 5",
+   "do": "First measure how deep the servo's front holes are (drawn as 1.5 mm). Then join the two servos with the front and rear bridge.",
+   "pass": "All eight holes line up and every screw pulls its bridge tight before it reaches the bottom of the hole.",
+   "fail": "The depth of the front holes and which holes are off.",
+   "official": [
+    "neck_bridge_front",
+    "neck_bridge_rear"
+   ],
+   "pieces": [
+    "neck_bridge_front",
+    "neck_bridge_rear"
+   ]
+  },
+  {
+   "id": 14,
+   "name": "Torso deck and trays",
+   "needs": "STS3215, BMS, UBEC, 4 × PA2 × 6, 2 × PA2 × 8",
+   "do": "Screw one servo under the deck. Drive the PA2 × 8 through tray and deck into the cradle, then put the BMS and the UBEC in.",
+   "pass": "The servo's holes line up, its plugs are reachable, and both boards fit in their trays.",
+   "fail": "The real size of the BMS or the UBEC, or which hole is off.",
+   "official": [
+    "trunk_base",
+    "bms_cradle",
+    "ubec_tray"
+   ],
+   "pieces": [
+    "trunk_base",
+    "bms_cradle",
+    "ubec_tray"
+   ]
+  },
+  {
+   "id": 15,
+   "name": "Pi and servo adapter plate",
+   "needs": "Pi Zero 2 W, Waveshare adapter, 8 × M2.5 × 6, 4 M2 nuts",
+   "do": "Screw both boards on and press the nuts in from below.",
+   "pass": "All eight holes line up and the nuts stay in their pockets.",
+   "fail": "The hole spacing of the board that doesn't fit.",
+   "official": [
+    "head_carrier"
+   ],
+   "pieces": [
+    "head_carrier"
+   ]
+  }
+ ],
+ "pieces": [
+  {
+   "id": "test_1",
+   "label": "1",
+   "name": "Standing holes: pilots for M3, M2.5, M2 and M1.6, and a row of through holes",
+   "coupon": true,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    66.0,
+    74.0,
+    10.0
+   ],
+   "volume_cm3": 13.02,
+   "file": "stl/test/test_1.stl"
+  },
+  {
+   "id": "test_2",
+   "label": "2",
+   "name": "Lying holes: pilots for M3 and M2",
+   "coupon": true,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    57.0,
+    19.0,
+    9.2
+   ],
+   "volume_cm3": 9.1,
+   "file": "stl/test/test_2.stl"
+  },
+  {
+   "id": "test_3A",
+   "label": "3A",
+   "name": "Right end of the jaw: 9.5 mm shaft, 12 mm shoulder, 3.3 mm hole",
+   "coupon": true,
+   "cut_from": "jaw",
+   "fine": true,
+   "size_mm": [
+    29.25,
+    15.89,
+    26.06
+   ],
+   "volume_cm3": 2.7,
+   "file": "stl/test/test_3A.stl"
+  },
+  {
+   "id": "test_3B",
+   "label": "3B",
+   "name": "Seat of the jaw bearing, 15.2 mm",
+   "coupon": true,
+   "cut_from": "motor_support",
+   "fine": false,
+   "size_mm": [
+    37.49,
+    13.69,
+    23.95
+   ],
+   "volume_cm3": 1.68,
+   "file": "stl/test/test_3B.stl"
+  },
+  {
+   "id": "test_4A",
+   "label": "4A",
+   "name": "Seat of the hip bearing, 32.02 mm",
+   "coupon": true,
+   "cut_from": "trunk_bearing_frame_right",
+   "fine": false,
+   "size_mm": [
+    44.5,
+    40.8,
+    10.03
+   ],
+   "volume_cm3": 3.65,
+   "file": "stl/test/test_4A.stl"
+  },
+  {
+   "id": "test_4B",
+   "label": "4B",
+   "name": "Hip shaft, 24.98 mm",
+   "coupon": true,
+   "cut_from": "yaw_roll_link_right",
+   "fine": false,
+   "size_mm": [
+    19.17,
+    31.05,
+    31.2
+   ],
+   "volume_cm3": 4.13,
+   "file": "stl/test/test_4B.stl"
+  },
+  {
+   "id": "test_5A",
+   "label": "5A",
+   "name": "Seat of the jaw servo, four 1.6 mm holes",
+   "coupon": true,
+   "cut_from": "motor_support",
+   "fine": false,
+   "size_mm": [
+    50.0,
+    18.82,
+    29.01
+   ],
+   "volume_cm3": 4.11,
+   "file": "stl/test/test_5A.stl"
+  },
+  {
+   "id": "test_5B",
+   "label": "5B",
+   "name": "Left end of the jaw: pocket for the servo horn",
+   "coupon": true,
+   "cut_from": "jaw",
+   "fine": true,
+   "size_mm": [
+    32.3,
+    12.5,
+    29.12
+   ],
+   "volume_cm3": 3.48,
+   "file": "stl/test/test_5B.stl"
+  },
+  {
+   "id": "test_6A",
+   "label": "6A",
+   "name": "Face round the eye, four posts with 2.2 mm holes",
+   "coupon": true,
+   "cut_from": "face_part",
+   "fine": false,
+   "size_mm": [
+    43.0,
+    51.41,
+    11.48
+   ],
+   "volume_cm3": 4.12,
+   "file": "stl/test/test_6A.stl"
+  },
+  {
+   "id": "test_7A",
+   "label": "7A",
+   "name": "Speaker corner of the bottom head shell",
+   "coupon": true,
+   "cut_from": "bottom_head_shell",
+   "fine": true,
+   "size_mm": [
+    42.66,
+    38.99,
+    22.64
+   ],
+   "volume_cm3": 5.58,
+   "file": "stl/test/test_7A.stl"
+  },
+  {
+   "id": "test_8A",
+   "label": "8A",
+   "name": "Rear screw joint, bottom head shell",
+   "coupon": true,
+   "cut_from": "bottom_head_shell",
+   "fine": true,
+   "size_mm": [
+    19.33,
+    32.91,
+    20.35
+   ],
+   "volume_cm3": 2.43,
+   "file": "stl/test/test_8A.stl"
+  },
+  {
+   "id": "test_8B",
+   "label": "8B",
+   "name": "Rear screw joint, top head shell, 2.5 mm hole",
+   "coupon": true,
+   "cut_from": "top_head_shell",
+   "fine": true,
+   "size_mm": [
+    25.91,
+    26.0,
+    24.0
+   ],
+   "volume_cm3": 2.85,
+   "file": "stl/test/test_8B.stl"
+  },
+  {
+   "id": "test_9A",
+   "label": "9A",
+   "name": "Front seam, left body shell",
+   "coupon": true,
+   "cut_from": "left_shell",
+   "fine": true,
+   "size_mm": [
+    18.66,
+    16.82,
+    22.44
+   ],
+   "volume_cm3": 1.13,
+   "file": "stl/test/test_9A.stl"
+  },
+  {
+   "id": "test_9B",
+   "label": "9B",
+   "name": "Front seam, right body shell",
+   "coupon": true,
+   "cut_from": "right_shell",
+   "fine": true,
+   "size_mm": [
+    18.51,
+    16.82,
+    22.45
+   ],
+   "volume_cm3": 1.13,
+   "file": "stl/test/test_9B.stl"
+  },
+  {
+   "id": "test_9C",
+   "label": "9C",
+   "name": "Side of the right body shell with its two deck screws",
+   "coupon": true,
+   "cut_from": "right_shell",
+   "fine": true,
+   "size_mm": [
+    39.89,
+    17.5,
+    17.59
+   ],
+   "volume_cm3": 4.43,
+   "file": "stl/test/test_9C.stl"
+  },
+  {
+   "id": "test_10A",
+   "label": "10A",
+   "name": "Charger bay and switch seat",
+   "coupon": true,
+   "cut_from": "battery_casing",
+   "fine": false,
+   "size_mm": [
+    32.18,
+    54.5,
+    32.8
+   ],
+   "volume_cm3": 6.86,
+   "file": "stl/test/test_10A.stl"
+  },
+  {
+   "id": "test_10B",
+   "label": "10B",
+   "name": "IMU posts, 2.1 mm holes",
+   "coupon": true,
+   "cut_from": "battery_casing",
+   "fine": false,
+   "size_mm": [
+    23.7,
+    37.49,
+    9.1
+   ],
+   "volume_cm3": 1.73,
+   "file": "stl/test/test_10B.stl"
+  },
+  {
+   "id": "test_11",
+   "label": "11",
+   "name": "Ring as wide inside as the battery casing",
+   "coupon": true,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    57.99,
+    25.8,
+    10.0
+   ],
+   "volume_cm3": 1.93,
+   "file": "stl/test/test_11.stl"
+  },
+  {
+   "id": "hip_yaw_bearing_keeper_outer_right",
+   "label": "4",
+   "name": "Hip Yaw Bearing Keeper Outer Right",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    39.6,
+    36.66,
+    2.2
+   ],
+   "file": "stl/hip_yaw_bearing_keeper_outer_right.stl"
+  },
+  {
+   "id": "jaw_servo_retainer",
+   "label": "5",
+   "name": "Jaw Servo Retainer",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    35.7,
+    29.39,
+    2.9
+   ],
+   "file": "stl/jaw_servo_retainer.stl"
+  },
+  {
+   "id": "camera_bracket",
+   "label": "6",
+   "name": "Camera Module 2 bracket",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    28.4,
+    34.75,
+    4.9
+   ],
+   "file": "stl/camera_bracket.stl"
+  },
+  {
+   "id": "noenoeil",
+   "label": "6",
+   "name": "Eye ring",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    40.5,
+    40.5,
+    12.83
+   ],
+   "file": "stl/noenoeil.stl"
+  },
+  {
+   "id": "speaker_amp_bracket",
+   "label": "7",
+   "name": "Speaker and amp bracket",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    26.3,
+    39.99,
+    6.6
+   ],
+   "file": "stl/speaker_amp_bracket.stl"
+  },
+  {
+   "id": "battery_foot",
+   "label": "11",
+   "name": "Battery foot (WAGO bay)",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    25.64,
+    47.2,
+    32.8
+   ],
+   "file": "stl/battery_foot.stl"
+  },
+  {
+   "id": "shin_right",
+   "label": "12",
+   "name": "Shin right (R3.1)",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    27.0,
+    85.7,
+    10.95
+   ],
+   "file": "stl/shin_right.stl"
+  },
+  {
+   "id": "ankle_right",
+   "label": "12",
+   "name": "Ankle Right",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    33.71,
+    53.31,
+    49.28
+   ],
+   "file": "stl/ankle_right.stl"
+  },
+  {
+   "id": "ankle_keeper_base",
+   "label": "12",
+   "name": "Ankle outer keeper base",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    23.0,
+    23.0,
+    1.6
+   ],
+   "file": "stl/ankle_keeper_base.stl"
+  },
+  {
+   "id": "neck_bridge_front",
+   "label": "13",
+   "name": "Neck Bridge Front",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    28.6,
+    18.0,
+    3.2
+   ],
+   "file": "stl/neck_bridge_front.stl"
+  },
+  {
+   "id": "neck_bridge_rear",
+   "label": "13",
+   "name": "Neck Bridge Rear",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    18.0,
+    28.6,
+    3.5
+   ],
+   "file": "stl/neck_bridge_rear.stl"
+  },
+  {
+   "id": "trunk_base",
+   "label": "14",
+   "name": "Trunk Base",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    55.95,
+    75.45,
+    12.07
+   ],
+   "file": "stl/trunk_base.stl"
+  },
+  {
+   "id": "bms_cradle",
+   "label": "14",
+   "name": "BMS cradle",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    20.8,
+    46.8,
+    4.8
+   ],
+   "file": "stl/bms_cradle.stl"
+  },
+  {
+   "id": "ubec_tray",
+   "label": "14",
+   "name": "UBEC tray",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    27.6,
+    42.4,
+    6.45
+   ],
+   "file": "stl/ubec_tray.stl"
+  },
+  {
+   "id": "head_carrier",
+   "label": "15",
+   "name": "Head electronics carrier",
+   "coupon": false,
+   "cut_from": null,
+   "fine": false,
+   "size_mm": [
+    84.0,
+    92.0,
+    5.4
+   ],
+   "file": "stl/head_carrier.stl"
+  }
+ ]
+}

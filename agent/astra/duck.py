@@ -77,12 +77,53 @@ def parse(text: str) -> list[tuple[str, float]]:
     return plan
 
 
-def layout() -> mujoco.MjSpec:
-    spec, _ = scenes.flat_spec()
+def garden(spec):
+    """Visual landmarks only. Keep terrain, trees, bench and rocks physical."""
+    def shape(kind, pos, size, color, **attrs):
+        spec.worldbody.add_geom(type=kind, pos=pos, size=size, rgba=[*color, 1],
+                                contype=0, conaffinity=0, **attrs)
+
+    leaf = [.11, .52, .13]
+    oval = mujoco.mjtGeom.mjGEOM_ELLIPSOID
+    stem = mujoco.mjtGeom.mjGEOM_CYLINDER
+    for x, y, height, color in [
+        (.88, .47, .34, [1, .73, .015]), (.79, .6, .23, [1, .88, .12]),
+        (1.1, -.41, .3, [.93, .055, .29]), (1, -.55, .21, [1, .33, .54]),
+        (-.85, .44, .32, [.55, .19, 1]), (-.81, -.46, .28, [1, .97, .85])]:
+        shape(stem, [x, y, height/2-.025], [.009, height/2+.025], leaf)
+        sign = np.sign(x)
+        for side in (-1, 1):
+            shape(oval, [x, y+.047*side, height*.52], [.017, .063, .023],
+                  leaf, euler=[side*.5, 0, 0])
+        for a in np.arange(8)*np.pi/4:
+            shape(oval, [x, y+.055*np.cos(a), height+.055*np.sin(a)],
+                  [.018, .044, .024], color, euler=[a, 0, 0])
+        shape(oval, [x-.018*sign, y, height], [.021, .042, .042], [.54, .23, .025])
+
+    for x, y, scale in [(.76, .01, 1), (.68, -.11, .65), (.07, .97, 1.2)]:
+        cream = [1, .92, .73]
+        shape(stem, [x, y, .048*scale], [.027*scale, .08*scale], cream)
+        shape(oval, [x, y, .135*scale], np.array([.088, .088, .056])*scale, [.96, .045, .025])
+        for a in np.arange(7)*2*np.pi/7:
+            shape(mujoco.mjtGeom.mjGEOM_SPHERE,
+                  [x+.069*scale*np.cos(a), y+.069*scale*np.sin(a), .167*scale],
+                  [.012*scale], cream)
+
+
+def layout(scene="flat") -> mujoco.MjSpec:
+    spec, _ = scenes.park_spec() if scene == "park" else scenes.flat_spec()
     # GLB lens front at (112.25, 301.5, 0) mm, trunk origin (0, 120, 0).
     # Local X points up, -Y forward, Z right. Place the lens just outside the visual mesh.
     spec.body("head_roll").add_camera(name="lens", pos=[.02092, -.10207, 0],
                                       xyaxes=[0, 0, 1, 1, 0, 0], fovy=64)
+    if scene == "park":
+        # Static scenery adds no joints or actuators. Reuse the robot's authored pose.
+        flat, _ = scenes.flat_spec()
+        home = flat.key("home")
+        spec.add_key(name="home", qpos=home.qpos, ctrl=home.ctrl)
+        spec.geom("terrain").name = "floor"  # posture contact checks
+        garden(spec)
+        return spec
     # Visual targets only. Geometry and scoring never enter the policies' observations.
     for i, ((x, y), color) in enumerate(zip(MARKERS, COLORS.values())):
         for name, kind, z, size in (
@@ -108,8 +149,9 @@ def seated_at(position, forward, colors):
 class Duck(posture.Duck):
     """Advance one physical robot. Exactly one controller writes the 14 targets per tick."""
 
-    def __init__(self, walk10d: Path | None = None):
-        super().__init__(layout())
+    def __init__(self, walk10d: Path | None = None, scene="flat"):
+        self.scene = scene
+        super().__init__(layout(scene))
         self.policy = walk.Policy(walk10d or walk.TRAINED / "Walk.onnx", self.model)
         if (walk10d is not None) != self.policy.independent_head:
             raise ValueError("--walk10d requires a Walk10D ONNX and its matching *_spec.json")
@@ -169,6 +211,8 @@ class Duck(posture.Duck):
             self.set_head(HEAD_PRESETS[plan[0][0]])
             return
         if plan[0][0] == "换一局":
+            if self.scene != "flat":
+                raise ValueError("公园请使用复位")
             # Move every color so repeating a memorized sequence cannot solve the same trial.
             previous = self.colors.copy()
             while any(a == b for a, b in zip(previous, self.colors)):
@@ -317,7 +361,7 @@ class Duck(posture.Duck):
         x, y = d.xpos[self.trunk, :2]
         R = d.xmat[self.trunk].reshape(3, 3)
         result = ""
-        if self.status == "已坐下" and self.seated():
+        if self.scene == "flat" and self.status == "已坐下" and self.seated():
             forward = R[:2, 0] / np.linalg.norm(R[:2, 0])
             color = seated_at(np.array([x, y]), forward, self.colors)
             result = f"已坐在{color}目标前" if color else "已坐下，未正对近处目标"

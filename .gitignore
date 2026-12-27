@@ -20,3 +20,6 @@ _site/
 # Written by the simulators while they run
 ucode.elf
 MUJOCO_LOG.TXT
+
+# E5 parts in the assembly frame (build_e5.py --export)
+hardware/experimental/E5/out/

@@ -15,7 +15,7 @@ import mujoco
 import numpy as np
 from PIL import Image
 
-from duck import Duck, ROOT, layout
+from duck import Duck, ROOT, layout, MOTION, LOOK, NUDGES
 
 HERE = Path(__file__).resolve().parent
 FILES = {
@@ -26,10 +26,11 @@ FILES = {
 VIEWS = {"/frame", "/lens", "/dual", "/eyes"}
 
 
-def display_model(model):
+def display_model(model, scene="flat"):
     """Cluster nearby vertices for display only. Physics keeps the original 2.3 million faces."""
-    spec = layout()
-    spec.add_texture(type=mujoco.mjtTexture.mjTEXTURE_SKYBOX, builtin=mujoco.mjtBuiltin.mjBUILTIN_GRADIENT,
+    spec = layout(scene)
+    if scene == "flat":
+        spec.add_texture(type=mujoco.mjtTexture.mjTEXTURE_SKYBOX, builtin=mujoco.mjtBuiltin.mjBUILTIN_GRADIENT,
                      rgb1=[.035, .075, .14], rgb2=[.23, .33, .43], width=256, height=1536)
     for mesh in spec.meshes:
         i = model.mesh(mesh.name).id
@@ -50,13 +51,13 @@ def display_model(model):
         mesh.uservert = (points[indices] @ rotation.reshape(3, 3).T + model.mesh_pos[i]).ravel()
         mesh.userface = faces.ravel()
     display = spec.compile()
-    display.vis.rgba.haze[:] = [.16, .23, .31, 1]
+    display.vis.rgba.haze[:] = [.16, .23, .31, 1] if scene == "flat" else [.85, .92, 1, 1]
     display.vis.global_.offwidth, display.vis.global_.offheight = 960, 600
     display.vis.quality.offsamples = 2
     return display
 
 
-def render_camera(renderer, data, lens):
+def render_camera(renderer, data, lens, orbit=(46, -22, 1.02)):
     if lens:
         camera = "lens"
     else:
@@ -65,8 +66,8 @@ def render_camera(renderer, data, lens):
         trunk = data.body("trunk")
         x, y = trunk.xmat.reshape(3, 3)[:2, 0]
         camera.lookat[:] = trunk.xpos + [.24*x, .24*y, .02]
-        camera.distance, camera.elevation = 1.02, -22
-        camera.azimuth = np.degrees(np.arctan2(y, x)) + 46
+        azimuth, camera.elevation, camera.distance = orbit
+        camera.azimuth = np.degrees(np.arctan2(y, x)) + azimuth
     renderer.update_scene(data, camera)
     output = io.BytesIO()
     Image.fromarray(renderer.render()).save(output, format="JPEG", quality=87)
@@ -76,11 +77,67 @@ def render_camera(renderer, data, lens):
 def snapshot(path, state, images):
     if path == "/eyes":
         # Requested offsets are user controls. Never expose measured pose or steering hints.
-        state = {k: state[k] for k in ("active", "status", "remaining", "result", "head_goal") if k in state}
+        state = {k: state[k] for k in ("active", "status", "remaining", "result", "head_goal",
+                                          "scene", "frame_id", "sim_time", "action_id", "phase") if k in state}
     frame = dict(state, jpeg=images[path in {"/eyes", "/lens"}])
     if path == "/dual":
         frame["lens"] = images[True]
     return json.dumps(frame).encode()
+
+
+class Simulation:
+    """V1 backend boundary. The HTTP layer serializes calls with the control clock."""
+    def __init__(self, walk10d):
+        self.worlds = {}
+        for name in ("flat", "park"):
+            duck = Duck(walk10d, name)
+            self.worlds[name] = duck, display_model(duck.model, name)
+        self.duck, self.display = self.worlds["flat"]
+        self.orbit = (46, -22, 1.02)
+        self.action_id = 0
+        self.active = self.duck.hz
+
+    def capabilities(self):
+        return dict(backend="sim", scenes=list(self.worlds), control_hz=self.duck.hz,
+                    independent_head=self.duck.policy.independent_head,
+                    actions=[*MOTION, *LOOK, *NUDGES, "坐下", "站起", "停止"])
+
+    def command(self, message):
+        if not isinstance(message, dict):
+            raise ValueError("请填写动作")
+        if message.keys() == {"orbit"}:
+            angles = message["orbit"]
+            if not (isinstance(angles, list) and len(angles) == 3 and
+                    all(type(v) in (float, int) and lo <= v <= hi
+                        for v, (lo, hi) in zip(angles, [(-360, 360), (-89, 15), (.35, 7)]))):
+                raise ValueError("Invalid camera")
+            self.orbit = tuple(angles)
+            return dict(orbit=self.orbit)
+        if message.keys() == {"scene"} and message["scene"] in ("flat", "park"):
+            self.duck, self.display = self.worlds[message["scene"]]
+            self.duck.reset()
+        elif message.keys() == {"head"}:
+            self.duck.set_head(message["head"])
+        elif message.keys() == {"text"} and isinstance(message["text"], str):
+            self.duck.submit(message["text"])
+        elif message.keys() == {"action"} and message["action"] in self.capabilities()["actions"]:
+            self.duck.submit(message["action"])
+        else:
+            raise ValueError("请填写动作")
+        self.active = self.duck.hz
+        self.action_id += 1
+        return dict(action_id=self.action_id, phase="accepted")
+
+    def observe(self, version):
+        state = self.duck.state()
+        phase = "failed" if self.duck.fallen else "running" if self.active else "finished"
+        return dict(state, active=bool(self.active), scene=self.duck.scene, frame_id=version,
+                    sim_time=round(self.duck.data.time, 3), action_id=self.action_id, phase=phase)
+
+    def tick(self):
+        self.duck.step()
+        if not self.duck.remaining:
+            self.active -= 1
 
 
 class Panel(BaseHTTPRequestHandler):
@@ -103,6 +160,10 @@ class Panel(BaseHTTPRequestHandler):
         if self.path in FILES:
             mime, path = FILES[self.path]
             return self.reply(path.read_bytes(), mime)
+        if self.path == "/capabilities":
+            with self.server.ready:
+                result = self.server.backend.capabilities()
+            return self.reply(json.dumps(result).encode())
         if self.path not in VIEWS:
             return self.send_error(404)
         server = self.server
@@ -132,52 +193,41 @@ class Panel(BaseHTTPRequestHandler):
             if not 0 < size <= 512:
                 raise ValueError("指令过长或为空")
             message = json.loads(self.rfile.read(size))
-            if not isinstance(message, dict) or not (message.keys() == {"head"} or
-                    (message.keys() == {"text"} and isinstance(message["text"], str))):
-                raise ValueError("请填写动作")
             with self.server.ready:
-                if "head" in message:
-                    self.server.duck.set_head(message["head"])
-                else:
-                    self.server.duck.submit(message["text"])
-                self.server.active = self.server.duck.hz
+                result = self.server.backend.command(message)
                 self.server.version += 1
                 self.server.ready.notify_all()
-            self.reply(b"{}")
+            self.reply(json.dumps(result).encode())
         except ValueError as error:
             self.reply(json.dumps({"error": str(error)}).encode(), status=400)
 
 
 def advance(server):
     """Run the controller independently of the display. Pause after a second at rest."""
-    tick = 1 / server.duck.hz
+    backend = server.backend
+    tick = 1 / backend.duck.hz
     deadline = time.monotonic()
     while True:
         with server.ready:
-            if not server.active:
-                server.ready.wait_for(lambda: server.active)
+            if not backend.active:
+                server.ready.wait_for(lambda: backend.active)
                 deadline = time.monotonic()
-            server.duck.step()
+            backend.tick()
             server.version += 1
-            if not server.duck.remaining:
-                server.active -= 1
         deadline = max(deadline + tick, time.monotonic() - 4 * tick)
         time.sleep(max(0, deadline - time.monotonic()))
 
 
 def run(port, walk10d=None):
-    duck = Duck(walk10d)
-    display = display_model(duck.model)
-    data = mujoco.MjData(display)
-    with ThreadingHTTPServer(("127.0.0.1", port), Panel) as server, \
-            mujoco.Renderer(display, height=600, width=960) as renderer:
-        renderer.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW] = 0
-        server.duck = duck
+    backend = Simulation(walk10d)
+    duck = backend.duck
+    with ThreadingHTTPServer(("127.0.0.1", port), Panel) as server:
+        server.backend = backend
+        renderer = display = None
         server.ready = threading.Condition()
         server.pending = set()
         server.frames = {}
         server.version = 0
-        server.active = duck.hz
         threading.Thread(target=server.serve_forever, daemon=True).start()
         threading.Thread(target=advance, args=(server,), daemon=True).start()
         print(f"{duck.policy.spec['task']}   http://127.0.0.1:{server.server_port}/", flush=True)
@@ -189,15 +239,22 @@ def run(port, walk10d=None):
                         continue
                     paths = server.pending.copy()
                     version = server.version
-                    state = duck.state()
-                    data.qpos[:] = duck.data.qpos
-                    display.geom_rgba[:] = duck.model.geom_rgba
-                    state["active"] = bool(server.active)
+                    state = backend.observe(version)
+                    target, orbit = backend.display, backend.orbit
+                    qpos = backend.duck.data.qpos.copy()
+                    target.geom_rgba[:] = backend.duck.model.geom_rgba
+                if display is not target:
+                    if renderer is not None:
+                        renderer.close()
+                    display = target
+                    renderer = mujoco.Renderer(display, height=600, width=960)
+                    data = mujoco.MjData(display)
+                data.qpos[:] = qpos
                 # Rendering uses its own data on the main thread, outside the command lock.
                 mujoco.mj_forward(display, data)
                 images = {}
                 if paths.intersection({"/frame", "/dual"}):
-                    images[False] = render_camera(renderer, data, False)
+                    images[False] = render_camera(renderer, data, False, orbit)
                 if paths != {"/frame"}:
                     images[True] = render_camera(renderer, data, True)
                 for path in paths:
@@ -208,6 +265,8 @@ def run(port, walk10d=None):
                         server.ready.notify_all()
         finally:
             server.shutdown()
+            if renderer is not None:
+                renderer.close()
 
 
 if __name__ == "__main__":

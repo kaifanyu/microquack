@@ -3,22 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Microquack — a small duck robot learning to walk around my room</title>
+    <title>Microquack — a walking duck robot controlled in simulation</title>
     <meta
       name="description"
-      content="Microquack is a small 3D-printed walking duck robot by Kai Yu: 14 STS3215 servos, a Pi Zero 2 W in its head, and a plan to teach it to find its way around a scanned copy of a real room."
+      content="Microquack is a small 3D-printed walking duck robot by Kai Yu: 14 STS3215 servos, a Pi Zero 2 W in its head, and a plan to control it by talking to Skydive."
     />
     <meta name="author" content="Kai Yu" />
     <meta name="theme-color" content="#f5f5f3" />
     <meta property="og:title" content="Microquack" />
-    <meta property="og:description" content="A small 3D-printed duck robot learning to walk around my room." />
+    <meta property="og:description" content="A walking duck robot and a plan to control it through conversation with Skydive." />
     <meta property="og:image" content="https://kaifanyu.github.io/microquack/assets/og.png" />
     <meta property="og:url" content="https://kaifanyu.github.io/microquack/" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
     <link href="./fonts/inter.css" rel="stylesheet" />
-    <link rel="stylesheet" href="./assets/viewer.css?v=20261219-colors" />
-    <link rel="stylesheet" href="./assets/home.css?v=20261216-mq4" />
+    <link rel="stylesheet" href="./assets/viewer.css?v=20261224-official" />
+    <link rel="stylesheet" href="./assets/home.css?v=20261224-official" />
   </head>
   <body class="home-page">
     <a class="skip-link" href="#overview">Skip to the overview</a>
@@ -28,7 +28,7 @@
           ><img src="./assets/favicon.svg" alt="" width="29" height="29" /><strong>Microquack</strong></a
         >
         <nav class="site-nav" aria-label="Site">
-          <a href="./" aria-current="page">Home</a><a href="./workbench.html">Workbench</a><a href="./roadmap.html">Roadmap</a>
+          <a href="./" aria-current="page">Home</a><a href="./workbench.html">Workbench</a><a href="./parts.html">STL parts</a><a href="./roadmap.html">Roadmap</a>
         </nav>
       </div>
       <div class="header-meta">
@@ -47,7 +47,7 @@
           <span class="frame__hint">Click to look around</span>
         </button>
       </div>
-      <p class="hero__tag"><strong>Sim preview</strong><span>My scanned room replaces this floor next.</span></p>
+      <p class="hero__tag"><strong>Sim preview</strong><span>Recorded walk cycle.</span></p>
     </section>
 
     <div class="sheet">
@@ -56,6 +56,7 @@
           <li><a href="#overview" data-rail>Overview</a></li>
           <li><a href="#in-person" data-rail>In person</a></li>
           <li><a href="#assembly" data-rail>Take it apart</a></li>
+          <li><a href="#cables" data-rail>Cable motion</a></li>
           <li><a href="#bom" data-rail>Bill of materials</a></li>
         </ol>
       </nav>
@@ -66,8 +67,8 @@
           <p class="byline">By Kai Yu</p>
           <p class="lede">
             A small walking duck: 14 Feetech STS3215 servos, a Raspberry Pi Zero 2 W in its head and two
-            18650 cells in its back, built mostly from the parts of an Open Duck Mini v2. Next I’ll scan my
-            room with a RealSense D455, rebuild it in MuJoCo, and teach the duck to find its way around it.
+            18650 cells in its back, built mostly from the parts of an Open Duck Mini v2. My first goal is to talk to Skydive and have it guide the simulated duck, respond when I change my mind and tell me what happened.
+            A separate project, real2sim2real, will use a RealSense D455 to map my room and teach the duck to navigate it.
           </p>
           <ol class="stage-strip" aria-label="Where it is now">
             <li class="is-done">Designed</li>
@@ -112,7 +113,7 @@
             <h2 id="assembly-title">Take it apart</h2>
             <a class="text-link" href="./workbench.html">Full workbench <span aria-hidden="true">→</span></a>
           </div>
-          <p>Drag a part to pull it out, double-click to put it back, or switch to Parts and Wiring.</p>
+          <p>This is E5, the version I am still improving. Slide to pull everything apart, then click a part to see what it is, show it alone or download its print file. You can also drag one part out, double-click to put it back, or switch to Wiring. The workbench opens on the whole duck with every part and wire. The newest shells, ankles and speaker mount are in; nothing is printed yet.</p>
           <div class="frame frame--assembly" data-frame>
             <iframe
               src="./workbench.html?embed=assembly"
@@ -122,6 +123,20 @@
             ></iframe>
             <button type="button" class="frame__cover" data-frame-cover>
               <span class="frame__hint">Click to interact</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="cables" class="doc-section" aria-labelledby="cables-title">
+          <div class="doc-section__head">
+            <h2 id="cables-title">Cable motion</h2>
+            <a class="text-link" href="./cables.html">Full view <span aria-hidden="true">↗</span></a>
+          </div>
+          <p>Follow the cables through the two windows on each smooth thigh. Open <a href="./workbench.html?view=model">3D wiring</a> for all 14 connections. Try Sit, then Neck to follow the lead from ID 30. The red contact flags are from before the right shell got its groove for that plug.</p>
+          <div class="frame frame--assembly" data-frame>
+            <iframe src="./cables.html?v=20261224-official" title="E5 cable motion during walking and sitting" loading="lazy" tabindex="-1"></iframe>
+            <button type="button" class="frame__cover" data-frame-cover>
+              <span class="frame__hint">Click to explore cable motion</span>
             </button>
           </div>
         </section>
